@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 from .invitations import Invitations
+from .audit_ops import add_registry_flags, open_registry
 
 
 def save_invitation(path, operation):
@@ -23,6 +24,7 @@ def save_invitation(path, operation):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--db', required=True)
+    add_registry_flags(p)
     commands = p.add_subparsers(dest='command', required=True)
     commands.add_parser('init')
     for name in ('invite', 'rotate'):
@@ -37,9 +39,11 @@ def main(argv=None):
     a = p.parse_args(argv)
     try:
         if a.command == 'init':
+            if a.audit_key or a.audit_checkpoint:
+                raise ValueError('initialize before enabling audit')
             Invitations.create(a.db)
         else:
-            store = Invitations(a.db)
+            store = open_registry(a.db, a.audit_key, a.audit_checkpoint)
             if a.command == 'invite':
                 save_invitation(a.output, lambda: store.issue(a.customer, a.subscription, a.ttl))
             elif a.command == 'rotate':

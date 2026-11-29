@@ -9,6 +9,7 @@ import time
 from .admin import save_invitation
 from .beta import Denied
 from .invitations import Invitations
+from .audit_ops import add_registry_flags, open_registry
 from .stripe_lookup import StripeTestGET, StripeLookup, check, one, ident, Unavailable
 
 
@@ -48,11 +49,12 @@ def main(argv=None):
     for flag in ('db','session','customer','subscription','price','product','stripe-version','output'):
         p.add_argument('--'+flag,required=True)
     p.add_argument('--ttl',type=int,default=86400)
+    add_registry_flags(p)
     a=p.parse_args(argv)
     try:
         key=os.environ.get('AEVRIX_STRIPE_TEST_KEY','')
         if not re.fullmatch(r'rk_test_[A-Za-z0-9_]+',key): raise Denied()
-        store=Invitations(a.db)
+        store=open_registry(a.db,a.audit_key,a.audit_checkpoint)
         get=StripeTestGET(key,a.stripe_version)
         save_invitation(a.output,lambda:fulfill(get,store,a.session,a.customer,a.subscription,a.price,a.product,a.ttl))
     except Exception:

@@ -7,3 +7,19 @@ Next: integration into invitation transactions, gateway authorization, private p
 ## Integration candidate
 
 Explicit offline migration with Invitations.enable_audit creates schema v2, and updated v0.0.39 registry instances reject a missing or incorrect audit key. Successful invite, rotate and revoke mutations share a transaction with their audit record. Gateway records admitted authenticated or denied access attempts before returning a successful response; final invitation validation is under the audit write lock. The event describes authorization, not confirmed network delivery. Global pre-admission rejections are intentionally not journaled to limit abuse. Old binaries must be stopped: schema-version checking in old code occurs only at construction. An audit failure rolls back mutations, including revocation; stop serving and reconcile if the journal fails. No key provisioning CLI or checkpoint persistence yet; loopback server is not audited and cannot use v2 through its unmodified launcher. Four integration tests added but not run.
+
+## Operator commands
+
+Stop all legacy workers and back up the private database before migration. Generate a unique random audit key per registry; never reuse a signing seed or a key from another registry. On POSIX the parent must be owner-only and key/checkpoint files must be regular and owner-only. On Windows configure private ACLs separately. Example paths below must reside in existing private directories:
+
+```sh
+python -m server.audit_ops generate-key --output /private/audit.key
+python -m server.audit_ops enable --db /private/invitations.sqlite --key /private/audit.key
+python -m server.audit_ops checkpoint --db /private/invitations.sqlite --key /private/audit.key --output /independent/checkpoint-001
+python -m server.audit_ops verify --db /private/invitations.sqlite --key /private/audit.key --previous /independent/checkpoint-001
+python -m server.admin --db /private/invitations.sqlite --audit-key /private/audit.key --audit-checkpoint /independent/checkpoint-001 revoke --subscription sub_EXAMPLE
+```
+
+Checkout also accepts --audit-key and --audit-checkpoint. Checkpoints must be retained in independent trusted storage, with monotonically advancing versions; the operator must supply the latest known checkpoint when reopening the database. The file alone cannot prove freshness if an attacker controls both stores. Keep the key and checkpoint backups separate. The checkpoint export is exclusive, not an automatic rotation mechanism. WSGI setup can use open_registry; do not use the legacy unaudited loopback launcher for audited operation. No production rollout.
+
+Targeted local test: four audit_ops unit tests passed on Linux with exact prior audit.py, invitations.py and license_guard.py Git blobs, and a minimal Denied exception stand-in for beta.py. This is not the full suite or gateway runtime validation. Admin and Checkout flag wiring not tested. Fourteen new audit tests now supplied, four executed in this limited harness. Stop all service ingress if auditing or revocation fails, preserve evidence, and reconcile before reopening; never silently reset the audit database.
