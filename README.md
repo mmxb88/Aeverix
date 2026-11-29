@@ -294,3 +294,5 @@ New opt-in `server.key_rotation` prepares an exclusive private 32-byte Ed25519 s
 ## Commercial 0.0.39 — audit journal draft
 
 Standalone authenticated audit-chain candidate on a separate development branch. Six new unit tests supplied, not executed; runtime integration and full regression remain outstanding. See [candidate guide](commercial/0.0.39/README-audit.md) and [issue #21](https://github.com/mmxb88/Aeverix/issues/21). No deployment, billing or public engine change.
+
+Commercial 0.0.39 draft follow-up: explicit audited schema migration, atomic invitation audit events and gateway access authorization integration implemented on the candidate branch. Ten new tests supplied in total, not executed. CLI provisioning, external checkpoints and full regression remain pending. No release or deployment.

@@ -10,6 +10,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from license_guard import decode_segment, ref
 from .beta import Denied
+from .audit import Audit, AuditError
 
 MAX_TTL = 30 * 86400
 MAX_BINDINGS = 1000
@@ -22,13 +23,61 @@ def digest(token):
 
 
 class Invitations:
-    def __init__(self, path, clock=None):
+    def __init__(self, path, clock=None, *, audit=None, checkpoint=None):
         self.path = Path(path).absolute()
         self.clock = clock or (lambda: int(time.time()))
+        self.audit, self.checkpoint = audit, checkpoint
+        if audit is not None and not isinstance(audit, Audit):
+            raise ValueError('invalid audit configuration')
         self._check_file()
         with closing(self._connect()) as db:
-            if db.execute('PRAGMA user_version').fetchone() != (1,):
-                raise ValueError('unsupported invitation database')
+            self._audit_mode(db)
+
+    def _audit_mode(self, db):
+        version = db.execute('PRAGMA user_version').fetchone()[0]
+        if version == 1 and self.audit is None:
+            return
+        if version != 2 or self.audit is None:
+            raise AuditError('registry audit configuration mismatch')
+        marker = db.execute('SELECT marker FROM audit_meta').fetchall()
+        if len(marker) != 1 or not isinstance(marker[0][0], str) or not secrets.compare_digest(marker[0][0], self.audit._mac(b'aevrix.audit.registry.v1', 2)):
+            raise AuditError('registry audit key mismatch')
+        self.audit.verify(db, self.checkpoint)
+
+    @classmethod
+    def enable_audit(cls, path, audit, clock=None):
+        """Explicit offline migration. Stop every old writer before migration."""
+        if not isinstance(audit, Audit):
+            raise ValueError('invalid audit configuration')
+        store = cls(path, clock)
+        with store._write() as db:
+            audit.initialize(db)
+            db.execute('CREATE TABLE audit_meta (marker TEXT NOT NULL)')
+            db.execute('INSERT INTO audit_meta VALUES (?)', (audit._mac(b'aevrix.audit.registry.v1', 2),))
+            db.execute('PRAGMA user_version=2')
+        return cls(path, clock, audit=audit)
+
+    def _record(self, db, event, subscription, outcome='allowed'):
+        if self.audit is not None:
+            return self.audit.append(db, ts=self._now(), event=event, outcome=outcome, subscription=subscription, checkpoint=self.checkpoint)
+
+    def record_access(self, event, subscription, outcome, token=None, identity=None):
+        if self.audit is None:
+            return
+        with self._write() as db:
+            if outcome == 'allowed':
+                # Revalidate the invitation under the same lock as the audit commit.
+                now = self._now()
+                row = db.execute('SELECT customer, subscription FROM invitations WHERE digest=? AND revoked IS NULL AND created<=? AND expires>?', (digest(token), now, now)).fetchone()
+                if row is None or row != identity or row[1] != subscription:
+                    raise Denied()
+            self._record(db, event, subscription, outcome)
+
+    def audit_checkpoint(self):
+        if self.audit is None:
+            raise AuditError('audit not enabled')
+        with self._write() as db:
+            return self.audit.verify(db, self.checkpoint)
 
     @staticmethod
     def _check_parent(path):
@@ -73,6 +122,7 @@ class Invitations:
         with closing(self._connect()) as db:
             db.execute('BEGIN IMMEDIATE')
             try:
+                self._audit_mode(db)
                 yield db
                 db.execute('COMMIT')
             except BaseException:
@@ -101,6 +151,7 @@ class Invitations:
                 raise ValueError('invitation capacity reached')
             db.execute('INSERT INTO invitations VALUES (?, ?, ?, ?, ?, NULL)',
                        (subscription, customer, digest(token), now, expires))
+            self._record(db, 'invite', subscription)
         return token
 
     def rotate(self, subscription, ttl):
@@ -112,6 +163,7 @@ class Invitations:
             if db.execute('UPDATE invitations SET digest=?, created=?, expires=? WHERE subscription=? AND revoked IS NULL AND created<=?',
                           (digest(token), now, expires, subscription, now)).rowcount != 1:
                 raise Denied()
+            self._record(db, 'rotate', subscription)
         return token
 
     def revoke(self, subscription):
@@ -121,6 +173,7 @@ class Invitations:
         with self._write() as db:
             if db.execute('UPDATE invitations SET revoked=? WHERE subscription=? AND revoked IS NULL AND created<=?',
                           (now, subscription, now)).rowcount == 1:
+                self._record(db, 'revoke', subscription)
                 return True
             row = db.execute('SELECT revoked FROM invitations WHERE subscription=?', (subscription,)).fetchone()
             if row is not None and row[0] is not None:
@@ -134,6 +187,8 @@ class Invitations:
             raise Denied() from None
         now = self._now()
         with closing(self._connect()) as db:
+            db.execute('BEGIN')
+            self._audit_mode(db)
             row = db.execute('SELECT customer, subscription FROM invitations WHERE digest=? AND revoked IS NULL AND created<=? AND expires>?',
                              (key, now, now)).fetchone()
         if row is None:

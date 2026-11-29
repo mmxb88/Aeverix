@@ -93,24 +93,33 @@ class Gateway:
             return reply(401)
         token = auth[7:]
         if not self.slots.acquire(blocking=False): return reply(503, extra=(('Retry-After','1'),))
+        event = 'license_issue' if path == '/v1/license' else 'download'
+        s = None
+        def audited_reply(status, body=b'', kind='text/plain', extra=(), identity=None):
+            try:
+                self.beta.registry.record_access(event, s, 'allowed' if status == 200 else 'error' if status >= 500 else 'denied', token=token, identity=identity)
+            except Denied:
+                return reply(403)
+            except Exception:
+                return reply(503)
+            return reply(status, body, kind, extra)
         try:
             try: c,s = self.beta.auth(token)
-            except Denied: return reply(401)
-            if not self.budget.admit(s): return reply(429, extra=(('Retry-After',str(self.budget.window)),))
+            except Denied: return audited_reply(401)
+            if not self.budget.admit(s): return audited_reply(429, extra=(('Retry-After',str(self.budget.window)),))
             if path == '/v1/license':
-                if 'HTTP_X_AEVRIX_LICENSE' in env: return reply(400)
+                if 'HTTP_X_AEVRIX_LICENSE' in env: return audited_reply(400)
                 body = json.dumps({'license':self.beta.issue(c,s)}, separators=(',',':')).encode('ascii')
                 kind, extra = 'application/json', ()
             else:
                 lic = env.get('HTTP_X_AEVRIX_LICENSE', '')
                 if not isinstance(lic,str) or len(lic)>2048 or not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+',lic):
-                    return reply(401)
+                    return audited_reply(401)
                 body = self.beta.download(c,s,lic)
                 kind = 'application/zip'
                 extra = (('X-Archive-SHA256',self.beta.digest),('Content-Disposition','attachment; filename="aevrix-professional-beta.zip"'))
             if self.beta.auth(token) != (c,s): raise Denied()
-            status = 200
-        except (Denied, LicenseError): return reply(403)
-        except Exception: return reply(503)
+            return audited_reply(200, body, kind, extra, identity=(c,s))
+        except (Denied, LicenseError): return audited_reply(403)
+        except Exception: return audited_reply(503)
         finally: self.slots.release()
-        return reply(status, body, kind, extra)
