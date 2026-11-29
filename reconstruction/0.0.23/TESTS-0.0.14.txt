@@ -1,0 +1,273 @@
+Linux amd64, Go 1.23.2. Full Go race suite and go vet passed.
+
+=== go ===
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix	[no test files]
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-c99	[no test files]
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	1.742s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-mcp	1.040s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-wasi	1.011s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/isolation	3.016s
+
+=== check ===
+PASS reference analysis without execution
+PASS reference analysis without execution
+PASS reference strict rejection
+PASS reference expression function
+PASS reference legacy compatibility
+PASS bytecode analysis without execution
+PASS bytecode analysis without execution
+PASS bytecode strict rejection
+PASS bytecode expression function
+PASS bytecode legacy compatibility
+PASS isolated-reference analysis without execution
+PASS isolated-reference analysis without execution
+PASS isolated-reference strict rejection
+PASS isolated-reference expression function
+PASS isolated-reference legacy compatibility
+PASS isolated-bytecode analysis without execution
+PASS isolated-bytecode analysis without execution
+PASS isolated-bytecode strict rejection
+PASS isolated-bytecode expression function
+PASS isolated-bytecode legacy compatibility
+PASS no permission required
+PASS invalid branch rejected
+PASS analysis counts
+TOTAL 23
+
+=== isolation ===
+PASS CLI parity reference emit 6*7;
+PASS CLI parity bytecode emit 6*7;
+PASS CLI parity reference emit "\xff";
+PASS CLI parity bytecode emit "\xff";
+PASS CLI parity reference fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity bytecode fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity reference emit 1/0;
+PASS CLI parity bytecode emit 1/0;
+PASS CLI parity reference emit 1;
+PASS CLI parity bytecode emit 1;
+PASS CLI parity reference emit readFile("x");
+PASS CLI parity bytecode emit readFile("x");
+PASS CLI parity reference emit 9223372036854775807+1;
+PASS CLI parity bytecode emit 9223372036854775807+1;
+PASS oversized source rejected
+PASS unbounded direct worker refused
+PASS MCP initialize version
+PASS MCP advertises mode
+PASS MCP result 3
+PASS MCP result 4
+PASS MCP result 6
+PASS MCP budget refusal followed by successful fresh worker
+PASS kernel limit readback
+PASS 3 GiB mapping denied under 2 GiB address-space ceiling
+PASS CPU spin terminated by kernel
+CPU probe wall seconds: 1.066
+25 integration assertions passed
+
+=== python ===
+test_cli (__main__.SDK.test_cli) ... ok
+test_input (__main__.SDK.test_input) ... ok
+test_parity (__main__.SDK.test_parity) ... ok
+test_timeout (__main__.SDK.test_timeout) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.124s
+
+OK
+
+=== node ===
+45 Node SDK assertions passed
+
+=== wasi ===
+PASS reference: historical expression function
+PASS reference: original alpha
+PASS reference: assert false atomic
+PASS reference: assert type
+PASS reference: assert function
+PASS reference: hello
+PASS reference: factorial
+PASS reference: mutual
+PASS reference: short-circuit
+PASS reference: scope
+PASS reference: int64
+PASS reference: bytes
+PASS reference: unicode
+PASS reference: division
+PASS reference: overflow
+PASS reference: atomic
+PASS reference: type
+PASS reference: recursion
+PASS reference: budget
+PASS reference: source cap
+PASS reference: output cap
+PASS reference: host denied
+PASS reference: syntax
+PASS reference: budget invalid
+PASS bytecode: historical expression function
+PASS bytecode: original alpha
+PASS bytecode: assert false atomic
+PASS bytecode: assert type
+PASS bytecode: assert function
+PASS bytecode: hello
+PASS bytecode: factorial
+PASS bytecode: mutual
+PASS bytecode: short-circuit
+PASS bytecode: scope
+PASS bytecode: int64
+PASS bytecode: bytes
+PASS bytecode: unicode
+PASS bytecode: division
+PASS bytecode: overflow
+PASS bytecode: atomic
+PASS bytecode: type
+PASS bytecode: recursion
+PASS bytecode: budget
+PASS bytecode: source cap
+PASS bytecode: output cap
+PASS bytecode: host denied
+PASS bytecode: syntax
+PASS bytecode: budget invalid
+48 native/WASI parity checks passed
+
+=== c99 ===
+PASS historical expression function: 8 comparisons, 2 builds
+PASS original alpha: 8 comparisons, 2 builds
+PASS assert false atomic: 8 comparisons, 2 builds
+PASS assert type: 8 comparisons, 2 builds
+PASS assert function: 8 comparisons, 2 builds
+PASS assert lazy: 8 comparisons, 2 builds
+PASS assert reserved: 8 comparisons, 2 builds
+PASS assert syntax: 1 comparisons, 0 builds
+PASS empty: 8 comparisons, 2 builds
+PASS hello: 8 comparisons, 2 builds
+PASS factorial: 8 comparisons, 2 builds
+PASS mutual: 8 comparisons, 2 builds
+PASS nested calls: 8 comparisons, 2 builds
+PASS scope: 8 comparisons, 2 builds
+PASS scope refusal: 8 comparisons, 2 builds
+PASS duplicate: 8 comparisons, 2 builds
+PASS type: 8 comparisons, 2 builds
+PASS return type: 8 comparisons, 2 builds
+PASS return missing: 8 comparisons, 2 builds
+PASS return scope: 8 comparisons, 2 builds
+PASS arity: 8 comparisons, 2 builds
+PASS global denied: 8 comparisons, 2 builds
+PASS recursion: 8 comparisons, 2 builds
+PASS short circuit: 8 comparisons, 2 builds
+PASS unreachable trap: 8 comparisons, 2 builds
+PASS atomic failure: 8 comparisons, 2 builds
+PASS overflow: 8 comparisons, 2 builds
+PASS underflow: 8 comparisons, 2 builds
+PASS min division: 8 comparisons, 2 builds
+PASS min remainder: 8 comparisons, 2 builds
+PASS min negate: 8 comparisons, 2 builds
+PASS min product: 8 comparisons, 2 builds
+PASS negative multiply: 8 comparisons, 2 builds
+PASS signed division: 8 comparisons, 2 builds
+PASS binary: 8 comparisons, 2 builds
+PASS unicode: 8 comparisons, 2 builds
+PASS escape injection: 8 comparisons, 2 builds
+PASS mixed equality: 8 comparisons, 2 builds
+PASS long output: 8 comparisons, 2 builds
+PASS large literal: 8 comparisons, 2 builds
+PASS host denied: 8 comparisons, 2 builds
+PASS syntax: 1 comparisons, 0 builds
+PASS source cap: 1 comparisons, 0 builds
+PASS reserved: 8 comparisons, 2 builds
+PASS arg evaluation order: 8 comparisons, 2 builds
+PASS invalid condition: 8 comparisons, 2 builds
+PASS literal overflow: 8 comparisons, 2 builds
+PASS duplicate fn: 1 comparisons, 0 builds
+PASS generated 0: 8 comparisons, 2 builds
+PASS generated 1: 8 comparisons, 2 builds
+PASS generated 2: 8 comparisons, 2 builds
+PASS generated 3: 8 comparisons, 2 builds
+PASS generated 4: 8 comparisons, 2 builds
+PASS generated 5: 8 comparisons, 2 builds
+PASS generated 6: 8 comparisons, 2 builds
+PASS generated 7: 8 comparisons, 2 builds
+PASS generated 8: 8 comparisons, 2 builds
+PASS generated 9: 8 comparisons, 2 builds
+PASS generated 10: 8 comparisons, 2 builds
+PASS generated 11: 8 comparisons, 2 builds
+PASS generated 12: 8 comparisons, 2 builds
+PASS generated 13: 8 comparisons, 2 builds
+PASS generated 14: 8 comparisons, 2 builds
+PASS generated 15: 8 comparisons, 2 builds
+PASS generated 16: 8 comparisons, 2 builds
+PASS generated 17: 8 comparisons, 2 builds
+PASS generated 18: 8 comparisons, 2 builds
+PASS generated 19: 8 comparisons, 2 builds
+516 comparisons; 128 strict sanitized builds; 68 source cases
+
+=== mcp ===
+PASS 2025-06-18 clean transport
+PASS 2025-06-18 exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS three tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS historical alpha program
+PASS assert atomic refusal
+PASS assert batch atomic refusal
+PASS static check without execution
+PASS unreachable type error rejected
+PASS check schema rejection
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS 2025-11-25 clean transport
+PASS 2025-11-25 exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS three tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS historical alpha program
+PASS assert atomic refusal
+PASS assert batch atomic refusal
+PASS static check without execution
+PASS unreachable type error rejected
+PASS check schema rejection
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS unknown clean transport
+PASS unknown exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS three tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS historical alpha program
+PASS assert atomic refusal
+PASS assert batch atomic refusal
+PASS static check without execution
+PASS unreachable type error rejected
+PASS check schema rejection
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS tampered binary rejected
+TOTAL 70

@@ -146,3 +146,7 @@ Native and WASI direct-engine JSON trace candidate with per-fuel-unit metadata, 
 ## Reconstruction 0.0.22 — static diagnostics and verified corrections (locally validated)
 
 New `core.Diagnose` and native `-diagnose` mode produce bounded JSON diagnostics and a verified single-semicolon insertion when the complete edited source passes static checking. No execution, automatic file modification or permission grant. Exact runtime locations and arbitrary repairs are not implemented. 20 CLI checks, 64 concurrent deterministic reports, Go race/vet and full local regression passed. [Source](reconstruction/0.0.22/) · [validation](recovery/reconstruction-0.0.22-validation.md). Source tree verified against local Git tree; archives supplied separately. MCP and public 0.0.9 contracts remain unchanged; no public publication, deployment or Stripe changes.
+
+## Reconstruction 0.0.23 — typed execution results (locally validated)
+
+New `core.RunStructuredContext` and native/WASI `-json` return ordered typed JSON values under `aevrix.result.v1`. Exact decimal int64, booleans, Unicode strings, lossless Base64 and immutable-list snapshots; existing permission and resource budgets preserved, no partial values on error. 140 source/fuel pairs, 64 concurrent executions, 27 new native/WASI/CLI assertions and local regression suites passed. [Source](reconstruction/0.0.23/) · [validation](recovery/reconstruction-0.0.23-validation.md). Direct engines only; MCP and SDK typed transport pending. Public 0.0.9 unchanged. No workflow, deployment or Stripe change.
