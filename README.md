@@ -37,3 +37,7 @@ New internal bytecode compiler and VM tested locally. 48 historical differential
 ## Reconstruction 0.0.4 — optimisation et cache borné
 
 Checked native integer arithmetic, 121644 independent oracle comparisons, bounded per-session LRU for repeated MCP bytecode executions, race detector, go vet and real CLI/MCP subprocess tests passed locally. Precompiled reuse median 6550 -> 5560 ns/op in a fresh before/after factorial microbenchmark, 115 -> 70 allocations/op. Logical cache bounds are not hard CPU/RAM isolation. See [validation record](recovery/reconstruction-0.0.4-validation.md). The source ZIP is delivered separately; upload not confirmed. No workflow added or deployment initiated.
+
+## Reconstruction 0.0.5 — limites noyau Linux (optionnelles)
+
+Fresh isolated child with 1s CPU, 2 GiB virtual address space (not RSS), 2s parent deadline, bounded transport and one concurrent worker. 25 local integration assertions, Go race tests and go vet passed. Linux amd64 only for isolated mode. Windows amd64 and macOS arm64 CLI cross-builds succeeded without execution. No security sandbox or performance claim. See [validation record](recovery/reconstruction-0.0.5-validation.md). The 0.0.5 source ZIP is delivered separately; repository binary upload is not confirmed. No workflows or deployment.
