@@ -8,7 +8,7 @@ import stat
 import sys
 from pathlib import Path
 
-from .audit import Audit, MAX_EVENTS
+from .audit import Audit, MAX_EVENTS, REVOCATION_RESERVE
 from .invitations import Invitations
 
 
@@ -96,7 +96,9 @@ def main(argv=None):
             if args.command == 'checkpoint':
                 write_new(args.output, f'aevrix.audit.checkpoint.v1 {seq} {mac}\n'.encode('ascii'))
             else:
-                print(json.dumps({'status': 'ok', 'records': seq}))
+                print(json.dumps({'status': 'ok', 'records': seq,
+                                  'ordinary_remaining': max(0, MAX_EVENTS - REVOCATION_RESERVE - seq),
+                                  'total_remaining': MAX_EVENTS - seq}))
         return 0
     except Exception:
         print('Audit operation denied or unavailable.', file=sys.stderr)

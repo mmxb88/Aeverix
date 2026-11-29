@@ -10,10 +10,10 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from license_guard import decode_segment, ref
 from .beta import Denied
-from .audit import Audit, AuditError
+from .audit import Audit, AuditError, REVOCATION_RESERVE
 
 MAX_TTL = 30 * 86400
-MAX_BINDINGS = 1000
+MAX_BINDINGS = REVOCATION_RESERVE
 
 
 def digest(token):

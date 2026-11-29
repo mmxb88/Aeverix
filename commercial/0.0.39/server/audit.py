@@ -9,6 +9,7 @@ EVENTS = frozenset(("invite", "rotate", "revoke", "license_issue", "download"))
 OUTCOMES = frozenset(("allowed", "denied", "error"))
 ZERO = "0" * 64
 MAX_EVENTS = 10000
+REVOCATION_RESERVE = 1000
 
 class AuditError(RuntimeError):
     pass
@@ -78,6 +79,10 @@ class Audit:
         n, previous = self.verify(db, checkpoint)
         if n >= MAX_EVENTS:
             raise AuditError("audit capacity reached")
+        # Preserve one slot per possible registry binding for actual revocations.
+        if n >= MAX_EVENTS - REVOCATION_RESERVE and not (
+                event == "revoke" and outcome == "allowed" and subject is not None):
+            raise AuditError("audit revocation reserve reached")
         fields = [n+1, ts, event, outcome, subject, previous]
         mac = self._mac(b"aevrix.audit.row.v1", fields)
         db.execute("INSERT INTO audit_v1 VALUES (?,?,?,?,?,?,?)", (*fields, mac))
