@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="AEVRIX: bounded program execution for AI agents via MCP.">
+<title>AEVRIX — Bounded execution for AI agents</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav aria-label="Main navigation"><a class="brand" href="#top">AEVRIX</a><a href="#core">Core</a><a href="#professional">Professional</a></nav></header>
+<main id="top">
+<section class="hero"><p class="eyebrow">MCP CORE · 0.0.9 · MIT</p><h1>Predictable execution for AI agents.</h1><p>Run bounded AEVRIX programs through a local MCP server. Choose the reference interpreter or reusable bytecode VM.</p><div class="actions"><a class="primary" href="https://www.npmjs.com/package/aeverix-mcp/v/0.0.9">Get the MCP core</a><a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mmxb88%2Faeverix/versions/0.0.9">MCP Registry</a></div></section>
+<section id="core"><h2>Start with the open core</h2><p>Install the version-pinned server using Node.js and npm, then configure a compatible MCP client for stdio.</p><pre><code>npx -y aeverix-mcp@0.0.9</code></pre><pre><code>{
+  "mcpServers": {
+    "aeverix": {
+      "command": "npx",
+      "args": ["-y", "aeverix-mcp@0.0.9"]
+    }
+  }
+}</code></pre><div class="features"><article><h3>Bounded execution</h3><p>Instruction budgets, checked integer arithmetic and bounded recursion.</p></article><article><h3>Portable engines</h3><p>Go reference and bytecode engines, with WASI and C99 targets in the reconstructed source tree.</p></article><article><h3>Local MCP</h3><p>Linux SDK interoperability reported for 0.0.9. Windows x64 and macOS ARM64 binaries are cross-built, not yet runtime validated.</p></article></div><p class="note">Logical limits are not a complete security sandbox. GPU acceleration is not validated. The reconstructed core is not the original historical engine.</p></section>
+<section id="professional"><p class="eyebrow">PRIVATE PREVIEW</p><h2>AEVRIX Professional</h2><p>Capacity Advisor evaluates resource and performance measurements against configured constraints. The private preview is separate from the MIT core.</p><p class="status">Commercial availability pending license and delivery validation. No checkout or public Professional download is enabled.</p></section>
+</main><footer>AEVRIX · MIT core · Professional private preview</footer>
+</body>
+</html>

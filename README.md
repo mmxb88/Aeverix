@@ -74,3 +74,7 @@ Fresh offline validation: 46/46 MCP integration assertions, Go race/vet and 25/2
 Ce statut remplace les anciens points de blocage de prépublication ci-dessus. Le cœur MCP reconstruit est publié sous MIT sur [npm](https://www.npmjs.com/package/aeverix-mcp/v/0.0.9), avec les notices Go ; l’édition Professional reste privée. L’archive publique téléchargée a le SHA-256 `0d39cbdaf0170515616cc1cea91157df93340980198c56d0d762056cf61ff3b0`. Une installation sans authentification a ensuite réussi depuis un répertoire neuf avec `npm install aeverix-mcp@0.0.9`.
 
 Sur Linux x64, le SDK MCP officiel 1.32.2 a initialisé le serveur 0.0.9, listé `aevrix_run` et exécuté un programme de test. Le manifeste `io.github.mmxb88/aeverix` a été accepté par le validateur officiel. L’entrée [MCP Registry officielle](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mmxb88%2Faeverix/versions/0.0.9) est publique et active. Elle référence `aeverix-mcp@0.0.9` avec le transport stdio.
+
+## Commercial recovery — static preview
+
+The rebuilt English landing page in `website/` presents the MIT MCP core and the separate private Professional preview. Eleven local static checks passed; exact Git blob hashes matched the tested files. No checkout or private download. Render still points to the suspended repository; no deployment performed. See [commercial readiness](recovery/commercial-readiness.md).
