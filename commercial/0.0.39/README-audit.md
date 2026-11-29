@@ -51,3 +51,7 @@ Unauthenticated and pre-admission or per-identity rate-limited requests are no l
 ## Advisor and Stripe regression update
 
 89/89 local subset tests passed (10.249s): 65 prior tests, 19 original Advisor tests and five original Stripe adapter tests with synthetic evidence. One adapter test requiring the original archive was not executed. 69 of 158 expected tests remain. [Validation](../../recovery/commercial-0.0.39-advisor-stripe-regression.md). No functional code change.
+
+## Admin and Checkout CLI regression
+
+101/101 local subset tests passed in 10.809s: 89 prior, seven historical Checkout, three historical launcher configuration tests, two new audited CLI tests. Actual admin and Checkout entry points, real SQLite and HMAC, synthetic Stripe transport. No runtime changes. Expected suite 160, 59 unexecuted. The original archive can be retrieved in encoded form by the GitHub connector but has not been transferred to the test environment. [Validation](../../recovery/commercial-0.0.39-cli-regression.md).
