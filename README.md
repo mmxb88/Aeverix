@@ -17,3 +17,7 @@ Additional historical billing and Stripe lookup sources are preserved in `recove
 Protected download handler, delivery tests and administrative invitation command/tests have been archived in `recovery/legacy-go/`. They are not yet a buildable server; original compiler and full history remain missing.
 
 Additional historical licence acceptance and archive tests (3 files) are preserved in the recovery inventory. No new Go test execution or complete engine recovery is claimed.
+
+## Original engine recovery
+
+See [local recovery instructions](recovery/LOCAL-RECOVERY.md) and the read-only `recovery/find_original.py` discovery utility. Seven retained archives checked; 46 Professional tests rerun successfully. No original engine found in the retained archives.
