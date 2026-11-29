@@ -49,3 +49,7 @@ Go engines ported to WASI Preview 1. 38 native/WASI parity checks, full Go race 
 ## Reconstruction 0.0.7 — cible C99 portable
 
 Generated standalone C99 bytecode image and executor. 60 source cases, 114 strict GCC/Clang UBSan builds, 459 exact comparisons against Go VM; Go race/vet, 38 WASI and 25 Linux isolation checks passed locally. See [validation record](recovery/reconstruction-0.0.7-validation.md). Not native instruction lowering, hard sandboxing or original source. ZIP supplied separately; binary upload not confirmed. No workflow or deployment.
+
+## Reconstruction 0.0.8 — distributions portables hors CI
+
+Three offline ZIP distributions, nine executable formats verified. Linux archive executed successfully from fresh extraction, 25 isolation/MCP checks, strict C99 smoke, Go race/vet passed; repeat Linux build byte-identical. Windows/macOS cross-built only. OpenCL probe returned -1001 with zero platforms; GPU acceleration deferred, not claimed. See [validation record](recovery/reconstruction-0.0.8-validation.md) for checksums and limits. New artifacts supplied separately; GitHub binary upload not confirmed. No workflow or deployment.
