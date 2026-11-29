@@ -1,0 +1,7 @@
+fn first(xs: ints): int = at(xs, 0);
+
+let tasks = ints(10, 20, 30);
+
+emit first(tasks);
+emit count(tasks);
+emit tasks;

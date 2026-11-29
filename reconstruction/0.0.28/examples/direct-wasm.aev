@@ -1,0 +1,4 @@
+let x = 6;
+emit x * 7;
+emit choose(x > 0, true, false);
+repeat 3 { emit x + 1; }

@@ -1,0 +1,83 @@
+Go: go version go1.23.2 linux/amd64
+Node: v22.16.0
+
+WASI parity:
+PASS reference: hello
+PASS reference: factorial
+PASS reference: mutual
+PASS reference: short-circuit
+PASS reference: scope
+PASS reference: int64
+PASS reference: bytes
+PASS reference: unicode
+PASS reference: division
+PASS reference: overflow
+PASS reference: atomic
+PASS reference: type
+PASS reference: recursion
+PASS reference: budget
+PASS reference: source cap
+PASS reference: output cap
+PASS reference: host denied
+PASS reference: syntax
+PASS reference: budget invalid
+PASS bytecode: hello
+PASS bytecode: factorial
+PASS bytecode: mutual
+PASS bytecode: short-circuit
+PASS bytecode: scope
+PASS bytecode: int64
+PASS bytecode: bytes
+PASS bytecode: unicode
+PASS bytecode: division
+PASS bytecode: overflow
+PASS bytecode: atomic
+PASS bytecode: type
+PASS bytecode: recursion
+PASS bytecode: budget
+PASS bytecode: source cap
+PASS bytecode: output cap
+PASS bytecode: host denied
+PASS bytecode: syntax
+PASS bytecode: budget invalid
+38 native/WASI parity checks passed
+
+Go race test:
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix	[no test files]
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	1.538s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-mcp	1.017s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-wasi	1.019s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/isolation	3.020s
+
+Go vet: passed
+Linux isolation regression:
+PASS CLI parity reference emit 6*7;
+PASS CLI parity bytecode emit 6*7;
+PASS CLI parity reference emit "\xff";
+PASS CLI parity bytecode emit "\xff";
+PASS CLI parity reference fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity bytecode fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity reference emit 1/0;
+PASS CLI parity bytecode emit 1/0;
+PASS CLI parity reference emit 1;
+PASS CLI parity bytecode emit 1;
+PASS CLI parity reference emit readFile("x");
+PASS CLI parity bytecode emit readFile("x");
+PASS CLI parity reference emit 9223372036854775807+1;
+PASS CLI parity bytecode emit 9223372036854775807+1;
+PASS oversized source rejected
+PASS unbounded direct worker refused
+PASS MCP initialize version
+PASS MCP advertises mode
+PASS MCP result 3
+PASS MCP result 4
+PASS MCP result 6
+PASS MCP budget refusal followed by successful fresh worker
+PASS kernel limit readback
+PASS 3 GiB mapping denied under 2 GiB address-space ceiling
+PASS CPU spin terminated by kernel
+CPU probe wall seconds: 1.068
+25 integration assertions passed
+
+WASM identical rebuild: passed
+1a76991d20beb70c8b9f2e2c5153fa9c7b52f49e54029b3a10931322d5c169b8  /tmp/aevrix006.wasm
