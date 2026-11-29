@@ -33,3 +33,7 @@ Typed functions and bounded recursion have been implemented and tested locally. 
 ## Reconstruction 0.0.3 — machine virtuelle bytecode
 
 New internal bytecode compiler and VM tested locally. 48 historical differential cases, 800 additional generated/budget comparisons, concurrent reuse tests, three MCP test suites, race detector and go vet passed. Reference remains default; precompiled reuse is faster in the measured factorial microbenchmark, but one-shot compile-and-run is slower. See [validation record](recovery/reconstruction-0.0.3-validation.md). The new source archive is delivered separately; its binary transfer to GitHub is not confirmed. This is not recovered original code. No workflows or deployment.
+
+## Reconstruction 0.0.4 — optimisation et cache borné
+
+Checked native integer arithmetic, 121644 independent oracle comparisons, bounded per-session LRU for repeated MCP bytecode executions, race detector, go vet and real CLI/MCP subprocess tests passed locally. Precompiled reuse median 6550 -> 5560 ns/op in a fresh before/after factorial microbenchmark, 115 -> 70 allocations/op. Logical cache bounds are not hard CPU/RAM isolation. See [validation record](recovery/reconstruction-0.0.4-validation.md). The source ZIP is delivered separately; upload not confirmed. No workflow added or deployment initiated.
