@@ -321,3 +321,5 @@ The public static site redirected HTTP to HTTPS and served HSTS, `nosniff` and a
 
 
 Commercial 0.0.39 — separate webhook intake candidate: strict signed Sandbox snapshot verification, private bounded SQLite receipt queue, event/object deduplication. Ten isolated local tests passed (0.069s); the prior 172 tests were not rerun in this step. [Guide and validation](commercial/0.0.39/README-webhooks.md). No endpoint, automatic fulfillment, live mode or deployment yet. Dot's hosted preflight branch is preserved.
+
+Commercial 0.0.39 webhook fulfillment candidate: operator-approved private plan, existing strict Checkout verification, audited atomic invitation insertion and idempotent confirmation. 21/21 targeted tests (11 new, 10 receipt tests) passed locally in 0.300s; 12 parallel attempts created one invitation and one invite audit record. [Guide and validation](commercial/0.0.39/README-fulfillment.md). No public endpoint, automated ownership proof or delivery, renewal rotation, Stripe Live, deployment or payments. Expected combined suite 193; not rerun in this environment.
