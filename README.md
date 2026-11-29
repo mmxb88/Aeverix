@@ -6,9 +6,9 @@ AEVRIX is a reconstructed, resource-aware language and local execution runtime f
 
 | Distribution | Status |
 | --- | --- |
-| Public MCP core | [npm `aeverix-mcp@0.0.9`](https://www.npmjs.com/package/aeverix-mcp/v/0.0.9) · [Official MCP Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mmxb88%2Faeverix/versions/0.0.9) · MIT, with Go notices |
+| Previous public MCP | [npm `aeverix-mcp@0.0.9`](https://www.npmjs.com/package/aeverix-mcp/v/0.0.9) · [Official MCP Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mmxb88%2Faeverix/versions/0.0.9) · npm `latest` fallback · MIT, with Go notices |
 | Private engineering baseline | [0.0.28 at the validated merge](https://github.com/mmxb88/Aeverix/tree/197613238c4446504ff8031f1df2a207f7478ba0/reconstruction/0.0.28) · not a public npm release |
-| Next candidate | [0.0.29 private publication candidate](reconstruction/0.0.29/) · [offline validation](recovery/reconstruction-0.0.29-validation.md) passed. The official publisher validated its MCP manifest and the official SDK exercised the exact private tarball on Linux x64. MIT approval and validation of the resulting release artifact are still required before publication. |
+| Public MCP 0.0.29 | [npm `aeverix-mcp@0.0.29`](https://www.npmjs.com/package/aeverix-mcp/v/0.0.29) (`next`) · [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mmxb88%2Faeverix/versions/0.0.29) (active) · MIT core, no Professional |
 | Professional | Separate private commercial preview. No Professional components in the public package; no live checkout enabled. |
 
 The private 0.0.29 archive independently installed offline with scripts disabled (SHA-256 `08f66c7fba41cfd778c9db3985bcee0f72b8ab9920cdfe4120b76b617c2efe71`). MCP SDK 1.32.2 initialized version 0.0.29, listed `aevrix_batch`, `aevrix_check`, `aevrix_run`, and verified that output is denied by default and `42` is returned with the host's explicit `--allow-emit` grant. The official publisher's `validate` command accepted the matching `server.json`. These checks were performed on the private, `UNLICENSED` distribution and do not publish or relicense it.
@@ -18,7 +18,7 @@ The private 0.0.29 archive independently installed offline with scripts disabled
 Use a supported Node.js LTS release (the package declares Node.js 18 or later). The package bundles Linux x64, Windows x64 and macOS ARM64 executables. The public runtime smoke test was executed on **Linux x64**; the presence and integrity of the other binaries are not a claim of native runtime testing.
 
 ```sh
-npm install --ignore-scripts --save-exact aeverix-mcp@0.0.9
+npm install --ignore-scripts --save-exact aeverix-mcp@0.0.29
 ```
 
 Point your local MCP client's stdio command at the installed launcher, using the absolute installation path and a Node executable accessible to the client. For [Claude Desktop](https://modelcontextprotocol.io/docs/develop/connect-local-servers), merge this entry into the existing configuration:
@@ -48,9 +48,11 @@ For [VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers
 }
 ```
 
-Replace the example path; on Windows use a Windows path with escaped backslashes in JSON. These are client configuration examples, not a claim of testing either graphical client. Verify the connection by listing tools, then invoke `aevrix_run` with `{"code":"emit 6 * 7;"}`; the known-answer result is `42`.
+Replace the example path; on Windows use a Windows path with escaped backslashes in JSON. These are client configuration examples, not a claim of testing either graphical client. Verify the connection by listing `aevrix_batch`, `aevrix_check` and `aevrix_run`. Language output is denied by default. To run a trusted known-answer demo, add `--allow-emit` after the launcher path in the host configuration, then invoke `aevrix_run` with `{"code":"emit 6 * 7;"}`. The result is `42`; tool input cannot grant the permission.
 
 ## Reproducibility and limits
+
+- **Public 0.0.29:** npm SHA-256 `8d5826af0e915e0c45b8492dcbf86fcfa3286a0f68bf38e9e8e889734ca09d8f`, downloaded anonymously and byte-identical to the verified release archive. The three native binaries, launcher, binary manifest and Go notices are unchanged from the tested private candidate. Only package metadata, package README and MIT license were changed for distribution. A clean installation from the downloaded artifact and the official MCP SDK passed on Linux x64; emit was denied without a host grant and returned `42` with it. Source repository and Professional remain private.
 
 - **Public 0.0.9:** independently retrieved npm archive SHA-256 `0d39cbdaf0170515616cc1cea91157df93340980198c56d0d762056cf61ff3b0`. Registry integrity and the internal hashes of all three executables matched. A clean install and the official TypeScript MCP SDK 1.32.2 exercised initialization, tool listing and one known-answer execution on Linux x64.
 - **Private 0.0.28:** the checked-in [validation report](recovery/reconstruction-0.0.28-validation.md) identifies the exact source tree and archive hashes. It records 420 differential comparisons, 64 concurrent cache checks, 54 integration assertions repeated on the native and offline npm paths, and passing Go race and vet checks. The optional engine-selection heuristic chooses reference or bytecode from syntax; these results do not establish speedups, hard OS memory isolation, or non-Linux runtime parity.
