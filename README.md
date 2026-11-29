@@ -122,3 +122,7 @@ CLI/WASI/C99 generation and MCP run/batch now deny emit by default; explicit hos
 ## Reconstruction 0.0.16 — historical builtins and selective choose (private)
 
 Restores `min`, `max`, `abs`, `clamp`, `len` and lazy `choose`. 21 functional/error cases, 2688 budget comparisons, 604 C99 comparisons, 150 sanitized builds, 60 WASI, 87 npm/MCP, 39 permission, 23 CLI, 25 isolation, Python/Node SDK and Go race/vet passed. [Sources](reconstruction/0.0.16/), [ZIP](archives/Aeverix-reconstruction-0.0.16-source.zip), [validation](recovery/reconstruction-0.0.16-validation.md). Static check remains opt-in for execution; no new performance claim. Public 0.0.9 unchanged; no workflow or deployment.
+
+## Reconstruction 0.0.17 — bounded historical repeat (private)
+
+Nested `repeat` restored (integer count 0..10000, fresh scopes, per-iteration fuel, atomic errors). 22 scenarios, 2816 budget comparisons, 640 concurrent outcomes, 725 C99 comparisons, 180 sanitized builds, 80 WASI, 96 npm/MCP, 43 permissions, 23 CLI, 25 isolation, Python/Node SDK and Go race/vet passed. [Sources](reconstruction/0.0.17/), [ZIP](archives/Aeverix-reconstruction-0.0.17-source.zip), [validation](recovery/reconstruction-0.0.17-validation.md). Fuel accounting is reconstructed; no performance claim. Public 0.0.9 unchanged; no workflow or deployment.
