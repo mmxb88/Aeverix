@@ -98,3 +98,7 @@ Shared bounded Go scheduler, 1–4 workers, atomic batch admission, 32 outstandi
 ## Reconstruction 0.0.11 — adaptive CPU/RAM dispatch ceiling (private)
 
 Cgroup v2 sampling every 250 ms adjusts FIFO dispatch ceiling from 1 to 4 workers. Controlled 2→4→1 transition, 20 repeated race runs, full Go race/vet, 25 Linux isolation and 52 npm/MCP checks passed. [Full source](reconstruction/0.0.11/), [ZIP](archives/Aeverix-reconstruction-0.0.11-source.zip), [validation](recovery/reconstruction-0.0.11-validation.md). Heuristic planning only, not hard RAM/CPU limits or utilization feedback; unknown/non-Linux sample uses one worker. Public 0.0.9 unchanged. No workflow or deployment.
+
+## Reconstruction 0.0.12 — SDK clients (private)
+
+New stdin CLI and Python/Node subprocess SDKs validated locally; Rust draft not compiled (toolchain absent). Four Python test methods, 45 Node assertions, Go race/vet, 25 Linux and 52 npm/MCP checks passed. [Source tree](reconstruction/0.0.12/), [SDK guide](reconstruction/0.0.12/sdk/README.md), [ZIP](archives/Aeverix-reconstruction-0.0.12-source.zip), [validation](recovery/reconstruction-0.0.12-validation.md). Single-program wrappers, not original SDKs or batch APIs. Public 0.0.9 unchanged. No workflow or deployment.
