@@ -1,0 +1,593 @@
+AEVRIX reconstruction 0.0.19; Linux amd64; Go 1.23.2; Node 22.16.0. All tests local, offline npm pack/install, no CI.
+Go race/vet command succeeded; 20 resource cases each checked against reference, VM and cache; 7 flag scenarios, 80 batch outcomes and invalid admission check.
+Initial worker-test compile failed due to renamed internal field, corrected. Initial permissions harness arguments wrong, then internal worker payload old; corrected and reran. Initial limits WASI replay exceeded old 64 KiB cap; raised trusted replay output cap and reran. All final status files 0.
+
+==== go ====
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix	[no test files]
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-c99	[no test files]
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	2.858s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-mcp	1.041s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-wasi	1.056s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/isolation	3.060s
+
+==== limits ====
+PASS ('reference', 100, 3, 0, None, b'')
+PASS ('bytecode', 100, 3, 0, None, b'')
+PASS ('isolated-reference', 100, 3, 0, None, b'')
+PASS ('isolated-bytecode', 100, 3, 0, None, b'')
+PASS ('WASI', 'reference', 3, 0, None)
+PASS ('WASI', 'bytecode', 3, 0, None)
+PASS ('C99', 'gcc', 3, 0, None)
+PASS ('C99 cannot raise fuel', 'gcc', 100)
+PASS ('C99', 'clang', 3, 0, None)
+PASS ('C99 cannot raise fuel', 'clang', 100)
+PASS ('reference', 100, 2, 0, 'output limit', b'output limit\n')
+PASS ('bytecode', 100, 2, 0, 'output limit', b'output limit\n')
+PASS ('isolated-reference', 100, 2, 0, 'output limit', b'output limit\n')
+PASS ('isolated-bytecode', 100, 2, 0, 'output limit', b'output limit\n')
+PASS ('WASI', 'reference', 2, 0, 'output limit')
+PASS ('WASI', 'bytecode', 2, 0, 'output limit')
+PASS ('C99', 'gcc', 2, 0, 'output limit')
+PASS ('C99 cannot raise fuel', 'gcc', 100)
+PASS ('C99', 'clang', 2, 0, 'output limit')
+PASS ('C99 cannot raise fuel', 'clang', 100)
+PASS ('reference', 100, 0, 0, None, b'')
+PASS ('bytecode', 100, 0, 0, None, b'')
+PASS ('isolated-reference', 100, 0, 0, None, b'')
+PASS ('isolated-bytecode', 100, 0, 0, None, b'')
+PASS ('WASI', 'reference', 0, 0, None)
+PASS ('WASI', 'bytecode', 0, 0, None)
+PASS ('C99', 'gcc', 0, 0, None)
+PASS ('C99 cannot raise fuel', 'gcc', 100)
+PASS ('C99', 'clang', 0, 0, None)
+PASS ('C99 cannot raise fuel', 'clang', 100)
+PASS ('reference', 100, 0, 0, 'output limit', b'output limit\n')
+PASS ('bytecode', 100, 0, 0, 'output limit', b'output limit\n')
+PASS ('isolated-reference', 100, 0, 0, 'output limit', b'output limit\n')
+PASS ('isolated-bytecode', 100, 0, 0, 'output limit', b'output limit\n')
+PASS ('WASI', 'reference', 0, 0, 'output limit')
+PASS ('WASI', 'bytecode', 0, 0, 'output limit')
+PASS ('C99', 'gcc', 0, 0, 'output limit')
+PASS ('C99 cannot raise fuel', 'gcc', 100)
+PASS ('C99', 'clang', 0, 0, 'output limit')
+PASS ('C99 cannot raise fuel', 'clang', 100)
+PASS ('reference', 100, 10, 3, 'list element budget exhausted', b'list element budget exhausted\n')
+PASS ('bytecode', 100, 10, 3, 'list element budget exhausted', b'list element budget exhausted\n')
+PASS ('isolated-reference', 100, 10, 3, 'list element budget exhausted', b'list element budget exhausted\n')
+PASS ('isolated-bytecode', 100, 10, 3, 'list element budget exhausted', b'list element budget exhausted\n')
+PASS ('WASI', 'reference', 10, 3, 'list element budget exhausted')
+PASS ('WASI', 'bytecode', 10, 3, 'list element budget exhausted')
+PASS ('C99', 'gcc', 10, 3, 'list element budget exhausted')
+PASS ('C99 cannot raise fuel', 'gcc', 100)
+PASS ('C99', 'clang', 10, 3, 'list element budget exhausted')
+PASS ('C99 cannot raise fuel', 'clang', 100)
+PASS ('reference', 100, 10, 4, None, b'')
+PASS ('bytecode', 100, 10, 4, None, b'')
+PASS ('isolated-reference', 100, 10, 4, None, b'')
+PASS ('isolated-bytecode', 100, 10, 4, None, b'')
+PASS ('WASI', 'reference', 10, 4, None)
+PASS ('WASI', 'bytecode', 10, 4, None)
+PASS ('C99', 'gcc', 10, 4, None)
+PASS ('C99 cannot raise fuel', 'gcc', 100)
+PASS ('C99', 'clang', 10, 4, None)
+PASS ('C99 cannot raise fuel', 'clang', 100)
+PASS ('reference', 5000, 262144, 2048, None, b'')
+PASS ('bytecode', 5000, 262144, 2048, None, b'')
+PASS ('isolated-reference', 5000, 262144, 2048, None, b'')
+PASS ('isolated-bytecode', 5000, 262144, 2048, None, b'')
+PASS ('WASI', 'reference', 262144, 2048, None)
+PASS ('WASI', 'bytecode', 262144, 2048, None)
+PASS ('C99', 'gcc', 262144, 2048, None)
+PASS ('C99 cannot raise fuel', 'gcc', 5000)
+PASS ('C99', 'clang', 262144, 2048, None)
+PASS ('C99 cannot raise fuel', 'clang', 5000)
+PASS ('reference', 5000, 262143, 2048, 'output limit', b'output limit\n')
+PASS ('bytecode', 5000, 262143, 2048, 'output limit', b'output limit\n')
+PASS ('isolated-reference', 5000, 262143, 2048, 'output limit', b'output limit\n')
+PASS ('isolated-bytecode', 5000, 262143, 2048, 'output limit', b'output limit\n')
+PASS ('WASI', 'reference', 262143, 2048, 'output limit')
+PASS ('WASI', 'bytecode', 262143, 2048, 'output limit')
+PASS ('C99', 'gcc', 262143, 2048, 'output limit')
+PASS ('C99 cannot raise fuel', 'gcc', 5000)
+PASS ('C99', 'clang', 262143, 2048, 'output limit')
+PASS ('C99 cannot raise fuel', 'clang', 5000)
+PASS ('reference', 2, 100, 0, 'instruction budget exhausted', b'instruction budget exhausted\n')
+PASS ('bytecode', 2, 100, 0, 'instruction budget exhausted', b'instruction budget exhausted\n')
+PASS ('isolated-reference', 2, 100, 0, 'instruction budget exhausted', b'instruction budget exhausted\n')
+PASS ('isolated-bytecode', 2, 100, 0, 'instruction budget exhausted', b'instruction budget exhausted\n')
+PASS ('WASI', 'reference', 100, 0, 'instruction budget exhausted')
+PASS ('WASI', 'bytecode', 100, 0, 'instruction budget exhausted')
+PASS ('C99', 'gcc', 100, 0, 'instruction budget exhausted')
+PASS ('C99 cannot raise fuel', 'gcc', 2)
+PASS ('C99', 'clang', 100, 0, 'instruction budget exhausted')
+PASS ('C99 cannot raise fuel', 'clang', 2)
+PASS ('invalid CLI', ['-fuel=0'])
+PASS ('invalid CLI', ['-fuel=10001'])
+PASS ('invalid CLI', ['-fuel=10', '-budget=11'])
+PASS ('invalid CLI', ['-output-bytes=-1'])
+PASS ('invalid CLI', ['-output-bytes=262145'])
+PASS ('invalid CLI', ['-list-elements=-1'])
+PASS ('invalid CLI', ['-list-elements=4097'])
+PASS check reports limits without evaluation
+PASS ('MCP result', 3)
+PASS ('MCP result', 4)
+PASS ('MCP result', 5)
+PASS ('MCP result', 6)
+PASS ('MCP result', 7)
+PASS ('MCP result', 8)
+PASS ('MCP result', 9)
+PASS ('MCP result', 10)
+PASS ('MCP result', 11)
+PASS ('MCP result', 12)
+PASS ('MCP result', 13)
+PASS ('MCP result', 14)
+PASS ('MCP invalid', 15)
+PASS ('MCP invalid', 16)
+PASS ('MCP invalid', 17)
+PASS ('MCP invalid', 18)
+PASS ('MCP invalid', 19)
+PASS ('MCP invalid', 20)
+PASS ('MCP invalid', 21)
+PASS ('MCP invalid', 22)
+PASS ('MCP invalid', 23)
+PASS ('MCP invalid', 24)
+PASS ('MCP invalid', 25)
+PASS ('MCP invalid', 26)
+PASS MCP batch limits and atomic admission
+TOTAL 123
+
+==== c99 ====
+PASS lists historical: 8 comparisons, 2 builds
+PASS lists empty: 8 comparisons, 2 builds
+PASS lists extremes: 8 comparisons, 2 builds
+PASS lists return: 8 comparisons, 2 builds
+PASS lists max: 8 comparisons, 2 builds
+PASS lists max refused: 8 comparisons, 2 builds
+PASS lists quota: 8 comparisons, 2 builds
+PASS lists quota refused: 8 comparisons, 2 builds
+PASS lists index: 8 comparisons, 2 builds
+PASS lists wrong arg: 8 comparisons, 2 builds
+PASS lists comparison: 8 comparisons, 2 builds
+PASS lists output limit: 8 comparisons, 2 builds
+PASS repeat historical: 8 comparisons, 2 builds
+PASS repeat nested: 8 comparisons, 2 builds
+PASS repeat zero: 8 comparisons, 2 builds
+PASS repeat once: 8 comparisons, 2 builds
+PASS repeat return: 8 comparisons, 2 builds
+PASS repeat type: 8 comparisons, 2 builds
+PASS repeat negative: 8 comparisons, 2 builds
+PASS repeat excessive: 8 comparisons, 2 builds
+PASS repeat empty budget: 8 comparisons, 2 builds
+PASS repeat empty boundary: 8 comparisons, 2 builds
+PASS repeat nested budget: 8 comparisons, 2 builds
+PASS repeat atomic: 8 comparisons, 2 builds
+PASS repeat scope: 8 comparisons, 2 builds
+PASS repeat reserved: 8 comparisons, 2 builds
+PASS repeat depth: 8 comparisons, 2 builds
+PASS repeat syntax: 1 comparisons, 0 builds
+PASS historical factorial choose: 8 comparisons, 2 builds
+PASS builtins: 8 comparisons, 2 builds
+PASS lazy choose: 8 comparisons, 2 builds
+PASS choose nested: 8 comparisons, 2 builds
+PASS abs overflow: 8 comparisons, 2 builds
+PASS clamp bounds: 8 comparisons, 2 builds
+PASS builtin types: 8 comparisons, 2 builds
+PASS choose type: 8 comparisons, 2 builds
+PASS choose arity: 8 comparisons, 2 builds
+PASS builtin reserved: 8 comparisons, 2 builds
+PASS len bytes: 8 comparisons, 2 builds
+PASS historical expression function: 8 comparisons, 2 builds
+PASS original alpha: 8 comparisons, 2 builds
+PASS assert false atomic: 8 comparisons, 2 builds
+PASS assert type: 8 comparisons, 2 builds
+PASS assert function: 8 comparisons, 2 builds
+PASS assert lazy: 8 comparisons, 2 builds
+PASS assert reserved: 8 comparisons, 2 builds
+PASS assert syntax: 1 comparisons, 0 builds
+PASS empty: 8 comparisons, 2 builds
+PASS hello: 8 comparisons, 2 builds
+PASS factorial: 8 comparisons, 2 builds
+PASS mutual: 8 comparisons, 2 builds
+PASS nested calls: 8 comparisons, 2 builds
+PASS scope: 8 comparisons, 2 builds
+PASS scope refusal: 8 comparisons, 2 builds
+PASS duplicate: 8 comparisons, 2 builds
+PASS type: 8 comparisons, 2 builds
+PASS return type: 8 comparisons, 2 builds
+PASS return missing: 8 comparisons, 2 builds
+PASS return scope: 8 comparisons, 2 builds
+PASS arity: 8 comparisons, 2 builds
+PASS global denied: 8 comparisons, 2 builds
+PASS recursion: 8 comparisons, 2 builds
+PASS short circuit: 8 comparisons, 2 builds
+PASS unreachable trap: 8 comparisons, 2 builds
+PASS atomic failure: 8 comparisons, 2 builds
+PASS overflow: 8 comparisons, 2 builds
+PASS underflow: 8 comparisons, 2 builds
+PASS min division: 8 comparisons, 2 builds
+PASS min remainder: 8 comparisons, 2 builds
+PASS min negate: 8 comparisons, 2 builds
+PASS min product: 8 comparisons, 2 builds
+PASS negative multiply: 8 comparisons, 2 builds
+PASS signed division: 8 comparisons, 2 builds
+PASS binary: 8 comparisons, 2 builds
+PASS unicode: 8 comparisons, 2 builds
+PASS escape injection: 8 comparisons, 2 builds
+PASS mixed equality: 8 comparisons, 2 builds
+PASS long output: 8 comparisons, 2 builds
+PASS large literal: 8 comparisons, 2 builds
+PASS host denied: 8 comparisons, 2 builds
+PASS syntax: 1 comparisons, 0 builds
+PASS source cap: 1 comparisons, 0 builds
+PASS reserved: 8 comparisons, 2 builds
+PASS arg evaluation order: 8 comparisons, 2 builds
+PASS invalid condition: 8 comparisons, 2 builds
+PASS literal overflow: 8 comparisons, 2 builds
+PASS duplicate fn: 1 comparisons, 0 builds
+PASS generated 0: 8 comparisons, 2 builds
+PASS generated 1: 8 comparisons, 2 builds
+PASS generated 2: 8 comparisons, 2 builds
+PASS generated 3: 8 comparisons, 2 builds
+PASS generated 4: 8 comparisons, 2 builds
+PASS generated 5: 8 comparisons, 2 builds
+PASS generated 6: 8 comparisons, 2 builds
+PASS generated 7: 8 comparisons, 2 builds
+PASS generated 8: 8 comparisons, 2 builds
+PASS generated 9: 8 comparisons, 2 builds
+PASS generated 10: 8 comparisons, 2 builds
+PASS generated 11: 8 comparisons, 2 builds
+PASS generated 12: 8 comparisons, 2 builds
+PASS generated 13: 8 comparisons, 2 builds
+PASS generated 14: 8 comparisons, 2 builds
+PASS generated 15: 8 comparisons, 2 builds
+PASS generated 16: 8 comparisons, 2 builds
+PASS generated 17: 8 comparisons, 2 builds
+PASS generated 18: 8 comparisons, 2 builds
+PASS generated 19: 8 comparisons, 2 builds
+821 comparisons; 204 strict sanitized builds; 107 source cases
+
+==== wasi ====
+PASS reference: lists historical
+PASS reference: lists empty
+PASS reference: lists max
+PASS reference: lists quota
+PASS reference: lists quota refused
+PASS reference: lists index
+PASS reference: lists equality
+PASS reference: lists return
+PASS reference: repeat historical
+PASS reference: repeat nested
+PASS reference: repeat zero
+PASS reference: repeat return
+PASS reference: repeat type
+PASS reference: repeat negative
+PASS reference: repeat excessive
+PASS reference: repeat empty budget
+PASS reference: repeat empty boundary
+PASS reference: repeat atomic
+PASS reference: historical factorial choose
+PASS reference: builtins
+PASS reference: lazy choose
+PASS reference: abs overflow
+PASS reference: clamp bounds
+PASS reference: builtin type
+PASS reference: historical expression function
+PASS reference: original alpha
+PASS reference: assert false atomic
+PASS reference: assert type
+PASS reference: assert function
+PASS reference: hello
+PASS reference: factorial
+PASS reference: mutual
+PASS reference: short-circuit
+PASS reference: scope
+PASS reference: int64
+PASS reference: bytes
+PASS reference: unicode
+PASS reference: division
+PASS reference: overflow
+PASS reference: atomic
+PASS reference: type
+PASS reference: recursion
+PASS reference: budget
+PASS reference: source cap
+PASS reference: output cap
+PASS reference: host denied
+PASS reference: syntax
+PASS reference: budget invalid
+PASS bytecode: lists historical
+PASS bytecode: lists empty
+PASS bytecode: lists max
+PASS bytecode: lists quota
+PASS bytecode: lists quota refused
+PASS bytecode: lists index
+PASS bytecode: lists equality
+PASS bytecode: lists return
+PASS bytecode: repeat historical
+PASS bytecode: repeat nested
+PASS bytecode: repeat zero
+PASS bytecode: repeat return
+PASS bytecode: repeat type
+PASS bytecode: repeat negative
+PASS bytecode: repeat excessive
+PASS bytecode: repeat empty budget
+PASS bytecode: repeat empty boundary
+PASS bytecode: repeat atomic
+PASS bytecode: historical factorial choose
+PASS bytecode: builtins
+PASS bytecode: lazy choose
+PASS bytecode: abs overflow
+PASS bytecode: clamp bounds
+PASS bytecode: builtin type
+PASS bytecode: historical expression function
+PASS bytecode: original alpha
+PASS bytecode: assert false atomic
+PASS bytecode: assert type
+PASS bytecode: assert function
+PASS bytecode: hello
+PASS bytecode: factorial
+PASS bytecode: mutual
+PASS bytecode: short-circuit
+PASS bytecode: scope
+PASS bytecode: int64
+PASS bytecode: bytes
+PASS bytecode: unicode
+PASS bytecode: division
+PASS bytecode: overflow
+PASS bytecode: atomic
+PASS bytecode: type
+PASS bytecode: recursion
+PASS bytecode: budget
+PASS bytecode: source cap
+PASS bytecode: output cap
+PASS bytecode: host denied
+PASS bytecode: syntax
+PASS bytecode: budget invalid
+96 native/WASI parity checks passed
+
+==== iso ====
+PASS CLI parity reference emit 6*7;
+PASS CLI parity bytecode emit 6*7;
+PASS CLI parity reference emit "\xff";
+PASS CLI parity bytecode emit "\xff";
+PASS CLI parity reference fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity bytecode fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity reference emit 1/0;
+PASS CLI parity bytecode emit 1/0;
+PASS CLI parity reference emit 1;
+PASS CLI parity bytecode emit 1;
+PASS CLI parity reference emit readFile("x");
+PASS CLI parity bytecode emit readFile("x");
+PASS CLI parity reference emit 9223372036854775807+1;
+PASS CLI parity bytecode emit 9223372036854775807+1;
+PASS oversized source rejected
+PASS unbounded direct worker refused
+PASS MCP initialize version
+PASS MCP advertises mode
+PASS MCP result 3
+PASS MCP result 4
+PASS MCP result 6
+PASS MCP budget refusal followed by successful fresh worker
+PASS kernel limit readback
+PASS 3 GiB mapping denied under 2 GiB address-space ceiling
+PASS CPU spin terminated by kernel
+CPU probe wall seconds: 2.131
+25 integration assertions passed
+
+==== check ====
+PASS reference analysis without execution
+PASS reference analysis without execution
+PASS reference strict rejection
+PASS reference expression function
+PASS reference legacy compatibility
+PASS bytecode analysis without execution
+PASS bytecode analysis without execution
+PASS bytecode strict rejection
+PASS bytecode expression function
+PASS bytecode legacy compatibility
+PASS isolated-reference analysis without execution
+PASS isolated-reference analysis without execution
+PASS isolated-reference strict rejection
+PASS isolated-reference expression function
+PASS isolated-reference legacy compatibility
+PASS isolated-bytecode analysis without execution
+PASS isolated-bytecode analysis without execution
+PASS isolated-bytecode strict rejection
+PASS isolated-bytecode expression function
+PASS isolated-bytecode legacy compatibility
+PASS no permission required
+PASS invalid branch rejected
+PASS analysis counts
+TOTAL 23
+
+==== perm ====
+PASS reference denial b'emit 42;'
+PASS reference denial b'if false {emit 1;}'
+PASS reference denial b'repeat 0 {emit 1;}'
+PASS reference denial b'fn f()->int {emit 1;return 2;}'
+PASS reference pure
+PASS reference grant
+PASS reference check only
+PASS bytecode denial b'emit 42;'
+PASS bytecode denial b'if false {emit 1;}'
+PASS bytecode denial b'repeat 0 {emit 1;}'
+PASS bytecode denial b'fn f()->int {emit 1;return 2;}'
+PASS bytecode pure
+PASS bytecode grant
+PASS bytecode check only
+PASS isolated-reference denial b'emit 42;'
+PASS isolated-reference denial b'if false {emit 1;}'
+PASS isolated-reference denial b'repeat 0 {emit 1;}'
+PASS isolated-reference denial b'fn f()->int {emit 1;return 2;}'
+PASS isolated-reference pure
+PASS isolated-reference grant
+PASS isolated-reference check only
+PASS isolated-bytecode denial b'emit 42;'
+PASS isolated-bytecode denial b'if false {emit 1;}'
+PASS isolated-bytecode denial b'repeat 0 {emit 1;}'
+PASS isolated-bytecode denial b'fn f()->int {emit 1;return 2;}'
+PASS isolated-bytecode pure
+PASS isolated-bytecode grant
+PASS isolated-bytecode check only
+PASS WASI denial reference
+PASS WASI grant reference
+PASS WASI pure reference
+PASS WASI denial bytecode
+PASS WASI grant bytecode
+PASS WASI pure bytecode
+PASS C99 denied at generation
+PASS C99 generation granted
+PASS C99 pure generation
+PASS bounded worker policy None
+PASS bounded worker policy False
+PASS bounded worker policy True
+PASS Python default deny
+PASS Python grant
+PASS Python boolean validation
+TOTAL 43
+
+==== py ====
+test_cli (__main__.SDK.test_cli) ... ok
+test_input (__main__.SDK.test_input) ... ok
+test_limits (__main__.SDK.test_limits) ... ok
+test_parity (__main__.SDK.test_parity) ... ok
+test_timeout (__main__.SDK.test_timeout) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.085s
+
+OK
+
+==== js ====
+71 Node SDK assertions passed
+
+==== package ====
+npm notice
+npm notice 📦  aeverix-mcp@0.0.19
+npm notice Tarball Contents
+npm notice 567B README.md
+npm notice 3.7MB bin/darwin-arm64/aevrix-mcp
+npm notice 4.0MB bin/linux-amd64/aevrix-mcp
+npm notice 3.9MB bin/windows-amd64/aevrix-mcp.exe
+npm notice 1.3kB launcher.cjs
+npm notice 298B manifest.json
+npm notice 325B package.json
+npm notice Tarball Details
+npm notice name: aeverix-mcp
+npm notice version: 0.0.19
+npm notice filename: aeverix-mcp-0.0.19.tgz
+npm notice package size: 6.7 MB
+npm notice unpacked size: 11.6 MB
+npm notice shasum: 5ff63509e29a95706b3b638cd4fb0383a19f71f2
+npm notice integrity: sha512-YtODC0l/bW/m2[...]XZB2tRAlXWkCw==
+npm notice total files: 7
+npm notice
+aeverix-mcp-0.0.19.tgz
+
+==== mcp ====
+PASS 2025-06-18 clean transport
+PASS 2025-06-18 exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS three tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS historical alpha program
+PASS assert atomic refusal
+PASS assert batch atomic refusal
+PASS static check without execution
+PASS unreachable type error rejected
+PASS check schema rejection
+PASS historical builtins
+PASS choose static branch mismatch
+PASS nested repeat
+PASS repeat static dead body rejection
+PASS repeat batch atomic budget
+PASS historical lists
+PASS list static type refusal
+PASS list batch atomic refusal
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS 2025-11-25 clean transport
+PASS 2025-11-25 exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS three tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS historical alpha program
+PASS assert atomic refusal
+PASS assert batch atomic refusal
+PASS static check without execution
+PASS unreachable type error rejected
+PASS check schema rejection
+PASS historical builtins
+PASS choose static branch mismatch
+PASS nested repeat
+PASS repeat static dead body rejection
+PASS repeat batch atomic budget
+PASS historical lists
+PASS list static type refusal
+PASS list batch atomic refusal
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS unknown clean transport
+PASS unknown exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS three tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS historical alpha program
+PASS assert atomic refusal
+PASS assert batch atomic refusal
+PASS static check without execution
+PASS unreachable type error rejected
+PASS check schema rejection
+PASS historical builtins
+PASS choose static branch mismatch
+PASS nested repeat
+PASS repeat static dead body rejection
+PASS repeat batch atomic budget
+PASS historical lists
+PASS list static type refusal
+PASS list batch atomic refusal
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS default deny clean transport
+PASS default denied 3
+PASS default denied 4
+PASS default denied 5
+PASS default denied 6
+PASS default denied 9
+PASS pure execution without grant
+PASS agent self-grant rejected
+PASS denied batch consumed no sequence
+PASS analysis allowed without grant
+PASS unexpected launcher argument rejected
+PASS tampered binary rejected
+TOTAL 105
