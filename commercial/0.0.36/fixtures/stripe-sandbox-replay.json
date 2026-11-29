@@ -1,0 +1,195 @@
+{
+  "session": {
+    "object": "checkout.session",
+    "id": "cs_test_Replay",
+    "livemode": false,
+    "mode": "subscription",
+    "status": "complete",
+    "payment_status": "paid",
+    "customer": "cus_Replay",
+    "subscription": "sub_Replay",
+    "currency": "usd",
+    "amount_subtotal": 1900,
+    "amount_total": 1900,
+    "invoice": "in_CheckoutReplay",
+    "total_details": {
+      "amount_discount": 0,
+      "amount_shipping": 0,
+      "amount_tax": 0
+    }
+  },
+  "items": {
+    "object": "list",
+    "has_more": false,
+    "data": [
+      {
+        "object": "item",
+        "quantity": 1,
+        "currency": "usd",
+        "amount_discount": 0,
+        "amount_tax": 0,
+        "amount_subtotal": 1900,
+        "amount_total": 1900,
+        "price": {
+          "id": "price_Replay",
+          "product": "prod_Replay",
+          "livemode": false,
+          "unit_amount": 1900,
+          "currency": "usd",
+          "type": "recurring",
+          "recurring": {
+            "interval": "month",
+            "interval_count": 1,
+            "usage_type": "licensed"
+          }
+        }
+      }
+    ]
+  },
+  "subscription": {
+    "object": "subscription",
+    "id": "sub_Replay",
+    "customer": "cus_Replay",
+    "livemode": false,
+    "status": "active",
+    "pause_collection": null,
+    "collection_method": "charge_automatically",
+    "currency": "usd",
+    "latest_invoice": "in_CheckoutReplay",
+    "items": {
+      "object": "list",
+      "has_more": false,
+      "total_count": 1,
+      "data": [
+        {
+          "id": "si_Replay",
+          "object": "subscription_item",
+          "subscription": "sub_Replay",
+          "quantity": 1,
+          "current_period_start": 1795862819,
+          "current_period_end": 1798454819,
+          "price": {
+            "id": "price_Replay",
+            "product": "prod_Replay",
+            "livemode": false,
+            "unit_amount": 1900,
+            "currency": "usd",
+            "type": "recurring",
+            "recurring": {
+              "interval": "month",
+              "interval_count": 1,
+              "usage_type": "licensed"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "invoice": {
+    "object": "invoice",
+    "id": "in_CheckoutReplay",
+    "customer": "cus_Replay",
+    "livemode": false,
+    "status": "paid",
+    "currency": "usd",
+    "amount_paid": 1900,
+    "amount_due": 1900,
+    "amount_remaining": 0,
+    "total": 1900,
+    "post_payment_credit_notes_amount": 0,
+    "pre_payment_credit_notes_amount": 0,
+    "parent": {
+      "type": "subscription_details",
+      "subscription_details": {
+        "subscription": "sub_Replay"
+      }
+    },
+    "lines": {
+      "object": "list",
+      "has_more": false,
+      "total_count": 1,
+      "data": [
+        {
+          "object": "line_item",
+          "invoice": "in_CheckoutReplay",
+          "livemode": false,
+          "amount": 1900,
+          "currency": "usd",
+          "quantity": 1,
+          "discount_amounts": [],
+          "pretax_credit_amounts": [],
+          "taxes": [],
+          "parent": {
+            "type": "subscription_item_details",
+            "subscription_item_details": {
+              "subscription": "sub_Replay",
+              "subscription_item": "si_Replay",
+              "proration": false
+            }
+          },
+          "pricing": {
+            "type": "price_details",
+            "price_details": {
+              "price": "price_Replay",
+              "product": "prod_Replay"
+            }
+          },
+          "period": {
+            "start": 1795862819,
+            "end": 1798454819
+          }
+        }
+      ]
+    }
+  },
+  "payments": {
+    "object": "list",
+    "has_more": false,
+    "data": [
+      {
+        "object": "invoice_payment",
+        "invoice": "in_CheckoutReplay",
+        "livemode": false,
+        "status": "paid",
+        "currency": "usd",
+        "amount_paid": 1900,
+        "amount_requested": 1900,
+        "payment": {
+          "type": "payment_intent",
+          "payment_intent": "pi_Replay"
+        }
+      }
+    ]
+  },
+  "intent": {
+    "object": "payment_intent",
+    "id": "pi_Replay",
+    "customer": "cus_Replay",
+    "livemode": false,
+    "status": "succeeded",
+    "amount": 1900,
+    "amount_received": 1900,
+    "currency": "usd",
+    "latest_charge": "ch_Replay"
+  },
+  "charge": {
+    "object": "charge",
+    "id": "ch_Replay",
+    "customer": "cus_Replay",
+    "payment_intent": "pi_Replay",
+    "livemode": false,
+    "status": "succeeded",
+    "paid": true,
+    "captured": true,
+    "amount": 1900,
+    "amount_captured": 1900,
+    "currency": "usd",
+    "amount_refunded": 0,
+    "refunded": false,
+    "disputed": false,
+    "dispute": null,
+    "payment_method_details": {
+      "type": "card"
+    }
+  }
+}
