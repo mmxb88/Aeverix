@@ -52,6 +52,10 @@ For [VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers
 
 Replace the example path; on Windows use a Windows path with escaped backslashes in JSON. These are client configuration examples, not a claim of testing either graphical client. Verify the connection by listing `aevrix_batch`, `aevrix_check` and `aevrix_run`. Language output is denied by default. To run a trusted known-answer demo, add `--allow-emit` after the launcher path in the host configuration, then invoke `aevrix_run` with `{"code":"emit 6 * 7;"}`. The result is `42`; tool input cannot grant the permission.
 
+## First five minutes — verified examples
+
+[Quickstart guide](docs/quickstart/README.md) · [Node.js smoke script](docs/quickstart/verify-mcp.cjs) · [Test log](docs/quickstart/TESTS.txt). A fresh offline installation of the retained **private** 0.0.29 tarball passed 19 known-answer checks on Linux x64 / Node 22.16.0: default-deny and explicit host grant, tool discovery, static checking, exact typed int64/list/bool results, automatic repeat, ordered batch and atomic failure. Launch evidence files matched all nine recorded checksums; public release binary parity is documented above, not independently retested from the public registry in this session. No new engine version, public deployment, expense or billing change. The website 0.0.29 update remains a separate draft [PR #17](https://github.com/mmxb88/Aeverix/pull/17).
+
 ## Reproducibility and limits
 
 - **Public 0.0.29:** npm SHA-256 `8d5826af0e915e0c45b8492dcbf86fcfa3286a0f68bf38e9e8e889734ca09d8f`, downloaded anonymously and byte-identical to the verified release archive. The three native binaries, launcher, binary manifest and Go notices are unchanged from the tested private candidate. Only package metadata, package README and MIT license were changed for distribution. A clean installation from the downloaded artifact and the official MCP SDK passed on Linux x64; emit was denied without a host grant and returned `42` with it. Source repository and Professional remain private.
