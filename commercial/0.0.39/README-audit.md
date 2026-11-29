@@ -43,3 +43,7 @@ Unauthenticated and pre-admission or per-identity rate-limited requests are no l
 ## Loopback TLS acceptance and legacy recovery regression
 
 31 audit tests and seven original recovery tests passed together (38/38, 2.318s). Real local TLS with generated CA trust, actual remote_client.Client and audited Gateway; Ed25519 signature verified, synthetic archive delivered with fixture digest pinned in test only, audit append failure returned 503 without replacing the license, synthetic refund returned 403 preserving downloaded bytes, revocation returned 401. No Stripe calls, production ingress, actual Professional archive or hosted renewal exercised. 120 of the original 127 tests remain to be rerun; expected full suite 158. See [validation](../../recovery/commercial-0.0.39-tls-validation.md).
+
+## Activation and license regression update
+
+65/65 tests passed in the retrieved local subset (31 audit + 7 recovery + 11 activation + 16 license/Advisor CLI); 10.288s, 22 source/data Git hashes verified. 93 of the expected 158 tests remain. See [validation](../../recovery/commercial-0.0.39-license-regression-validation.md). No runtime or deployment change.
