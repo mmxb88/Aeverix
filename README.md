@@ -45,3 +45,7 @@ Fresh isolated child with 1s CPU, 2 GiB virtual address space (not RSS), 2s pare
 ## Reconstruction 0.0.6 — exécution WebAssembly / WASI
 
 Go engines ported to WASI Preview 1. 38 native/WASI parity checks, full Go race suite, go vet and 25 Linux isolation assertions passed. Repeat WASM build byte-identical in local environment. See [validation record](recovery/reconstruction-0.0.6-validation.md). Not direct AEVRIX-to-WASM code generation or a complete sandbox. Sources and executable delivered separately; binary upload not confirmed. No workflows or deployment.
+
+## Reconstruction 0.0.7 — cible C99 portable
+
+Generated standalone C99 bytecode image and executor. 60 source cases, 114 strict GCC/Clang UBSan builds, 459 exact comparisons against Go VM; Go race/vet, 38 WASI and 25 Linux isolation checks passed locally. See [validation record](recovery/reconstruction-0.0.7-validation.md). Not native instruction lowering, hard sandboxing or original source. ZIP supplied separately; binary upload not confirmed. No workflow or deployment.
