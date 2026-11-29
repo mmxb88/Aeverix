@@ -1,0 +1,25 @@
+PASS: public allowlist
+PASS: no credential prefixes
+PASS: no active content or checkout
+PASS: no inline events
+PASS: no external CSS dependencies
+PASS: unique IDs
+PASS: valid anchors
+PASS: exact external link allowlist
+PASS: local stylesheet
+PASS: mobile viewport
+PASS: single main heading
+PASS: language declared
+PASS: restrictive CSP
+PASS: pinned install
+PASS: Claude configuration JSON
+PASS: VS Code configuration JSON
+PASS: private/public separation
+PASS: sandbox pricing notice
+PASS: security scope
+PASS: responsive and motion rules present
+PASS: HTTP index.html status and MIME
+PASS: HTTP index.html exact bytes
+PASS: HTTP style.css status and MIME
+PASS: HTTP style.css exact bytes
+24 checks passed. No browser-layout or public HTTP claim.
