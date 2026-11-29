@@ -110,3 +110,7 @@ Restored `assert` from the user-supplied founding example; exact original progra
 ## Historical specification recovered through PR #39
 
 User-supplied historical transcript clarifies the original language and security contracts, including expression-bodied functions, repeat, lazy choose, builtins, immutable integer lists, static checking without execution, permissions, JSON traces, cooperative cancellation, direct WASM/C99, SDK contracts, OCI and adaptive planner. [Detailed historical specification and restoration gates](recovery/historical-specification-pr01-pr39.md). Original validation figures are transcript-derived, not new results. Reconstruction 0.0.13 and public 0.0.9 unchanged. No new tests or workflows.
+
+## Reconstruction 0.0.14 — static checking and historical expression functions (private)
+
+`core.Check`, CLI `-check` (JSON without execution), opt-in `-strict`, and MCP `aevrix_check`; original `fn f(a:int):int = a+1;` syntax restored. 12 accepted / 36 rejected static cases, 300 differential budget checks, 23 CLI, 48 WASI, 516 C99 comparisons, 128 sanitized builds, 25 Linux isolation, 70 npm/MCP, Python/Node tests and Go race/vet passed. [Sources](reconstruction/0.0.14/), [ZIP](archives/Aeverix-reconstruction-0.0.14-source.zip), [validation](recovery/reconstruction-0.0.14-validation.md). Permission reporting is not enforcement; static checking remains opt-in for running existing code. Public 0.0.9 unchanged. No workflow or deployment.
