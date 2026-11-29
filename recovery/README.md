@@ -44,3 +44,13 @@ Archived from prior GitHub commit construction recorded in the project conversat
 - `recovery/legacy-go/integrations/stripe/cmd/aevrix-invite/main.go`: `11caa868960168353e625cd4576e0f98f58058a0`
 
 External retrieval attempts for the original site, registry and Go module proxy were inconclusive; no complete source obtained. Preserve local clones, `.git` objects and independent build artifacts before any reset or redeploy.
+
+## License acceptance test recovery
+
+Additional historical Go test files preserved from prior connector outputs and commit construction. The HTTP license test, if listed below, matches its original recorded blob ID; the other copies lack independent original blob comparisons. These tests depend on missing source functions and have not been executed in the restored repository.
+
+- `recovery/legacy-go/billing/license_http_test.go`: `23cdcc3b5f245c20b55a1b80a1518c88f9d6247b`
+- `recovery/legacy-go/integrations/stripe/sandbox_live_acceptance_test.go`: `35440c49f99e8c3f7e6bb82efad3691b0d88c65a`
+- `recovery/legacy-go/integrations/stripe/cmd/aevrix-beta/archive_test.go`: `eca58964ec907ac9b68f5f2ee36b2aed472d520b`
+
+The available local partial recovery archive contains Professional, Stripe module metadata and private sandbox configuration only; no complete engine or native distribution. The original licence implementation (`license.go`, `entitlement.go`, `license_http.go`) has not been retrieved. Do not replace it silently with a reconstruction.

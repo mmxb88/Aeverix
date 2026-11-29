@@ -15,3 +15,5 @@ Voir [l'inventaire de récupération](recovery/README.md) pour les dépendances 
 Additional historical billing and Stripe lookup sources are preserved in `recovery/legacy-go/`; provenance and missing native distribution reference are documented in the recovery inventory. Original Go engine and full build remain unavailable.
 
 Protected download handler, delivery tests and administrative invitation command/tests have been archived in `recovery/legacy-go/`. They are not yet a buildable server; original compiler and full history remain missing.
+
+Additional historical licence acceptance and archive tests (3 files) are preserved in the recovery inventory. No new Go test execution or complete engine recovery is claimed.
