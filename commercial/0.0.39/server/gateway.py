@@ -96,6 +96,8 @@ class Gateway:
         event = 'license_issue' if path == '/v1/license' else 'download'
         s = None
         def audited_reply(status, body=b'', kind='text/plain', extra=(), identity=None):
+            if s is None:
+                return reply(status, body, kind, extra)
             try:
                 self.beta.registry.record_access(event, s, 'allowed' if status == 200 else 'error' if status >= 500 else 'denied', token=token, identity=identity)
             except Denied:
@@ -105,8 +107,8 @@ class Gateway:
             return reply(status, body, kind, extra)
         try:
             try: c,s = self.beta.auth(token)
-            except Denied: return audited_reply(401)
-            if not self.budget.admit(s): return audited_reply(429, extra=(('Retry-After',str(self.budget.window)),))
+            except Denied: return reply(401)
+            if not self.budget.admit(s): return reply(429, extra=(('Retry-After',str(self.budget.window)),))
             if path == '/v1/license':
                 if 'HTTP_X_AEVRIX_LICENSE' in env: return audited_reply(400)
                 body = json.dumps({'license':self.beta.issue(c,s)}, separators=(',',':')).encode('ascii')

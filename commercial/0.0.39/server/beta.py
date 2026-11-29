@@ -64,6 +64,8 @@ class Beta:
         return self.archive
 
 def make_server(beta,port=0):
+    if getattr(beta.registry, 'audit', None) is not None:
+        raise ValueError('audited registry requires the WSGI gateway')
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup(); self.connection.settimeout(3)

@@ -62,9 +62,9 @@ class Invitations:
             return self.audit.append(db, ts=self._now(), event=event, outcome=outcome, subscription=subscription, checkpoint=self.checkpoint)
 
     def record_access(self, event, subscription, outcome, token=None, identity=None):
-        if self.audit is None:
-            return
         with self._write() as db:
+            if self.audit is None:
+                return
             if outcome == 'allowed':
                 # Revalidate the invitation under the same lock as the audit commit.
                 now = self._now()
