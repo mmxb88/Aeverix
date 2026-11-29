@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as d:
         qs.append({'jsonrpc':'2.0','id':i,'method':'tools/call','params':{'name':'aevrix_run','arguments':{'code':'emit 6*7;','engine':engine,'budget':budget}}})
     r=run([mcp,'-allow-emit'],input='\n'.join(map(json.dumps,qs)).encode()+b'\n'); assert r.returncode==0,r.stderr
     replies={x['id']:x['result'] for x in map(json.loads,r.stdout.splitlines())}
-    check(replies[1]['serverInfo']['version']=='0.0.20','MCP initialize version')
+    check(replies[1]['serverInfo']['version']=='0.0.21','MCP initialize version')
     check('isolated-bytecode' in replies[2]['tools'][0]['inputSchema']['properties']['engine']['enum'],'MCP advertises mode')
     for i in [3,4,6]:check(not replies[i]['isError'] and replies[i]['content'][0]['text']=='42\n',f'MCP result {i}')
     check(replies[5]['isError'],'MCP budget refusal followed by successful fresh worker')

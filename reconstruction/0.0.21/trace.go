@@ -2,9 +2,11 @@ package core
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"go/ast"
+	"unicode/utf8"
 )
 
 type sourcePosition struct { Line, Column int }
@@ -28,6 +30,7 @@ type TraceReport struct {
 	Steps int `json:"steps"`
 	Events []TraceEvent `json:"events"`
 	Output *string `json:"output,omitempty"`
+	OutputBase64 *string `json:"output_base64,omitempty"`
 	Error string `json:"error,omitempty"`
 }
 
@@ -87,6 +90,12 @@ func RunTraceContext(ctx context.Context, src string, limits Limits, policy Perm
 	if err != nil { return fail("execution_failed", err) }
 	if err = executionErr(ctx); err != nil { return fail("execution_failed", err) }
 	if r.Steps != report.Steps { return fail("trace_invariant", fmt.Errorf("trace count mismatch")) }
-	report.Status, report.Output = "ok", &r.Output
+	report.Status = "ok"
+	if utf8.ValidString(r.Output) {
+		report.Output = &r.Output
+	} else {
+		encoded := base64.StdEncoding.EncodeToString([]byte(r.Output))
+		report.OutputBase64 = &encoded
+	}
 	return report, nil
 }

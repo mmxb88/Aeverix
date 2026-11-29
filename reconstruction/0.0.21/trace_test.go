@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"encoding/base64"
 	"reflect"
 	"strings"
 	"sync"
@@ -84,4 +85,15 @@ func TestTracePermissionCancellationAndConcurrency(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func TestTraceBinaryOutput(t *testing.T) {
+	for _, engine := range []string{"reference", "bytecode"} {
+		r, err := traced(t, `emit "\xff";`, engine, MaxSteps, true)
+		if err != nil || r.Output != nil || r.OutputBase64 == nil { t.Fatalf("binary output: %+v %v", r, err) }
+		b, err := base64.StdEncoding.DecodeString(*r.OutputBase64)
+		if err != nil || !reflect.DeepEqual(b, []byte{255,10}) { t.Fatalf("binary bytes: %v %v", b, err) }
+		r, err = traced(t, `emit "\xff"; assert false;`, engine, MaxSteps, true)
+		if err == nil || r.Output != nil || r.OutputBase64 != nil { t.Fatal("partial binary output") }
+	}
 }

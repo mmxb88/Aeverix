@@ -7,6 +7,9 @@ import { WASI } from 'node:wasi';
 const [file, ...args] = process.argv.slice(2);
 if (!file) throw new Error('usage: node --no-warnings tests/run_wasi.mjs module.wasm [flags]');
 const maxInput = 65537;
+// At most 10000 trace events plus escaped output (up to 256 KiB raw).
+const trace = args.some(a => ["-trace", "--trace", "-trace=true", "--trace=true"].includes(a));
+const maxOutput = trace ? 4 * 1024 * 1024 : 262144;
 let size = 0;
 const chunks = [];
 for await (const chunk of process.stdin) {
@@ -28,7 +31,7 @@ try {
   // not arbitrary guest disk writes or memory consumption.
   for (const [name, stream] of [['output', process.stdout], ['error', process.stderr]]) {
     const p = join(dir,name);
-    if (statSync(p).size > (name === 'output' ? 262144 : 65536)) throw new Error('guest response exceeds replay cap');
+    if (statSync(p).size > (name === 'output' ? maxOutput : 65536)) throw new Error('guest response exceeds replay cap');
     stream.write(readFileSync(p));
   }
   process.exitCode = code;
