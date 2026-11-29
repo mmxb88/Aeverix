@@ -25,3 +25,7 @@ See [local recovery instructions](recovery/LOCAL-RECOVERY.md) and the read-only 
 ## Reconstruction 0.0.1 — separate from original recovery
 
 Historical conversations recover the documented syntax (`let`, `emit`, `if/else`), typed function intent, bounded execution, MCP and native targets, but not the original engine source. A new Go reference interpreter and minimal MCP stdio adapter were built and tested locally. The verified archive `archives/Aeverix-reconstruction-0.0.1-source.zip` contains all nine source/documentation/test files; SHA-256 `bcbf5c3b86f01382a90d7d293d2e21098dfbe0a818dd4ceb1b34069d941c7d68`. Go 1.23.2: 22 engine subtests plus two MCP test functions passed with race detector; go vet, CLI and stdio smoke tests passed. Professional 0.1.3-pre independently passed 46 Python tests. This new implementation is not the original VM, native backends, scheduler or full MCP implementation. Original performance claims do not apply. No workflows, deployment or live Stripe actions.
+
+## Reconstruction 0.0.2 — local evidence
+
+Typed functions and bounded recursion have been implemented and tested locally. See [validation record](recovery/reconstruction-0.0.2-validation.md). The source ZIP is supplied separately; the repository still holds the 0.0.1 source archive until the verified 0.0.2 binary transfer is completed.
