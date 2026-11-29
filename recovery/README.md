@@ -18,3 +18,18 @@ These fragments predate the final server integration. They are not a substitute 
 ## Local validation
 
 The restored Professional ZIP passed archive CRC checks, SHA-256 verification and 46 Python unit tests locally. The Go fragments have not been compiled as a complete server.
+
+## Additional historical source fragments
+
+Recovered verbatim from prior connector outputs and original commit construction in the project conversation. Blob IDs below identify the newly archived copies; an independent comparison with the suspended repository is unavailable. Do not treat these files as a complete or deployable billing module.
+
+- `recovery/legacy-go/billing/beta_backend.go`: `46a0120d272186d71122bccdabe12908b8bf993c`
+- `recovery/legacy-go/billing/invoice_evidence.go`: `79a96346cea7840159cf4b249b344d990e0851af`
+- `recovery/legacy-go/integrations/stripe/test_lookup.go`: `291002b67a0a3eb90387af66e6b31476c7f6b449`
+- `recovery/legacy-go/billing/beta_invitation.go`: `ce6fc474d4e4f1c229329c68eb06f6993879eb87`
+
+## Native distributions recovery target
+
+Original artifact reference: https://github.com/mmxb8/Aevrix/actions/runs/46115488309/artifacts/15251915005 (previous project record described six distributions and 30 executables; archive access currently returns 404). Request preservation/export from GitHub support; do not initiate any new Actions. No native binaries recovered in this step.
+
+Rechecked original locally saved artifact 15259196912: both Stripe module metadata blob IDs match the archived copies. Python archive tested separately: 46 tests passed. No full Go compilation attempted.

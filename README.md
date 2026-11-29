@@ -11,3 +11,5 @@ Le prototype est une édition de prévisualisation Sandbox, pas un produit comme
 ## Récupération complémentaire
 
 Voir [l'inventaire de récupération](recovery/README.md) pour les dépendances Stripe et les fragments Go historiques. Le module Professional a réussi 46 tests locaux ; la distribution Go complète reste à retrouver. Aucun workflow ajouté.
+
+Additional historical billing and Stripe lookup sources are preserved in `recovery/legacy-go/`; provenance and missing native distribution reference are documented in the recovery inventory. Original Go engine and full build remain unavailable.
