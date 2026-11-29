@@ -18,6 +18,12 @@ The private 0.0.29 archive independently installed offline with scripts disabled
 
 On November 29, 2026 at 17:58 UTC, the original `python -m server.acceptance` from commit `b99130f580b6e627fae0cd95b09c22a640a4ab51` exited `0` on Windows. The sanitized report returned `status: ok`, `mode: sandbox`, `transport: stripe_https_get`, and 17 read-only Stripe API calls. It verified the existing USD 19 Checkout, paid entitlement, activation, Ed25519 licence signature, archive integrity (SHA-256 `2c05a7bdd3a4a7e1605688a086105a2ade394c0cd22064033027611592ae8195`), and local revocation. The runner used a temporary registry and loopback delivery. This closes the direct authenticated transport gate for the initial payment only. Externally hosted delivery, webhook processing and hosted renewal remain unverified. No live payment or Stripe write.
 
+## Professional 0.0.39 — direct renewal Sandbox pilot
+
+On November 29, 2026, the operator ran the read-only renewal pilot on their PC under Debian WSL2 and confirmed the local output `status: ok`, `mode: sandbox`, `transport: stripe_https_get`, and TLS loopback ingress. The pilot checked a paid current-cycle Sandbox renewal and exercised signed license issuance, protected archive download and local revocation. The operator read the result aloud; the full JSON was not independently retrieved. No live payment, external deployment, or public ingress was enabled. This closes the direct transport check for the local renewal pilot only.
+
+The next release gate is the [hosted Sandbox rehearsal](commercial/0.0.39/README-hosted.md): persist SQLite and the audit journal across restart, verify cold startup against an independently controlled checkpoint (including stale snapshot refusal), and recheck revoked access and protected artifact integrity on the hosted endpoint. Keep one gateway worker and keep all keys and artifacts private.
+
 ## Install the public MCP core
 
 Use a supported Node.js LTS release (the package declares Node.js 18 or later). The package bundles Linux x64, Windows x64 and macOS ARM64 executables. The public runtime smoke test was executed on **Linux x64**; the presence and integrity of the other binaries are not a claim of native runtime testing.
