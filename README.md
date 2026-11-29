@@ -114,3 +114,7 @@ User-supplied historical transcript clarifies the original language and security
 ## Reconstruction 0.0.14 — static checking and historical expression functions (private)
 
 `core.Check`, CLI `-check` (JSON without execution), opt-in `-strict`, and MCP `aevrix_check`; original `fn f(a:int):int = a+1;` syntax restored. 12 accepted / 36 rejected static cases, 300 differential budget checks, 23 CLI, 48 WASI, 516 C99 comparisons, 128 sanitized builds, 25 Linux isolation, 70 npm/MCP, Python/Node tests and Go race/vet passed. [Sources](reconstruction/0.0.14/), [ZIP](archives/Aeverix-reconstruction-0.0.14-source.zip), [validation](recovery/reconstruction-0.0.14-validation.md). Permission reporting is not enforcement; static checking remains opt-in for running existing code. Public 0.0.9 unchanged. No workflow or deployment.
+
+## Reconstruction 0.0.15 — host-controlled permissions (private)
+
+CLI/WASI/C99 generation and MCP run/batch now deny emit by default; explicit host grant required. 39 permission checks, 81 npm/MCP, 23 CLI, 25 isolation, 48 WASI, 516 C99 comparisons, 128 sanitized builds, 48 Node assertions, Python tests and Go race/vet passed. [Sources](reconstruction/0.0.15/), [ZIP](archives/Aeverix-reconstruction-0.0.15-source.zip), [validation](recovery/reconstruction-0.0.15-validation.md). Trusted low-level Go APIs still require explicit host authorization; C99 grant is at generation. Rust remains uncompiled. Public 0.0.9 unchanged; no workflow or deployment.
