@@ -1,0 +1,7 @@
+# AEVRIX reconstruction 0.0.17 — private MCP candidate
+
+Local stdio server, checksum-verified bundled binaries, no runtime npm dependencies. Linux x64 tested; Windows x64/macOS ARM64 cross-built only. Supports 2025-06-18 and 2025-11-25 sessions, run/batch/check. Language output is denied by default. The trusted host may pass `--allow-emit` when launching the package. Requests cannot grant themselves this permission. The check tool remains available without the grant. Not a full security sandbox. Private UNLICENSED candidate; published 0.0.9 remains separate.
+
+Private 0.0.20: `aevrix_run` and `aevrix_batch` accept optional `timeout_ms` (1..1000, default 1000). Batch shares its deadline. This is cooperative, not a hard OS limit; the stdio transport remains sequential.
+
+Private 0.0.21 candidate: direct native/WASI CLI trace only; MCP tool contract unchanged. Not released or validated yet.

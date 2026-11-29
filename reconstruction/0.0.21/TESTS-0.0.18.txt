@@ -1,0 +1,63 @@
+Reconstruction 0.0.18 — local Linux amd64 Go 1.23.2, Node 22.16.0; no Actions or network dependency fetch. Baseline archive SHA256 verified against 0.0.17 report.
+28 list scenarios with expected output/error and static acceptance; 3584 low-budget differential comparisons and 28 full-budget comparisons; 160 concurrent success/quota-refusal outcomes. Exact 256/257 and 4096/4097 boundaries, immutable aliases, empty lists, list returns, recursion, lazy choose, bad indices/types/arity, no partial output, output cap and reserved name. Historical sample checked with -strict and -allow-emit in all four native modes.
+
+=== go (exit 0) ===
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-c99	[no test files]
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	2.884s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-mcp	1.025s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-wasi	1.022s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/isolation	3.038s
+
+=== vet (exit 0) ===
+
+=== c99 (exit 0) ===
+PASS generated 16: 8 comparisons, 2 builds
+PASS generated 17: 8 comparisons, 2 builds
+PASS generated 18: 8 comparisons, 2 builds
+PASS generated 19: 8 comparisons, 2 builds
+821 comparisons; 204 strict sanitized builds; 107 source cases
+
+=== wasi (exit 0) ===
+PASS bytecode: output cap
+PASS bytecode: host denied
+PASS bytecode: syntax
+PASS bytecode: budget invalid
+96 native/WASI parity checks passed
+
+=== mcp (exit 0) ===
+PASS denied batch consumed no sequence
+PASS analysis allowed without grant
+PASS unexpected launcher argument rejected
+PASS tampered binary rejected
+TOTAL 105
+
+=== perm (exit 0) ===
+PASS bounded worker policy True
+PASS Python default deny
+PASS Python grant
+PASS Python boolean validation
+TOTAL 43
+
+=== iso (exit 0) ===
+PASS kernel limit readback
+PASS 3 GiB mapping denied under 2 GiB address-space ceiling
+PASS CPU spin terminated by kernel
+CPU probe wall seconds: 1.801
+25 integration assertions passed
+
+=== check (exit 0) ===
+PASS isolated-bytecode legacy compatibility
+PASS no permission required
+PASS invalid branch rejected
+PASS analysis counts
+TOTAL 23
+
+=== js (exit 0) ===
+56 Node SDK assertions passed
+
+=== py (exit 0) ===
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.779s
+
+OK
