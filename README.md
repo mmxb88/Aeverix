@@ -106,3 +106,7 @@ New stdin CLI and Python/Node subprocess SDKs validated locally; Rust draft not 
 ## Reconstruction 0.0.13 — founding alpha compatibility (private)
 
 Restored `assert` from the user-supplied founding example; exact original program outputs `64` then `approved`. 508 C99 comparisons, 126 strict sanitized builds, 46 WASI, 25 Linux and 61 offline npm/MCP checks, Go race/vet and Python/Node SDK tests passed. [Founding requirements and gaps](reconstruction/0.0.13/FOUNDING-REQUIREMENTS.md), [source](reconstruction/0.0.13/), [ZIP](archives/Aeverix-reconstruction-0.0.13-source.zip), [validation](recovery/reconstruction-0.0.13-validation.md). Static typing, explicit permissions and structured traces remain incomplete. Original alpha numbering is distinct from reconstructed releases. Public 0.0.9 unchanged. No workflow or deployment.
+
+## Historical specification recovered through PR #39
+
+User-supplied historical transcript clarifies the original language and security contracts, including expression-bodied functions, repeat, lazy choose, builtins, immutable integer lists, static checking without execution, permissions, JSON traces, cooperative cancellation, direct WASM/C99, SDK contracts, OCI and adaptive planner. [Detailed historical specification and restoration gates](recovery/historical-specification-pr01-pr39.md). Original validation figures are transcript-derived, not new results. Reconstruction 0.0.13 and public 0.0.9 unchanged. No new tests or workflows.
