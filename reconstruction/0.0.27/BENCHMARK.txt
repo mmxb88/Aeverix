@@ -1,0 +1,36 @@
+0.0.3 baseline, freshly rerun before changes:
+goos: linux
+goarch: amd64
+pkg: github.com/mmxb88/Aeverix/reconstruction/core
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkReference-5          	   10744	     12056 ns/op	   11075 B/op	     168 allocs/op
+BenchmarkReference-5          	   10716	     10789 ns/op	   11075 B/op	     168 allocs/op
+BenchmarkReference-5          	   10820	     10871 ns/op	   11075 B/op	     168 allocs/op
+BenchmarkBytecodeEndToEnd-5   	    7749	     14838 ns/op	   21591 B/op	     218 allocs/op
+BenchmarkBytecodeEndToEnd-5   	    6895	     14558 ns/op	   21589 B/op	     218 allocs/op
+BenchmarkBytecodeEndToEnd-5   	    8132	     14609 ns/op	   21589 B/op	     218 allocs/op
+BenchmarkBytecodeReuse-5      	   17887	      6749 ns/op	    9098 B/op	     115 allocs/op
+BenchmarkBytecodeReuse-5      	   17463	      6467 ns/op	    9098 B/op	     115 allocs/op
+BenchmarkBytecodeReuse-5      	   15698	      6550 ns/op	    9098 B/op	     115 allocs/op
+PASS
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	1.616s
+
+0.0.4 final:
+goos: linux
+goarch: amd64
+pkg: github.com/mmxb88/Aeverix/reconstruction/core
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkReference-5          	   10549	     11663 ns/op	   11075 B/op	     168 allocs/op
+BenchmarkReference-5          	   10000	     11155 ns/op	   11075 B/op	     168 allocs/op
+BenchmarkReference-5          	   11000	     11273 ns/op	   11074 B/op	     168 allocs/op
+BenchmarkBytecodeEndToEnd-5   	    8888	     13860 ns/op	   20789 B/op	     173 allocs/op
+BenchmarkBytecodeEndToEnd-5   	   10000	     13925 ns/op	   20790 B/op	     173 allocs/op
+BenchmarkBytecodeEndToEnd-5   	    8450	     15925 ns/op	   20789 B/op	     173 allocs/op
+BenchmarkBytecodeReuse-5      	   20986	      5560 ns/op	    8298 B/op	      70 allocs/op
+BenchmarkBytecodeReuse-5      	   18788	      5811 ns/op	    8298 B/op	      70 allocs/op
+BenchmarkBytecodeReuse-5      	   19219	      5503 ns/op	    8298 B/op	      70 allocs/op
+BenchmarkCachedBytecode-5     	   21831	      5404 ns/op	    8298 B/op	      70 allocs/op
+BenchmarkCachedBytecode-5     	   21832	      5699 ns/op	    8298 B/op	      70 allocs/op
+BenchmarkCachedBytecode-5     	   18576	      5899 ns/op	    8298 B/op	      70 allocs/op
+PASS
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	2.191s

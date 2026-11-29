@@ -1,0 +1,43 @@
+AEVRIX reconstruction 0.0.8 (not original source). Local Linux amd64 / Go 1.23.2.
+OpenCL probe: clGetPlatformIDs returned -1001, 0 platforms. No GPU kernels run.
+No GitHub Actions or deployment. Portable archives, not installer executables.
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix	[no test files]
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-c99	[no test files]
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	1.886s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-mcp	1.015s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-wasi	1.110s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/isolation	3.060s
+1df7e6df7bbba180c84631da44312fb8fd3487ed4ce24e52f3aac2dd86a1b408  AEVRIX-0.0.8-linux-amd64.zip
+2d7ce550adf3adb6f0e2cc367f142037d742f192f03753a5491b77e4f01f049b  AEVRIX-0.0.8-windows-amd64.zip
+d4099e6c6e4925c816efd9c43a564d8f18a4a68442f7a8c7281d265ea13a4380  AEVRIX-0.0.8-darwin-arm64.zip
+PASS CLI parity reference emit 6*7;
+PASS CLI parity bytecode emit 6*7;
+PASS CLI parity reference emit "\xff";
+PASS CLI parity bytecode emit "\xff";
+PASS CLI parity reference fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity bytecode fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity reference emit 1/0;
+PASS CLI parity bytecode emit 1/0;
+PASS CLI parity reference emit 1;
+PASS CLI parity bytecode emit 1;
+PASS CLI parity reference emit readFile("x");
+PASS CLI parity bytecode emit readFile("x");
+PASS CLI parity reference emit 9223372036854775807+1;
+PASS CLI parity bytecode emit 9223372036854775807+1;
+PASS oversized source rejected
+PASS unbounded direct worker refused
+PASS MCP initialize version
+PASS MCP advertises mode
+PASS MCP result 3
+PASS MCP result 4
+PASS MCP result 6
+PASS MCP budget refusal followed by successful fresh worker
+PASS kernel limit readback
+PASS 3 GiB mapping denied under 2 GiB address-space ceiling
+PASS CPU spin terminated by kernel
+CPU probe wall seconds: 1.033
+25 integration assertions passed
+All 3 archives: 8 entries, CRC and internal SHA-256 verified; 9 executable file formats checked.
+Fresh Linux extraction: CLI version 0.0.8; reference 720; bytecode 720; generated C99 compiled with strict GCC flags, output 720.
+Second Linux build: ZIP identical to first via cmp.
+Windows and macOS cross-built only; no execution on those OSes. No signature or notarization. No full C99/WASI parity rerun in this release.
