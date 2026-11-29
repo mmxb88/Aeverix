@@ -126,3 +126,7 @@ Restores `min`, `max`, `abs`, `clamp`, `len` and lazy `choose`. 21 functional/er
 ## Reconstruction 0.0.17 — bounded historical repeat (private)
 
 Nested `repeat` restored (integer count 0..10000, fresh scopes, per-iteration fuel, atomic errors). 22 scenarios, 2816 budget comparisons, 640 concurrent outcomes, 725 C99 comparisons, 180 sanitized builds, 80 WASI, 96 npm/MCP, 43 permissions, 23 CLI, 25 isolation, Python/Node SDK and Go race/vet passed. [Sources](reconstruction/0.0.17/), [ZIP](archives/Aeverix-reconstruction-0.0.17-source.zip), [validation](recovery/reconstruction-0.0.17-validation.md). Fuel accounting is reconstructed; no performance claim. Public 0.0.9 unchanged; no workflow or deployment.
+
+## Reconstruction 0.0.18 — immutable typed integer lists (private)
+
+Restores `ints`, `at`, `count`, immutable list parameters/returns and 256/4096 element quotas (32 KiB payload). 28 scenarios, 3584 budget comparisons, 160 concurrent outcomes, 821 C99 comparisons, 204 sanitized builds, 96 WASI, 105 npm/MCP, 43 permissions, 25 isolation, 23 CLI, Python/Node SDK and Go race/vet passed. [Sources](reconstruction/0.0.18/), [ZIP](archives/Aeverix-reconstruction-0.0.18-source.zip), [validation](recovery/reconstruction-0.0.18-validation.md). Structured original output remains pending; no new performance claim. Public 0.0.9 unchanged; no workflow or deployment.
