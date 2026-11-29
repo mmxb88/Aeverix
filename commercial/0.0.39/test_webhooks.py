@@ -1,4 +1,5 @@
 import concurrent.futures
+from contextlib import closing
 import hashlib
 import hmac
 import json
@@ -40,7 +41,7 @@ class WebhookTests(unittest.TestCase):
         self.inbox = Inbox(self.path)
         self.assertEqual(self.receive(event()), 'duplicate')
         self.assertEqual(self.receive(event('evt_other')), 'duplicate')
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(db.execute('SELECT * FROM receipts').fetchall(), [('evt_fixture','checkout.session.completed','cs_test_fixture',NOW)])
 
     def test_tamper_and_bad_secret(self):

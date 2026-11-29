@@ -31,14 +31,17 @@ def prepare(path, session, customer, subscription):
 
 
 class _RetryableIssue:
-    def __init__(self, store, plan):
+    def __init__(self, store, plan, guard=None):
         self.store, self.plan, self.clock = store, plan, store.clock
+        self.guard = guard
 
     def issue(self, customer, subscription, ttl):
         if (customer, subscription, ttl) != (self.plan['customer'], self.plan['subscription'], TTL):
             raise Denied()
         key = digest(self.plan['token'])
         with self.store._write() as db:
+            if self.guard is not None:
+                self.guard()
             now, expires = self.store._expiry(ttl)
             rows = db.execute('SELECT customer, subscription, digest, created, expires, revoked '
                               'FROM invitations WHERE customer=? OR subscription=? OR digest=?',
@@ -63,14 +66,27 @@ def process(inbox, store, plan_path, get, price, product):
     A retry rechecks payment before confirming an unchanged active invitation.
     No automatic renewal, rotation, ownership assertion, or customer delivery.
     """
-    if (not isinstance(inbox, Inbox) or not isinstance(store, Invitations)
-            or store.audit is None or store.checkpoint is None):
-        raise Denied()
+    return _process_plan(inbox, store, _load_plan(plan_path), get, price, product)
+
+
+def _load_plan(plan_path):
     plan = json.loads(read_private(plan_path, 2048), object_pairs_hook=unique)
+    return _validate_plan(plan)
+
+
+def _validate_plan(plan):
     if not isinstance(plan, dict) or set(plan) != FIELDS:
         raise Denied()
     _identity(plan['session'], plan['customer'], plan['subscription'])
     digest(plan['token'])
+    return plan
+
+
+def _process_plan(inbox, store, plan, get, price, product, *, guard=None):
+    if (not isinstance(inbox, Inbox) or not isinstance(store, Invitations)
+            or store.audit is None or store.checkpoint is None):
+        raise Denied()
+    _validate_plan(plan)
     # The inbox is only a trigger. It is not a payment or ownership authority.
     with closing(inbox._connect()) as db:
         if db.execute('PRAGMA user_version').fetchone()[0] != 1:
@@ -79,5 +95,5 @@ def process(inbox, store, plan_path, get, price, product):
                           ('checkout.session.completed', plan['session'])).fetchone():
             raise Denied()
     store.audit_checkpoint()
-    return fulfill(get, _RetryableIssue(store, plan), plan['session'], plan['customer'],
+    return fulfill(get, _RetryableIssue(store, plan, guard), plan['session'], plan['customer'],
                    plan['subscription'], price, product, TTL)
