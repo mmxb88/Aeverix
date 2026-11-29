@@ -202,8 +202,14 @@ def main():
             raise ValueError('unexpected report')
         report.update(hosted=True, execution='render_private_shell', public_ingress=False,
                       unauthenticated_https_status=401)
-        receipt = Path('/var/data') / ('stripe-proof-' + secrets.token_hex(8) + '.json')
-        write_new(receipt, (json.dumps(report, ensure_ascii=True) + '\n').encode())
+        # The mount root may be group-readable. Never relax its permissions.
+        receipt = Path('/var/data/aevrix-synthetic-v1') / ('stripe-proof-' + secrets.token_hex(8) + '.json')
+        try:
+            write_new(receipt, (json.dumps(report, ensure_ascii=True) + '\n').encode())
+        except (OSError, ValueError) as receipt_error:
+            report.update(receipt_saved=False, receipt_error=type(receipt_error).__name__)
+        else:
+            report.update(receipt_saved=True)
         print(json.dumps(report, ensure_ascii=True), flush=True)
         return 0
     except KeyboardInterrupt:
