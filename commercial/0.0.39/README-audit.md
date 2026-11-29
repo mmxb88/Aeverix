@@ -59,3 +59,7 @@ Unauthenticated and pre-admission or per-identity rate-limited requests are no l
 ## Invitation and signing-key regression update
 
 114/114 local selected tests passed in 10.273s (33 audit + 81 original tests), including seven additional invitation registry and six additional key preparation tests. Four newly retrieved files matched Git blob hashes. 46 of 160 expected tests remain. No archive substitute, runtime change, hosted acceptance or billing action. [Validation](../../recovery/commercial-0.0.39-rotation-regression.md).
+
+## Original archive recovered
+
+The original Professional ZIP was transferred from the private repository, verified against both Git blob and pinned SHA-256, and passed ZIP integrity verification. 127/127 tests in the local subset passed (17.498s), including 13 additional historical archive-dependent tests. 33 audit and 94 historical tests executed; 33 of 160 expected tests remain (gateway, remote client, acceptance and replay). [Validation](../../recovery/commercial-0.0.39-archive-regression.md). No runtime or billing change.
