@@ -33,3 +33,14 @@ Recovered verbatim from prior connector outputs and original commit construction
 Original artifact reference: https://github.com/mmxb8/Aevrix/actions/runs/46115488309/artifacts/15251915005 (previous project record described six distributions and 30 executables; archive access currently returns 404). Request preservation/export from GitHub support; do not initiate any new Actions. No native binaries recovered in this step.
 
 Rechecked original locally saved artifact 15259196912: both Stripe module metadata blob IDs match the archived copies. Python archive tested separately: 46 tests passed. No full Go compilation attempted.
+
+## Protected delivery and invitation source fragments
+
+Archived from prior GitHub commit construction recorded in the project conversation (PR #103 and #106/#107). These are historical text copies, not independently compared to the suspended repository. The missing billing types and license functions prevent a complete build. No new Go test run is claimed.
+
+- `recovery/legacy-go/billing/delivery.go`: `d20c7fcb42b9440f413b5697f450c0fb04ed74ba`
+- `recovery/legacy-go/billing/delivery_test.go`: `aa0eb51e6a59d985f57172f65082956f7ca9ffc3`
+- `recovery/legacy-go/billing/beta_invitation_test.go`: `1540bf30ae5fdec4149a81969a5f81e0d9f9655e`
+- `recovery/legacy-go/integrations/stripe/cmd/aevrix-invite/main.go`: `11caa868960168353e625cd4576e0f98f58058a0`
+
+External retrieval attempts for the original site, registry and Go module proxy were inconclusive; no complete source obtained. Preserve local clones, `.git` objects and independent build artifacts before any reset or redeploy.
