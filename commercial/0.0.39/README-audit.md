@@ -63,3 +63,7 @@ Unauthenticated and pre-admission or per-identity rate-limited requests are no l
 ## Original archive recovered
 
 The original Professional ZIP was transferred from the private repository, verified against both Git blob and pinned SHA-256, and passed ZIP integrity verification. 127/127 tests in the local subset passed (17.498s), including 13 additional historical archive-dependent tests. 33 audit and 94 historical tests executed; 33 of 160 expected tests remain (gateway, remote client, acceptance and replay). [Validation](../../recovery/commercial-0.0.39-archive-regression.md). No runtime or billing change.
+
+## Full local regression — completed
+
+All 160 tests passed in a single run on Linux (24.105s, exit 0, zero skips): 127 historical and 33 audit tests. All 43 Python/data/archive files match the tested Git tree. Original archive SHA-256 verified. Local TLS and synthetic/replayed Stripe evidence only; production ingress, hosted renewal, operational checkpoint/retention and storage controls remain release gates. [Full validation](../../recovery/commercial-0.0.39-full-regression.md).
