@@ -53,3 +53,7 @@ Generated standalone C99 bytecode image and executor. 60 source cases, 114 stric
 ## Reconstruction 0.0.8 — distributions portables hors CI
 
 Three offline ZIP distributions, nine executable formats verified. Linux archive executed successfully from fresh extraction, 25 isolation/MCP checks, strict C99 smoke, Go race/vet passed; repeat Linux build byte-identical. Windows/macOS cross-built only. OpenCL probe returned -1001 with zero platforms; GPU acceleration deferred, not claimed. See [validation record](recovery/reconstruction-0.0.8-validation.md) for checksums and limits. New artifacts supplied separately; GitHub binary upload not confirmed. No workflow or deployment.
+
+## Reconstruction 0.0.9 — candidat MCP npm hors ligne
+
+Offline npm pack/install with bundled native MCP servers, checksum-verifying launcher and stricter MCP input schema. 46 independent Linux JSON-RPC integration assertions, Go race/vet passed. Official SDK unavailable (DNS), no public registry validation or publication. Proposed names not reserved. See [validation record](recovery/reconstruction-0.0.9-validation.md) and [candidate manifest](recovery/reconstruction-0.0.9/server.json). Archives supplied separately; complete binary transfer not confirmed. No workflow or deployment.
