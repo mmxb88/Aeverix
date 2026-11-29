@@ -82,3 +82,7 @@ The rebuilt English landing page in `website/` presents the MIT MCP core and the
 ## Professional — local beta acceptance
 
 51 Python test methods passed, including actual recovered activation client, signed license, byte-exact private archive delivery and nine synthetic Advisor trials; refunded synthetic evidence blocks new delivery. [Validation report](recovery/professional-beta-local-validation.md). New loopback prototype, not direct Stripe acceptance or production backend. Private bundle delivered separately. No deployment or live Stripe action.
+
+## Professional — read-only Stripe Sandbox adapter
+
+57 local Python test methods passed. Strict single-item subscription/invoice/payment/charge linkage and refusal of partial refunds, missing evidence and mismatches tested with synthetic responses. Two existing sandbox payment chains independently checked via Stripe connector. Direct authenticated transport not executed. [Validation report](recovery/professional-stripe-adapter-validation.md). Private bundle supplied separately; no live action or deployment.
