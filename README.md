@@ -118,3 +118,7 @@ User-supplied historical transcript clarifies the original language and security
 ## Reconstruction 0.0.15 — host-controlled permissions (private)
 
 CLI/WASI/C99 generation and MCP run/batch now deny emit by default; explicit host grant required. 39 permission checks, 81 npm/MCP, 23 CLI, 25 isolation, 48 WASI, 516 C99 comparisons, 128 sanitized builds, 48 Node assertions, Python tests and Go race/vet passed. [Sources](reconstruction/0.0.15/), [ZIP](archives/Aeverix-reconstruction-0.0.15-source.zip), [validation](recovery/reconstruction-0.0.15-validation.md). Trusted low-level Go APIs still require explicit host authorization; C99 grant is at generation. Rust remains uncompiled. Public 0.0.9 unchanged; no workflow or deployment.
+
+## Reconstruction 0.0.16 — historical builtins and selective choose (private)
+
+Restores `min`, `max`, `abs`, `clamp`, `len` and lazy `choose`. 21 functional/error cases, 2688 budget comparisons, 604 C99 comparisons, 150 sanitized builds, 60 WASI, 87 npm/MCP, 39 permission, 23 CLI, 25 isolation, Python/Node SDK and Go race/vet passed. [Sources](reconstruction/0.0.16/), [ZIP](archives/Aeverix-reconstruction-0.0.16-source.zip), [validation](recovery/reconstruction-0.0.16-validation.md). Static check remains opt-in for execution; no new performance claim. Public 0.0.9 unchanged; no workflow or deployment.
