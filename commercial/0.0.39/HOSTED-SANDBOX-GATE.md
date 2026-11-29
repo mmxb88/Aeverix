@@ -17,3 +17,9 @@ References: [Render Free](https://render.com/docs/free), [Koyeb Free](https://ww
 5. Without changing network access, collect a sanitized result: test date, commit, platform, volume survived restart, PID changed, SHA-256 matched, revoked download denied, stale copy denied, zero production calls; no storage paths, tokens, certificates, identities or account details. A later test of Stripe on that host requires its own Sandbox-only credential injection and positive verification; do not claim it from the fixture.
 
 Stop on unclear cost, lack of a separately trusted checkpoint, any public ingress, a shared production quota, or unavailable private deployment credentials. Do not start a free trial, upgrade, or change a different service to satisfy the test.
+
+## Render receipt persistence, 2026-11-29
+
+The operator ran a storage-only self-test in the private Render Shell after deployment `dep-dc69snl6e07s73d98g50` went live with commit `76925ffbe4e93315a733af9ff653f16ee6119290`. The deployed `write_new` helper created a unique synthetic JSON file in the same owner-only volume directory used for Stripe receipts. The operator supplied `receipt_selftest=ok`: the test read back the exact bytes and removed only its own temporary file. No Stripe call, credential input, or renewal rerun was involved.
+
+This confirms the corrected receipt write/read path. The earlier genuine Stripe Sandbox renewal execution reached the receipt-writing phase but failed to save its original JSON report. This storage-only test did not recreate that report, test a public endpoint, or validate an independent recovery checkpoint.
