@@ -161,10 +161,12 @@ def main():
         def redirect_request(self, *args, **kwargs):
             return None
 
+    # Shell sessions may expose a nonempty URL label even on a Render private
+    # service. The control plane was checked for pserv and an internal-only
+    # address. Never use the URL label or bind a public licence listener here.
     if (not sys.stdin.isatty() or os.environ.get('RENDER') != 'true'
             or os.environ.get('RENDER_SERVICE_ID') != 'srv-dc69lbh5efls73avjf50'
             or os.environ.get('RENDER_SERVICE_TYPE') != 'pserv'
-            or os.environ.get('RENDER_EXTERNAL_URL')
             or not Path('/var/data/aevrix-synthetic-v1/first-boot.json').is_file()):
         print('AEVRIX: use only the private Render service Shell.', file=sys.stderr)
         return 3
@@ -180,6 +182,12 @@ def main():
             with error:
                 if error.code != 401:
                     raise
+        if sys.argv[1:] == ['--preflight']:
+            print(json.dumps(dict(status='ready', mode='sandbox', private_service=True,
+                                  unauthenticated_https_status=401, stripe_writes=0)))
+            return 0
+        if sys.argv[1:]:
+            raise ValueError('unexpected arguments')
         phase = 'restricted_test_key'
         with warnings.catch_warnings():
             warnings.simplefilter('error', getpass.GetPassWarning)
