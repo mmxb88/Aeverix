@@ -1,0 +1,97 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"github.com/mmxb88/Aeverix/reconstruction/core"
+	"github.com/mmxb88/Aeverix/reconstruction/core/isolation"
+	"io"
+	"os"
+)
+
+func run() error {
+	stdin := flag.Bool("stdin", false, "read one source program from standard input")
+	check := flag.Bool("check", false, "statically validate and report JSON without execution")
+	allowEmit := flag.Bool("allow-emit", false, "authorize language output")
+	strict := flag.Bool("strict", false, "statically validate before running")
+	version := flag.Bool("version", false, "version")
+	limitFlags := core.BindLimits(flag.CommandLine)
+	backend := flag.String("engine", "reference", "reference, bytecode, isolated-reference, or isolated-bytecode")
+	flag.Parse()
+	limits, err := limitFlags.Resolve()
+	if err != nil {
+		return err
+	}
+	if *version {
+		fmt.Println("AEVRIX reconstruction 0.0.19 (not original)")
+		return nil
+	}
+	var input io.Reader = os.Stdin
+	if *stdin {
+		if flag.NArg() != 0 {
+			return fmt.Errorf("-stdin accepts no file")
+		}
+	} else {
+		if flag.NArg() != 1 {
+			return fmt.Errorf("one .aev file required")
+		}
+		f, err := os.Open(flag.Arg(0))
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		input = f
+	}
+	b, e := io.ReadAll(io.LimitReader(input, core.MaxBytes+1))
+	if e != nil {
+		return e
+	}
+	if *check || *strict {
+		analysis, err := core.Check(string(b))
+		if err != nil {
+			return err
+		}
+		if *check {
+			return json.NewEncoder(os.Stdout).Encode(struct {
+				core.Analysis
+				Limits core.Limits `json:"limits"`
+			}{analysis, limits})
+		}
+	}
+	policy := core.Permissions{AllowEmit: *allowEmit}
+	if e = core.Authorize(string(b), policy); e != nil {
+		return e
+	}
+	var r core.Result
+	switch *backend {
+	case "reference":
+		r, e = core.RunWithLimits(string(b), limits)
+	case "bytecode":
+		r, e = core.RunBytecodeWithLimits(string(b), limits)
+	case "isolated-reference":
+		r, e = isolation.RunAuthorizedWithLimits(context.Background(), string(b), limits, "reference", policy)
+	case "isolated-bytecode":
+		r, e = isolation.RunAuthorizedWithLimits(context.Background(), string(b), limits, "bytecode", policy)
+	default:
+		return fmt.Errorf("unknown engine")
+	}
+	if e != nil {
+		return e
+	}
+	fmt.Print(r.Output)
+	return nil
+}
+func main() {
+	if len(os.Args) == 2 && os.Args[1] == isolation.WorkerArg {
+		if isolation.Serve(os.Stdin, os.Stdout) != nil {
+			os.Exit(1)
+		}
+		return
+	}
+	if e := run(); e != nil {
+		fmt.Fprintln(os.Stderr, e)
+		os.Exit(1)
+	}
+}

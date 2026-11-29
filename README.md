@@ -130,3 +130,7 @@ Nested `repeat` restored (integer count 0..10000, fresh scopes, per-iteration fu
 ## Reconstruction 0.0.18 — immutable typed integer lists (private)
 
 Restores `ints`, `at`, `count`, immutable list parameters/returns and 256/4096 element quotas (32 KiB payload). 28 scenarios, 3584 budget comparisons, 160 concurrent outcomes, 821 C99 comparisons, 204 sanitized builds, 96 WASI, 105 npm/MCP, 43 permissions, 25 isolation, 23 CLI, Python/Node SDK and Go race/vet passed. [Sources](reconstruction/0.0.18/), [ZIP](archives/Aeverix-reconstruction-0.0.18-source.zip), [validation](recovery/reconstruction-0.0.18-validation.md). Structured original output remains pending; no new performance claim. Public 0.0.9 unchanged; no workflow or deployment.
+
+## Reconstruction 0.0.19 — configurable resource budgets (private)
+
+Restores `-fuel`, `-output-bytes` and `-list-elements` with per-run limits across native, WASI, C99 generation, MCP and Python/Node. CLI 256 KiB ceiling, MCP/SDK 64 KiB; zero output/list budgets permitted. 123 integration checks, 821 C99 comparisons, 204 regression sanitized builds, 96 WASI, 105 npm/MCP, 43 permissions, 25 isolation, 23 CLI, 71 Node and 5 Python methods; Go race/vet passed. [Sources](reconstruction/0.0.19/), [ZIP](archives/Aeverix-reconstruction-0.0.19-source.zip), [validation](recovery/reconstruction-0.0.19-validation.md). No hard RSS guarantee or performance claim. Public 0.0.9 unchanged; no workflow or deployment.
