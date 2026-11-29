@@ -134,3 +134,7 @@ Restores `ints`, `at`, `count`, immutable list parameters/returns and 256/4096 e
 ## Reconstruction 0.0.19 — configurable resource budgets (private)
 
 Restores `-fuel`, `-output-bytes` and `-list-elements` with per-run limits across native, WASI, C99 generation, MCP and Python/Node. CLI 256 KiB ceiling, MCP/SDK 64 KiB; zero output/list budgets permitted. 123 integration checks, 821 C99 comparisons, 204 regression sanitized builds, 96 WASI, 105 npm/MCP, 43 permissions, 25 isolation, 23 CLI, 71 Node and 5 Python methods; Go race/vet passed. [Sources](reconstruction/0.0.19/), [ZIP](archives/Aeverix-reconstruction-0.0.19-source.zip), [validation](recovery/reconstruction-0.0.19-validation.md). No hard RSS guarantee or performance claim. Public 0.0.9 unchanged; no workflow or deployment.
+
+## Reconstruction 0.0.20 — cooperative cancellation and deadlines (private)
+
+Context-aware reference/bytecode/cache/scheduler, CLI/WASI `-timeout-ms`, MCP `timeout_ms` (1..1000, shared batch deadline). Zero partial results on cancellation. 51 new integration checks, 20 race repetitions, 123 budget, 96 WASI, 821 C99 comparisons, 204 sanitized builds, 105 npm/MCP, 43 permissions, 25 isolation, 23 CLI, Python/Node SDK and full Go race/vet passed. [Sources](reconstruction/0.0.20/), [ZIP](archives/Aeverix-reconstruction-0.0.20-source.zip), [validation](recovery/reconstruction-0.0.20-validation.md). Cooperative, not hard wall-clock; C99 and SDK deadlines remain external, no concurrent MCP cancellation notifications. Public 0.0.9 unchanged; no workflow or deployment.
