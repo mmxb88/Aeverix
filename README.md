@@ -289,3 +289,8 @@ New operator-only `server.recovery` exports a bounded, transaction-consistent id
 ## Commercial 0.0.38 — controlled Ed25519 signing-key preparation
 
 New opt-in `server.key_rotation` prepares an exclusive private 32-byte Ed25519 seed and independently fingerprint-checked replacement trust files without changing customer/subscription/price or HTTPS origin. 127 Python tests passed (seven new), including real loopback server restart and renewed license with the original activation client, old-key rejection at the new server, synthetic refund and persistent revocation denial. [Source](commercial/0.0.38/) · [Rotation guide](commercial/0.0.38/README-key-rotation.md) · [Validation](recovery/commercial-0.0.38-validation.md). Existing runtime and v1 license contract unchanged. Manual coordinated restart and independent trust provisioning required; no automatic rotation, dual-key overlap, instant offline revocation, hosted acceptance or automatic subscription renewal. No site, live payment, cost or license change.
+
+
+## Commercial 0.0.39 — audit journal draft
+
+Standalone authenticated audit-chain candidate on a separate development branch. Six new unit tests supplied, not executed; runtime integration and full regression remain outstanding. See [candidate guide](commercial/0.0.39/README-audit.md) and [issue #21](https://github.com/mmxb88/Aeverix/issues/21). No deployment, billing or public engine change.
