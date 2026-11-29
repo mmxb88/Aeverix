@@ -1,0 +1,311 @@
+Go 1.23.2 Linux amd64. Private reconstruction 0.0.11. Full Go race suite, go vet and repeated tests passed.
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	1.626s
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix	[no test files]
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-c99	[no test files]
+=== RUN   TestAdaptivePolicy
+--- PASS: TestAdaptivePolicy (0.00s)
+=== RUN   TestResourceParsing
+--- PASS: TestResourceParsing (0.00s)
+=== RUN   TestAdaptiveResize
+--- PASS: TestAdaptiveResize (0.01s)
+=== RUN   TestFixedLimit
+--- PASS: TestFixedLimit (0.00s)
+=== RUN   TestSystemResourceProbe
+    adaptive_test.go:158: system sample: {CPUs:4 Headroom:3403870208 MemoryKnown:true}, workers=4
+--- PASS: TestSystemResourceProbe (0.00s)
+=== RUN   TestBytecodeDifferential
+--- PASS: TestBytecodeDifferential (0.16s)
+=== RUN   TestBytecodeBudgetBoundaries
+--- PASS: TestBytecodeBudgetBoundaries (0.04s)
+=== RUN   TestBytecodeConcurrentReuse
+--- PASS: TestBytecodeConcurrentReuse (0.02s)
+=== RUN   TestBytecodeEdgeCases
+--- PASS: TestBytecodeEdgeCases (0.00s)
+=== RUN   TestRun
+=== RUN   TestRun/hello
+=== RUN   TestRun/decision
+=== RUN   TestRun/else
+=== RUN   TestRun/precedence
+=== RUN   TestRun/comparison
+=== RUN   TestRun/short_circuit
+=== RUN   TestRun/scope
+=== RUN   TestRun/duplicate
+=== RUN   TestRun/invalid_if
+=== RUN   TestRun/unknown
+=== RUN   TestRun/division_zero
+=== RUN   TestRun/overflow
+=== RUN   TestRun/underflow
+=== RUN   TestRun/function_call_denied
+=== RUN   TestRun/statement_denied
+=== RUN   TestRun/budget
+=== RUN   TestRun/source_cap
+=== RUN   TestRun/output_cap
+=== RUN   TestRun/malformed
+=== RUN   TestRun/atomic_error
+=== RUN   TestRun/depth
+=== RUN   TestRun/invalid_budget
+--- PASS: TestRun (0.02s)
+    --- PASS: TestRun/hello (0.00s)
+    --- PASS: TestRun/decision (0.00s)
+    --- PASS: TestRun/else (0.00s)
+    --- PASS: TestRun/precedence (0.00s)
+    --- PASS: TestRun/comparison (0.00s)
+    --- PASS: TestRun/short_circuit (0.00s)
+    --- PASS: TestRun/scope (0.00s)
+    --- PASS: TestRun/duplicate (0.00s)
+    --- PASS: TestRun/invalid_if (0.00s)
+    --- PASS: TestRun/unknown (0.00s)
+    --- PASS: TestRun/division_zero (0.00s)
+    --- PASS: TestRun/overflow (0.00s)
+    --- PASS: TestRun/underflow (0.00s)
+    --- PASS: TestRun/function_call_denied (0.00s)
+    --- PASS: TestRun/statement_denied (0.00s)
+    --- PASS: TestRun/budget (0.00s)
+    --- PASS: TestRun/source_cap (0.00s)
+    --- PASS: TestRun/output_cap (0.01s)
+    --- PASS: TestRun/malformed (0.00s)
+    --- PASS: TestRun/atomic_error (0.00s)
+    --- PASS: TestRun/depth (0.00s)
+    --- PASS: TestRun/invalid_budget (0.00s)
+=== RUN   TestTypedFunctions
+=== RUN   TestTypedFunctions/sum
+=== RUN   TestTypedFunctions/forward
+=== RUN   TestTypedFunctions/bool
+=== RUN   TestTypedFunctions/factorial
+=== RUN   TestTypedFunctions/mutual_recursion
+=== RUN   TestTypedFunctions/return_exits
+=== RUN   TestTypedFunctions/arguments_evaluated
+=== RUN   TestTypedFunctions/argument_type
+=== RUN   TestTypedFunctions/return_type
+=== RUN   TestTypedFunctions/arity
+=== RUN   TestTypedFunctions/missing_return
+=== RUN   TestTypedFunctions/globals_isolated
+=== RUN   TestTypedFunctions/duplicate_function
+=== RUN   TestTypedFunctions/duplicate_parameter
+=== RUN   TestTypedFunctions/unknown_type
+=== RUN   TestTypedFunctions/nested_function
+=== RUN   TestTypedFunctions/return_outside
+=== RUN   TestTypedFunctions/recursive_depth
+=== RUN   TestTypedFunctions/recursive_budget
+=== RUN   TestTypedFunctions/atomic_error
+=== RUN   TestTypedFunctions/host_blocked
+=== RUN   TestTypedFunctions/unregistered_host
+=== RUN   TestTypedFunctions/reserved_name
+=== RUN   TestTypedFunctions/trailing_comma
+=== RUN   TestTypedFunctions/function_collision
+=== RUN   TestTypedFunctions/parameter_cap
+--- PASS: TestTypedFunctions (0.01s)
+    --- PASS: TestTypedFunctions/sum (0.00s)
+    --- PASS: TestTypedFunctions/forward (0.00s)
+    --- PASS: TestTypedFunctions/bool (0.00s)
+    --- PASS: TestTypedFunctions/factorial (0.00s)
+    --- PASS: TestTypedFunctions/mutual_recursion (0.00s)
+    --- PASS: TestTypedFunctions/return_exits (0.00s)
+    --- PASS: TestTypedFunctions/arguments_evaluated (0.00s)
+    --- PASS: TestTypedFunctions/argument_type (0.00s)
+    --- PASS: TestTypedFunctions/return_type (0.00s)
+    --- PASS: TestTypedFunctions/arity (0.00s)
+    --- PASS: TestTypedFunctions/missing_return (0.00s)
+    --- PASS: TestTypedFunctions/globals_isolated (0.00s)
+    --- PASS: TestTypedFunctions/duplicate_function (0.00s)
+    --- PASS: TestTypedFunctions/duplicate_parameter (0.00s)
+    --- PASS: TestTypedFunctions/unknown_type (0.00s)
+    --- PASS: TestTypedFunctions/nested_function (0.00s)
+    --- PASS: TestTypedFunctions/return_outside (0.00s)
+    --- PASS: TestTypedFunctions/recursive_depth (0.00s)
+    --- PASS: TestTypedFunctions/recursive_budget (0.00s)
+    --- PASS: TestTypedFunctions/atomic_error (0.00s)
+    --- PASS: TestTypedFunctions/host_blocked (0.00s)
+    --- PASS: TestTypedFunctions/unregistered_host (0.00s)
+    --- PASS: TestTypedFunctions/reserved_name (0.00s)
+    --- PASS: TestTypedFunctions/trailing_comma (0.00s)
+    --- PASS: TestTypedFunctions/function_collision (0.00s)
+    --- PASS: TestTypedFunctions/parameter_cap (0.00s)
+=== RUN   TestFastArithmeticOracle
+--- PASS: TestFastArithmeticOracle (0.16s)
+=== RUN   TestCacheBounds
+--- PASS: TestCacheBounds (0.03s)
+=== RUN   TestCacheInstructionEviction
+--- PASS: TestCacheInstructionEviction (0.32s)
+=== RUN   TestCacheConcurrent
+--- PASS: TestCacheConcurrent (0.01s)
+=== RUN   TestSchedulerFIFO
+=== RUN   TestSchedulerFIFO/1
+=== RUN   TestSchedulerFIFO/2
+=== RUN   TestSchedulerFIFO/4
+--- PASS: TestSchedulerFIFO (0.01s)
+    --- PASS: TestSchedulerFIFO/1 (0.00s)
+    --- PASS: TestSchedulerFIFO/2 (0.00s)
+    --- PASS: TestSchedulerFIFO/4 (0.00s)
+=== RUN   TestBatchParity
+--- PASS: TestBatchParity (0.03s)
+=== RUN   TestSchedulerLimits
+--- PASS: TestSchedulerLimits (0.00s)
+=== RUN   TestWorkerProfile
+--- PASS: TestWorkerProfile (0.00s)
+=== RUN   TestSchedulerSaturation
+--- PASS: TestSchedulerSaturation (0.00s)
+PASS
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	1.877s
+=== RUN   TestBatchTool
+--- PASS: TestBatchTool (0.00s)
+=== RUN   TestBatchSchema
+--- PASS: TestBatchSchema (0.00s)
+=== RUN   TestSession
+--- PASS: TestSession (0.01s)
+=== RUN   TestTransport
+--- PASS: TestTransport (0.01s)
+=== RUN   TestBytecodeTool
+--- PASS: TestBytecodeTool (0.00s)
+=== RUN   TestSessionCacheIsolation
+--- PASS: TestSessionCacheIsolation (0.00s)
+=== RUN   TestSchemaRejection
+=== RUN   TestSchemaRejection/null
+=== RUN   TestSchemaRejection/[]
+=== RUN   TestSchemaRejection/{}
+=== RUN   TestSchemaRejection/{"code":null}
+=== RUN   TestSchemaRejection/{"code":1}
+=== RUN   TestSchemaRejection/{"code":"emit_1;","budget":null}
+=== RUN   TestSchemaRejection/{"code":"emit_1;","budget":0}
+=== RUN   TestSchemaRejection/{"code":"emit_1;","budget":10001}
+=== RUN   TestSchemaRejection/{"code":"emit_1;","budget":1.5}
+=== RUN   TestSchemaRejection/{"code":"emit_1;","engine":null}
+=== RUN   TestSchemaRejection/{"code":"emit_1;","engine":""}
+=== RUN   TestSchemaRejection/{"code":"emit_1;","extra":true}
+=== RUN   TestSchemaRejection/{"Code":"emit_1;"}
+--- PASS: TestSchemaRejection (0.00s)
+    --- PASS: TestSchemaRejection/null (0.00s)
+    --- PASS: TestSchemaRejection/[] (0.00s)
+    --- PASS: TestSchemaRejection/{} (0.00s)
+    --- PASS: TestSchemaRejection/{"code":null} (0.00s)
+    --- PASS: TestSchemaRejection/{"code":1} (0.00s)
+    --- PASS: TestSchemaRejection/{"code":"emit_1;","budget":null} (0.00s)
+    --- PASS: TestSchemaRejection/{"code":"emit_1;","budget":0} (0.00s)
+    --- PASS: TestSchemaRejection/{"code":"emit_1;","budget":10001} (0.00s)
+    --- PASS: TestSchemaRejection/{"code":"emit_1;","budget":1.5} (0.00s)
+    --- PASS: TestSchemaRejection/{"code":"emit_1;","engine":null} (0.00s)
+    --- PASS: TestSchemaRejection/{"code":"emit_1;","engine":""} (0.00s)
+    --- PASS: TestSchemaRejection/{"code":"emit_1;","extra":true} (0.00s)
+    --- PASS: TestSchemaRejection/{"Code":"emit_1;"} (0.00s)
+PASS
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-mcp	1.030s
+=== RUN   TestStdio
+=== RUN   TestStdio/reference
+=== RUN   TestStdio/reference/factorial
+=== RUN   TestStdio/reference/binary
+=== RUN   TestStdio/reference/atomic
+=== RUN   TestStdio/reference/budget
+=== RUN   TestStdio/reference/oversize
+=== RUN   TestStdio/bytecode
+=== RUN   TestStdio/bytecode/factorial
+=== RUN   TestStdio/bytecode/binary
+=== RUN   TestStdio/bytecode/atomic
+=== RUN   TestStdio/bytecode/budget
+=== RUN   TestStdio/bytecode/oversize
+--- PASS: TestStdio (0.00s)
+    --- PASS: TestStdio/reference (0.00s)
+        --- PASS: TestStdio/reference/factorial (0.00s)
+        --- PASS: TestStdio/reference/binary (0.00s)
+        --- PASS: TestStdio/reference/atomic (0.00s)
+        --- PASS: TestStdio/reference/budget (0.00s)
+        --- PASS: TestStdio/reference/oversize (0.00s)
+    --- PASS: TestStdio/bytecode (0.00s)
+        --- PASS: TestStdio/bytecode/factorial (0.00s)
+        --- PASS: TestStdio/bytecode/binary (0.00s)
+        --- PASS: TestStdio/bytecode/atomic (0.00s)
+        --- PASS: TestStdio/bytecode/budget (0.00s)
+        --- PASS: TestStdio/bytecode/oversize (0.00s)
+=== RUN   TestInvalidFlags
+--- PASS: TestInvalidFlags (0.00s)
+PASS
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-wasi	1.027s
+=== RUN   TestCappedWriter
+--- PASS: TestCappedWriter (0.00s)
+=== RUN   TestInvalidAndBusy
+--- PASS: TestInvalidAndBusy (0.00s)
+=== RUN   TestDirectWorkerDenied
+--- PASS: TestDirectWorkerDenied (0.00s)
+=== RUN   TestWallAndWireLimits
+--- PASS: TestWallAndWireLimits (2.01s)
+PASS
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/isolation	3.021s
+PASS CLI parity reference emit 6*7;
+PASS CLI parity bytecode emit 6*7;
+PASS CLI parity reference emit "\xff";
+PASS CLI parity bytecode emit "\xff";
+PASS CLI parity reference fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity bytecode fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity reference emit 1/0;
+PASS CLI parity bytecode emit 1/0;
+PASS CLI parity reference emit 1;
+PASS CLI parity bytecode emit 1;
+PASS CLI parity reference emit readFile("x");
+PASS CLI parity bytecode emit readFile("x");
+PASS CLI parity reference emit 9223372036854775807+1;
+PASS CLI parity bytecode emit 9223372036854775807+1;
+PASS oversized source rejected
+PASS unbounded direct worker refused
+PASS MCP initialize version
+PASS MCP advertises mode
+PASS MCP result 3
+PASS MCP result 4
+PASS MCP result 6
+PASS MCP budget refusal followed by successful fresh worker
+PASS kernel limit readback
+PASS 3 GiB mapping denied under 2 GiB address-space ceiling
+PASS CPU spin terminated by kernel
+CPU probe wall seconds: 1.100
+25 integration assertions passed
+PASS 2025-06-18 clean transport
+PASS 2025-06-18 exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS both tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS 2025-11-25 clean transport
+PASS 2025-11-25 exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS both tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS unknown clean transport
+PASS unknown exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS both tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS tampered binary rejected
+TOTAL 52
