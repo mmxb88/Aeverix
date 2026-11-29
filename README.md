@@ -1,4 +1,60 @@
-# Aeverix — récupération partielle
+# AEVRIX
+
+AEVRIX is a reconstructed, resource-aware language and local execution runtime for AI agents. Its public MCP server runs as a local **stdio** subprocess. The original engine and the reconstructed releases are distinct; results below apply only to the named builds.
+
+## Release status
+
+| Distribution | Status |
+| --- | --- |
+| Public MCP core | [npm `aeverix-mcp@0.0.9`](https://www.npmjs.com/package/aeverix-mcp/v/0.0.9) · [Official MCP Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mmxb88%2Faeverix/versions/0.0.9) · MIT, with Go notices |
+| Private engineering baseline | [0.0.28 at the validated merge](https://github.com/mmxb88/Aeverix/tree/197613238c4446504ff8031f1df2a207f7478ba0/reconstruction/0.0.28) · not a public npm release |
+| Next candidate | 0.0.29 is not listed in either public registry. Publication is gated on the integrated source revision, its validation report, and the license and contents of the proposed artifact. |
+| Professional | Separate private commercial preview. No Professional components in the public package; no live checkout enabled. |
+
+## Install the public MCP core
+
+Use a supported Node.js LTS release (the package declares Node.js 18 or later). The package bundles Linux x64, Windows x64 and macOS ARM64 executables. The public runtime smoke test was executed on **Linux x64**; the presence and integrity of the other binaries are not a claim of native runtime testing.
+
+```sh
+npm install --ignore-scripts --save-exact aeverix-mcp@0.0.9
+```
+
+Point your local MCP client's stdio command at the installed launcher, using the absolute installation path and a Node executable accessible to the client. For [Claude Desktop](https://modelcontextprotocol.io/docs/develop/connect-local-servers), merge this entry into the existing configuration:
+
+```json
+{
+  "mcpServers": {
+    "aevrix": {
+      "command": "node",
+      "args": ["/absolute/path/node_modules/aeverix-mcp/launcher.cjs"]
+    }
+  }
+}
+```
+
+For [VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers), use the equivalent stdio entry in its MCP configuration:
+
+```json
+{
+  "servers": {
+    "aevrix": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/node_modules/aeverix-mcp/launcher.cjs"]
+    }
+  }
+}
+```
+
+Replace the example path; on Windows use a Windows path with escaped backslashes in JSON. These are client configuration examples, not a claim of testing either graphical client. Verify the connection by listing tools, then invoke `aevrix_run` with `{"code":"emit 6 * 7;"}`; the known-answer result is `42`.
+
+## Reproducibility and limits
+
+- **Public 0.0.9:** independently retrieved npm archive SHA-256 `0d39cbdaf0170515616cc1cea91157df93340980198c56d0d762056cf61ff3b0`. Registry integrity and the internal hashes of all three executables matched. A clean install and the official TypeScript MCP SDK 1.32.2 exercised initialization, tool listing and one known-answer execution on Linux x64.
+- **Private 0.0.28:** the checked-in [validation report](recovery/reconstruction-0.0.28-validation.md) identifies the exact source tree and archive hashes. It records 420 differential comparisons, 64 concurrent cache checks, 54 integration assertions repeated on the native and offline npm paths, and passing Go race and vet checks. The optional engine-selection heuristic chooses reference or bytecode from syntax; these results do not establish speedups, hard OS memory isolation, or non-Linux runtime parity.
+- **Scope:** evidence for a private build does not transfer to the public npm release. The public core license is recorded inside the exact distributed package; nothing on this page changes licensing for other artifacts in this repository.
+
+## Development and recovery history
 
 Ce dépôt privé contient les fichiers récupérés du projet original AEVRIX après la suspension de son compte GitHub. Il ne constitue pas une restauration intégrale du moteur.
 
