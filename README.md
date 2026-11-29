@@ -94,3 +94,7 @@ The 0.0.9 reconstruction is operational but **not full historical feature parity
 ## Reconstruction 0.0.10 — FIFO et batch (candidat privé)
 
 Shared bounded Go scheduler, 1–4 workers, atomic batch admission, 32 outstanding jobs, FIFO dequeue and ordered results. MCP adds `aevrix_batch`. 384 FIFO outcomes, 512 differential comparisons, 20 repeated race runs, 25 isolation and 52 npm/MCP assertions passed. [Complete source tree](reconstruction/0.0.10/), [verified ZIP](archives/Aeverix-reconstruction-0.0.10-source.zip), [validation](recovery/reconstruction-0.0.10-validation.md). Static worker sizing only, not dynamic RAM/CPU control or a production multi-agent service. Public 0.0.9 unchanged. No workflow, deployment or publication.
+
+## Reconstruction 0.0.11 — adaptive CPU/RAM dispatch ceiling (private)
+
+Cgroup v2 sampling every 250 ms adjusts FIFO dispatch ceiling from 1 to 4 workers. Controlled 2→4→1 transition, 20 repeated race runs, full Go race/vet, 25 Linux isolation and 52 npm/MCP checks passed. [Full source](reconstruction/0.0.11/), [ZIP](archives/Aeverix-reconstruction-0.0.11-source.zip), [validation](recovery/reconstruction-0.0.11-validation.md). Heuristic planning only, not hard RAM/CPU limits or utilization feedback; unknown/non-Linux sample uses one worker. Public 0.0.9 unchanged. No workflow or deployment.
