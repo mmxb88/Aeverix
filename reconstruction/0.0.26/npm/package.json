@@ -1,0 +1,10 @@
+{
+  "name": "aeverix-mcp",
+  "version": "0.0.26",
+  "description": "Bounded AEVRIX reconstruction MCP stdio server",
+  "mcpName": "io.github.mmxb88/aeverix",
+  "bin": {"aeverix-mcp": "launcher.cjs"},
+  "engines": {"node": ">=18"},
+  "license": "UNLICENSED",
+  "files": ["launcher.cjs", "bin", "manifest.json", "README.md"]
+}
