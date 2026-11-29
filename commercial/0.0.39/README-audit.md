@@ -47,3 +47,7 @@ Unauthenticated and pre-admission or per-identity rate-limited requests are no l
 ## Activation and license regression update
 
 65/65 tests passed in the retrieved local subset (31 audit + 7 recovery + 11 activation + 16 license/Advisor CLI); 10.288s, 22 source/data Git hashes verified. 93 of the expected 158 tests remain. See [validation](../../recovery/commercial-0.0.39-license-regression-validation.md). No runtime or deployment change.
+
+## Advisor and Stripe regression update
+
+89/89 local subset tests passed (10.249s): 65 prior tests, 19 original Advisor tests and five original Stripe adapter tests with synthetic evidence. One adapter test requiring the original archive was not executed. 69 of 158 expected tests remain. [Validation](../../recovery/commercial-0.0.39-advisor-stripe-regression.md). No functional code change.
