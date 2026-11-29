@@ -90,3 +90,7 @@ The rebuilt English landing page in `website/` presents the MIT MCP core and the
 ## Historical feature parity audit
 
 The 0.0.9 reconstruction is operational but **not full historical feature parity**. Fresh Go race/vet and 57 Professional tests passed. Batch/FIFO resource scheduling, engine SDKs, dynamic WASM, expanded distribution and original performance remain missing or unverified. Complete source archive transfer remains outstanding. Both historical conversation share links could not be opened; recovered excerpts are not complete specifications. See [feature parity audit](recovery/historical-feature-parity-audit.md). No new publication, workflow or deployment.
+
+## Reconstruction 0.0.10 — FIFO et batch (candidat privé)
+
+Shared bounded Go scheduler, 1–4 workers, atomic batch admission, 32 outstanding jobs, FIFO dequeue and ordered results. MCP adds `aevrix_batch`. 384 FIFO outcomes, 512 differential comparisons, 20 repeated race runs, 25 isolation and 52 npm/MCP assertions passed. [Complete source tree](reconstruction/0.0.10/), [verified ZIP](archives/Aeverix-reconstruction-0.0.10-source.zip), [validation](recovery/reconstruction-0.0.10-validation.md). Static worker sizing only, not dynamic RAM/CPU control or a production multi-agent service. Public 0.0.9 unchanged. No workflow, deployment or publication.
