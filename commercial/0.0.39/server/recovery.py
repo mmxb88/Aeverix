@@ -12,6 +12,7 @@ from contextlib import closing
 from pathlib import Path
 from license_guard import ref, unique, read_bounded
 from .invitations import Invitations, MAX_BINDINGS, MAX_TTL
+from .audit_ops import add_registry_flags, open_registry
 
 SCHEMA = 'aevrix.recovery.v1'
 MAX_BYTES = 1024 * 1024
@@ -55,8 +56,7 @@ def snapshot(store, destination):
     Invitations._check_parent(destination)
     with closing(store._connect()) as db:
         db.execute('BEGIN')
-        if db.execute('PRAGMA user_version').fetchone() != (1,):
-            raise ValueError('unsupported registry')
+        store._audit_mode(db)
         rows = db.execute('SELECT customer, subscription, created, expires, revoked FROM invitations ORDER BY subscription LIMIT ?', (MAX_BINDINGS+1,)).fetchall()
         now = store._now()
     body = validate({'schema':SCHEMA,'observed_at':now,'records':[dict(zip(('customer','subscription','created','expires','revoked'),row)) for row in rows]})
@@ -100,10 +100,11 @@ def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest='command',required=True)
     s=sub.add_parser('snapshot');s.add_argument('--db',required=True);s.add_argument('--output',required=True)
+    add_registry_flags(s)
     r=sub.add_parser('restore-denied');r.add_argument('--inventory',required=True);r.add_argument('--sha256',required=True);r.add_argument('--output',required=True)
     a=p.parse_args(argv)
     try:
-        result=snapshot(Invitations(a.db),a.output) if a.command=='snapshot' else restore_denied(a.inventory,a.sha256,a.output)
+        result=snapshot(open_registry(a.db,a.audit_key,a.audit_checkpoint),a.output) if a.command=='snapshot' else restore_denied(a.inventory,a.sha256,a.output)
     except Exception:
         print('Recovery operation denied or unavailable.',file=sys.stderr);return 3
     print(json.dumps(result,sort_keys=True));return 0

@@ -27,3 +27,7 @@ Targeted local test: four audit_ops unit tests passed on Linux with exact prior 
 ## Targeted validation update
 
 16/16 audit tests passed with real beta and license guard modules; 64 concurrent invitations and subscription grammar regression included. See [validation](../../recovery/commercial-0.0.39-audit-validation.md). Full regression and gateway testing remain pending.
+
+## Audited recovery inventory
+
+The snapshot CLI supports v2 using --audit-key and --audit-checkpoint. Supply the latest trusted checkpoint. Audit verification and inventory selection share one SQLite read transaction; invalid chain or checkpoint prevents export. Restore-denied remains a separate v1 registry with every recovered identity permanently revoked. It does not restore a chain or tokens. Preserve the original journal and independent checkpoints; do not silently reset a chain. Five new recovery tests passed; 21 targeted tests passed in total. See [validation](../../recovery/commercial-0.0.39-recovery-validation.md).
