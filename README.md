@@ -29,3 +29,7 @@ Historical conversations recover the documented syntax (`let`, `emit`, `if/else`
 ## Reconstruction 0.0.2 — local evidence
 
 Typed functions and bounded recursion have been implemented and tested locally. See [validation record](recovery/reconstruction-0.0.2-validation.md). The source ZIP is supplied separately; the repository still holds the 0.0.1 source archive until the verified 0.0.2 binary transfer is completed.
+
+## Reconstruction 0.0.3 — machine virtuelle bytecode
+
+New internal bytecode compiler and VM tested locally. 48 historical differential cases, 800 additional generated/budget comparisons, concurrent reuse tests, three MCP test suites, race detector and go vet passed. Reference remains default; precompiled reuse is faster in the measured factorial microbenchmark, but one-shot compile-and-run is slower. See [validation record](recovery/reconstruction-0.0.3-validation.md). The new source archive is delivered separately; its binary transfer to GitHub is not confirmed. This is not recovered original code. No workflows or deployment.
