@@ -41,3 +41,7 @@ Checked native integer arithmetic, 121644 independent oracle comparisons, bounde
 ## Reconstruction 0.0.5 — limites noyau Linux (optionnelles)
 
 Fresh isolated child with 1s CPU, 2 GiB virtual address space (not RSS), 2s parent deadline, bounded transport and one concurrent worker. 25 local integration assertions, Go race tests and go vet passed. Linux amd64 only for isolated mode. Windows amd64 and macOS arm64 CLI cross-builds succeeded without execution. No security sandbox or performance claim. See [validation record](recovery/reconstruction-0.0.5-validation.md). The 0.0.5 source ZIP is delivered separately; repository binary upload is not confirmed. No workflows or deployment.
+
+## Reconstruction 0.0.6 — exécution WebAssembly / WASI
+
+Go engines ported to WASI Preview 1. 38 native/WASI parity checks, full Go race suite, go vet and 25 Linux isolation assertions passed. Repeat WASM build byte-identical in local environment. See [validation record](recovery/reconstruction-0.0.6-validation.md). Not direct AEVRIX-to-WASM code generation or a complete sandbox. Sources and executable delivered separately; binary upload not confirmed. No workflows or deployment.
