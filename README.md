@@ -21,6 +21,8 @@ Use a supported Node.js LTS release (the package declares Node.js 18 or later). 
 npm install --ignore-scripts --save-exact aeverix-mcp@0.0.29
 ```
 
+If a registry edge returns `404` during propagation, download the [official npm tarball](https://registry.npmjs.org/aeverix-mcp/-/aeverix-mcp-0.0.29.tgz?download=1), verify its SHA-256 against the checksum below, then run `npm install --ignore-scripts ./aeverix-mcp-0.0.29.tgz`. The tarball path was independently retrieved, matched, and installed without credentials.
+
 Point your local MCP client's stdio command at the installed launcher, using the absolute installation path and a Node executable accessible to the client. For [Claude Desktop](https://modelcontextprotocol.io/docs/develop/connect-local-servers), merge this entry into the existing configuration:
 
 ```json
