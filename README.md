@@ -68,3 +68,9 @@ Offline npm pack/install with bundled native MCP servers, checksum-verifying lau
 ## 0.0.9 — publication preflight
 
 Fresh offline validation: 46/46 MCP integration assertions, Go race/vet and 25/25 package/manifest audit checks passed. [Publication preflight report](recovery/reconstruction-0.0.9-publication-preflight.md) and [official SDK test candidate](recovery/reconstruction-0.0.9/sdk-smoke.mjs). Handoff kit provided separately. npm DNS and authentication, official SDK test, full Registry schema verification and explicit licensing decision remain blockers. No publication or deployment.
+
+## 0.0.9 — état de la publication
+
+Ce statut remplace les anciens points de blocage de prépublication ci-dessus. Le cœur MCP reconstruit est publié sous MIT sur [npm](https://www.npmjs.com/package/aeverix-mcp/v/0.0.9), avec les notices Go ; l’édition Professional reste privée. L’archive publique téléchargée a le SHA-256 `0d39cbdaf0170515616cc1cea91157df93340980198c56d0d762056cf61ff3b0`. L’installation via la commande standard a rencontré un 404 transitoire au moment du contrôle de propagation.
+
+Sur Linux x64, le SDK MCP officiel 1.32.2 a initialisé le serveur 0.0.9, listé `aevrix_run` et exécuté un programme de test. Le manifeste `io.github.mmxb88/aeverix` a été accepté par le validateur officiel. L’inscription au MCP Registry et sa découverte publique restent à confirmer.
