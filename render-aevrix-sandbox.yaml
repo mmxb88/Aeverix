@@ -1,0 +1,20 @@
+services:
+  - type: pserv
+    name: aevrix-sandbox-private
+    runtime: python
+    plan: 0.5c-512mb
+    region: oregon
+    numInstances: 1
+    rootDir: commercial/0.0.39
+    buildCommand: python -m pip install --only-binary=:all: -r requirements.txt
+    startCommand: python -B render_synthetic_rehearsal.py
+    autoDeployTrigger: "off"
+    disk:
+      name: aevrix-sandbox-state
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: AEVRIX_RENDER_SYNTHETIC
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.12.14"
