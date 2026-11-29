@@ -86,3 +86,7 @@ The rebuilt English landing page in `website/` presents the MIT MCP core and the
 ## Professional — read-only Stripe Sandbox adapter
 
 57 local Python test methods passed. Strict single-item subscription/invoice/payment/charge linkage and refusal of partial refunds, missing evidence and mismatches tested with synthetic responses. Two existing sandbox payment chains independently checked via Stripe connector. Direct authenticated transport not executed. [Validation report](recovery/professional-stripe-adapter-validation.md). Private bundle supplied separately; no live action or deployment.
+
+## Historical feature parity audit
+
+The 0.0.9 reconstruction is operational but **not full historical feature parity**. Fresh Go race/vet and 57 Professional tests passed. Batch/FIFO resource scheduling, engine SDKs, dynamic WASM, expanded distribution and original performance remain missing or unverified. Complete source archive transfer remains outstanding. Both historical conversation share links could not be opened; recovered excerpts are not complete specifications. See [feature parity audit](recovery/historical-feature-parity-audit.md). No new publication, workflow or deployment.
