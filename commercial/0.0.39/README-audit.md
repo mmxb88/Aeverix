@@ -1,5 +1,7 @@
 # Commercial 0.0.39 — audit journal candidate
 
+**Current status:** full local suite reported 160/160 passing; historical sections below describe intermediate milestones, not the current test count. See [full regression](../../recovery/commercial-0.0.39-full-regression.md) and [operational release gates](../../recovery/commercial-0.0.39-release-gates.md). Sandbox only.
+
 First implementation for issue #21, not a validated release. The standalone module provides domain-separated HMAC-SHA-256 subject pseudonyms and record authentication, ordered sequence verification, and optional externally trusted prefix checkpoints. No raw subscription identifier or bearer credential is stored. Use a dedicated random 32-byte key, not a signing seed. Caller must own a BEGIN IMMEDIATE transaction and private SQLite database. No automatic migration or runtime integration yet. No claim of append-only storage against an administrator or key holder. A trusted external checkpoint is necessary to detect tail rollback; the module does not persist such checkpoints. Verification scans up to 10,000 records on each append, deliberately bounded but potentially slow; retention and rotation policy remain open. The six new unit tests are supplied but not executed in this change. Existing 127 tests are the previous baseline only.
 
 Next: integration into invitation transactions, gateway authorization, private provisioning and checkpoint CLI; concurrency, capacity, storage failure and full regression testing before merge. No deployment or billing change.
