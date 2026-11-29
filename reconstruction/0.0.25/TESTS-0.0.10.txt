@@ -1,0 +1,103 @@
+Local Linux amd64 Go 1.23.2 validation
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix	[no test files]
+?   	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-c99	[no test files]
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	1.796s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-mcp	1.057s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/cmd/aevrix-wasi	1.058s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core/isolation	3.077s
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	1.290s
+goos: linux
+goarch: amd64
+pkg: github.com/mmxb88/Aeverix/reconstruction/core
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkBatch16/workers1-5         	     759	    154667 ns/op	  150781 B/op	    1255 allocs/op
+BenchmarkBatch16/workers1-5         	     826	    147319 ns/op	  150777 B/op	    1255 allocs/op
+BenchmarkBatch16/workers1-5         	     678	    168243 ns/op	  150780 B/op	    1255 allocs/op
+BenchmarkBatch16/workers2-5         	     981	    190330 ns/op	  150780 B/op	    1255 allocs/op
+BenchmarkBatch16/workers2-5         	    1106	    129046 ns/op	  150777 B/op	    1255 allocs/op
+BenchmarkBatch16/workers2-5         	    1083	    133603 ns/op	  150777 B/op	    1255 allocs/op
+BenchmarkBatch16/workers4-5         	     883	    132787 ns/op	  150770 B/op	    1255 allocs/op
+BenchmarkBatch16/workers4-5         	     885	    137379 ns/op	  150770 B/op	    1255 allocs/op
+BenchmarkBatch16/workers4-5         	    1046	    141969 ns/op	  150772 B/op	    1255 allocs/op
+PASS
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	1.573s
+PASS CLI parity reference emit 6*7;
+PASS CLI parity bytecode emit 6*7;
+PASS CLI parity reference emit "\xff";
+PASS CLI parity bytecode emit "\xff";
+PASS CLI parity reference fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity bytecode fn f(n:int)->int { if n <= 1 { r
+PASS CLI parity reference emit 1/0;
+PASS CLI parity bytecode emit 1/0;
+PASS CLI parity reference emit 1;
+PASS CLI parity bytecode emit 1;
+PASS CLI parity reference emit readFile("x");
+PASS CLI parity bytecode emit readFile("x");
+PASS CLI parity reference emit 9223372036854775807+1;
+PASS CLI parity bytecode emit 9223372036854775807+1;
+PASS oversized source rejected
+PASS unbounded direct worker refused
+PASS MCP initialize version
+PASS MCP advertises mode
+PASS MCP result 3
+PASS MCP result 4
+PASS MCP result 6
+PASS MCP budget refusal followed by successful fresh worker
+PASS kernel limit readback
+PASS 3 GiB mapping denied under 2 GiB address-space ceiling
+PASS CPU spin terminated by kernel
+CPU probe wall seconds: 1.052
+25 integration assertions passed
+PASS 2025-06-18 clean transport
+PASS 2025-06-18 exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS both tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS 2025-11-25 clean transport
+PASS 2025-11-25 exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS both tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS unknown clean transport
+PASS unknown exact responses / no notification reply
+PASS initialization gate
+PASS negotiation
+PASS server version
+PASS tool schema
+PASS ping
+PASS both tools discovered
+PASS batch order and binary parity
+PASS execution 6
+PASS execution 7
+PASS execution 8
+PASS execution 9
+PASS program failure
+PASS schema rejection
+PASS schema rejection
+PASS unknown method
+PASS tampered binary rejected
+TOTAL 52
