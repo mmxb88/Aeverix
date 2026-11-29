@@ -55,3 +55,7 @@ Unauthenticated and pre-admission or per-identity rate-limited requests are no l
 ## Admin and Checkout CLI regression
 
 101/101 local subset tests passed in 10.809s: 89 prior, seven historical Checkout, three historical launcher configuration tests, two new audited CLI tests. Actual admin and Checkout entry points, real SQLite and HMAC, synthetic Stripe transport. No runtime changes. Expected suite 160, 59 unexecuted. The original archive can be retrieved in encoded form by the GitHub connector but has not been transferred to the test environment. [Validation](../../recovery/commercial-0.0.39-cli-regression.md).
+
+## Invitation and signing-key regression update
+
+114/114 local selected tests passed in 10.273s (33 audit + 81 original tests), including seven additional invitation registry and six additional key preparation tests. Four newly retrieved files matched Git blob hashes. 46 of 160 expected tests remain. No archive substitute, runtime change, hosted acceptance or billing action. [Validation](../../recovery/commercial-0.0.39-rotation-regression.md).
