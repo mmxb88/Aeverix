@@ -23,3 +23,7 @@ python -m server.admin --db /private/invitations.sqlite --audit-key /private/aud
 Checkout also accepts --audit-key and --audit-checkpoint. Checkpoints must be retained in independent trusted storage, with monotonically advancing versions; the operator must supply the latest known checkpoint when reopening the database. The file alone cannot prove freshness if an attacker controls both stores. Keep the key and checkpoint backups separate. The checkpoint export is exclusive, not an automatic rotation mechanism. WSGI setup can use open_registry; do not use the legacy unaudited loopback launcher for audited operation. No production rollout.
 
 Targeted local test: four audit_ops unit tests passed on Linux with exact prior audit.py, invitations.py and license_guard.py Git blobs, and a minimal Denied exception stand-in for beta.py. This is not the full suite or gateway runtime validation. Admin and Checkout flag wiring not tested. Fourteen new audit tests now supplied, four executed in this limited harness. Stop all service ingress if auditing or revocation fails, preserve evidence, and reconcile before reopening; never silently reset the audit database.
+
+## Targeted validation update
+
+16/16 audit tests passed with real beta and license guard modules; 64 concurrent invitations and subscription grammar regression included. See [validation](../../recovery/commercial-0.0.39-audit-validation.md). Full regression and gateway testing remain pending.

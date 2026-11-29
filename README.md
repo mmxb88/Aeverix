@@ -298,3 +298,5 @@ Standalone authenticated audit-chain candidate on a separate development branch.
 Commercial 0.0.39 draft follow-up: explicit audited schema migration, atomic invitation audit events and gateway access authorization integration implemented on the candidate branch. Ten new tests supplied in total, not executed. CLI provisioning, external checkpoints and full regression remain pending. No release or deployment.
 
 Commercial 0.0.39 draft follow-up: private key generation, explicit migration, checkpoint export and verification CLI, admin/Checkout flags. Four targeted tests passed in a limited local harness (exact prior registry/audit/license guard sources; minimal Denied exception stand-in). Full suite, CLI wiring and gateway validation remain pending. No merge or deployment.
+
+Commercial 0.0.39 draft validation: 16/16 targeted audit tests passed with actual beta and license guard (no stand-ins), including 64 concurrent invitation commits and corrected subscription ID grammar. [Validation record](recovery/commercial-0.0.39-audit-validation.md). The prior 127 tests were not rerun; 143 total tests are not yet validated. No merge, deployment or billing changes.

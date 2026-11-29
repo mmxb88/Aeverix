@@ -26,7 +26,7 @@ class Audit:
     def subject(self, subscription):
         if subscription is None:
             return None
-        if not isinstance(subscription, str) or not re.fullmatch(r"sub_[A-Za-z0-9]{1,128}", subscription):
+        if not isinstance(subscription, str) or len(subscription) > 128 or not re.fullmatch(r"sub_[A-Za-z0-9_]+", subscription):
             raise AuditError("invalid subject")
         return self._mac(b"aevrix.audit.subject.v1", subscription)
 
