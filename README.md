@@ -312,3 +312,17 @@ On 2026-11-29, the full commercial suite at `ff7257be64189a503bae7f4613abba0dbaf
 A separate four-process local rehearsal used synthetic credentials and Stripe responses: issued and revoked a licence, restarted the gateway application in a new process over the same SQLite file, confirmed the revoked invitation was denied without Stripe reads, and refused a stale database against the latest checkpoint. The checkpoint was a separate local directory in this test, not independently controlled storage. No host reboot, live Stripe or hosted renewal was tested.
 
 The public static site redirected HTTP to HTTPS and served HSTS, `nosniff` and a restrictive meta CSP; it did not serve the licence endpoint. Do not enable commercial Checkout yet: an HTTPS sandbox gateway on persistent storage, an independently controlled current checkpoint, and a paid Stripe Sandbox renewal accepted over direct HTTPS remain release gates. The proposed Professional price remains USD 19/month; no live payment or deployment was enabled.
+
+### Private Sandbox renewal probe (operator branch only)
+
+Run this branch from the exact private checkout under Debian/WSL2 or Linux, with the reviewed dependencies already installed. It uses a native Linux private folder, keeps each run in a separate SQLite directory, never listens on a LAN/public interface, and sends only Stripe reads. No firewall opening, ingress tunnel, or public host needed.
+
+```sh
+cd commercial/0.0.39
+install -d -m 700 "$HOME/.local/state/aevrix-sandbox"
+python sandbox_private.py --state-parent "$HOME/.local/state/aevrix-sandbox"
+```
+
+Use a restricted key from AEVRIX Test in the local masked prompt only. Use a dedicated fictional customer and subscription, with a paid `subscription_cycle` invoice whose period includes the actual host clock. A future Stripe test-clock period is not accepted, and the script does not override time. If the prerequisites are missing, it fails before creating state. It then issues an Ed25519 licence and verifies the pinned Professional ZIP over local TLS, revokes the invitation, and leaves the private database and two audit checkpoints. Keep the latest checkpoint separately under operator control if reusing the state; the two paths generated here do not themselves ensure independent storage.
+
+Locally validated: synthetic initial invoice denied without creating state; synthetic paid renewal accepted through real local TLS, 10 gateway reads through the injected fixture, 4 audit records, Ed25519 and ZIP check passed. An authenticated Stripe run must return `transport: stripe_https_get`. That run has not yet been performed. Even then, this tool is a private validation pilot, not an external deployment or live checkout. No Stripe write, server exposure, or expense.
