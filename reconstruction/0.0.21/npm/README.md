@@ -4,4 +4,4 @@ Local stdio server, checksum-verified bundled binaries, no runtime npm dependenc
 
 Private 0.0.20: `aevrix_run` and `aevrix_batch` accept optional `timeout_ms` (1..1000, default 1000). Batch shares its deadline. This is cooperative, not a hard OS limit; the stdio transport remains sequential.
 
-Private 0.0.21 candidate: direct native/WASI CLI trace only; MCP tool contract unchanged. Not released or validated yet.
+Private 0.0.21 candidate: direct native/WASI CLI trace only; MCP tool contract unchanged. Linux local package install and 105 independent integration assertions passed; other hosts cross-built only. Not publicly released.

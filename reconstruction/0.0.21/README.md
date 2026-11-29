@@ -1,4 +1,4 @@
-# AEVRIX reconstruction 0.0.21 (unvalidated private candidate)
+# AEVRIX reconstruction 0.0.21 (validated private candidate)
 
 The release notes below preserve historical validation snapshots; see the final 0.0.20 section for the current status.
 
@@ -158,8 +158,8 @@ CLI and WASI support `-timeout-ms=500` (0 disables the extra deadline, maximum 6
 
 Validation Linux amd64 Go 1.23.2 / Node 22.16.0: deterministic cancellation across reference, compiled, uncached/cached bytecode, active and queued batch, recovery, nil and expired contexts; 20 race repetitions; 51 independent timeout/schema/atomicity integration checks (1ms isolated and WASI actually expired, native direct completed; batch returned 16 deadline errors with no output). 123 budget checks, 96 WASI, 821 C99 comparisons and 204 GCC/Clang UBSan builds, 105 npm/MCP, 43 permissions, 25 isolation, 23 CLI, 71 Node assertions, 5 Python methods; full Go race and vet passed. Initial integration assertion expected null rather than existing empty base64 string on batch failure; harness fixed and rerun. No Rust compilation or real Windows/macOS execution. No new performance measurement; polling overhead unmeasured. Public 0.0.9 remains unchanged. Next: deterministic source-positioned JSON traces, verified diagnostics, structured SDK outputs; strict MCP JSON hardening remains pending.
 
-## 0.0.21 — logical JSON execution traces (candidate)
+## 0.0.21 — logical JSON execution traces (private)
 
-Direct reference and bytecode engines expose `RunTraceContext`; native CLI and WASI accept `-trace` with existing `-allow-emit` and limits. One-based original source line and scanner column, one event per consumed fuel unit, no timestamps or variable values in events. Expressions use their first token. Successful output is a string; errors omit output and carry a coarse code. Last event is not guaranteed to be the precise fault location. Cancellation timing is not deterministic. Isolated workers, C99, MCP and SDK trace interfaces are not implemented. Tests added but not executed yet; no publication, deployment or new performance claims.
+Direct reference and bytecode engines expose `RunTraceContext`; native CLI and WASI accept `-trace` with existing `-allow-emit` and limits. One-based original source line and scanner column, one event per consumed fuel unit, no timestamps or variable values in events. Expressions use their first token. Successful output is a UTF-8 string in `output` or lossless Base64 in `output_base64` when bytes are not valid UTF-8; errors omit both and carry a coarse code. Last event is not guaranteed to be the precise fault location. Cancellation timing is not deterministic. Isolated workers, C99, MCP and SDK trace interfaces are not implemented. Linux amd64 Go race/vet and native/WASI, C99, MCP, permission, budget, cancellation, isolation and SDK regression suites passed; see TESTS-0.0.21.txt. The trusted WASI runner permits up to 4 MiB of trace JSON, retaining its prior ordinary-output cap. No publication, deployment or new performance claims.
 
 Run: `go test -count=1 -race ./...`, `go vet ./...`, `go run ./cmd/aevrix -trace -allow-emit examples/decision.aev`.
