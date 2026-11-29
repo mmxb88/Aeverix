@@ -102,3 +102,7 @@ Cgroup v2 sampling every 250 ms adjusts FIFO dispatch ceiling from 1 to 4 worker
 ## Reconstruction 0.0.12 — SDK clients (private)
 
 New stdin CLI and Python/Node subprocess SDKs validated locally; Rust draft not compiled (toolchain absent). Four Python test methods, 45 Node assertions, Go race/vet, 25 Linux and 52 npm/MCP checks passed. [Source tree](reconstruction/0.0.12/), [SDK guide](reconstruction/0.0.12/sdk/README.md), [ZIP](archives/Aeverix-reconstruction-0.0.12-source.zip), [validation](recovery/reconstruction-0.0.12-validation.md). Single-program wrappers, not original SDKs or batch APIs. Public 0.0.9 unchanged. No workflow or deployment.
+
+## Reconstruction 0.0.13 — founding alpha compatibility (private)
+
+Restored `assert` from the user-supplied founding example; exact original program outputs `64` then `approved`. 508 C99 comparisons, 126 strict sanitized builds, 46 WASI, 25 Linux and 61 offline npm/MCP checks, Go race/vet and Python/Node SDK tests passed. [Founding requirements and gaps](reconstruction/0.0.13/FOUNDING-REQUIREMENTS.md), [source](reconstruction/0.0.13/), [ZIP](archives/Aeverix-reconstruction-0.0.13-source.zip), [validation](recovery/reconstruction-0.0.13-validation.md). Static typing, explicit permissions and structured traces remain incomplete. Original alpha numbering is distinct from reconstructed releases. Public 0.0.9 unchanged. No workflow or deployment.
