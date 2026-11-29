@@ -7,3 +7,7 @@ Ce dépôt privé contient les fichiers récupérés du projet original AEVRIX a
 - Le moteur Go, son historique Git, les binaires natifs et le site original restent à récupérer depuis les sauvegardes locales ou un export autorisé.
 
 Le prototype est une édition de prévisualisation Sandbox, pas un produit commercial finalisé. Aucun secret Stripe, aucune configuration client privée et aucun workflow GitHub Actions ne sont importés. Tests à exécuter localement. Ne pas activer le déploiement automatique.
+
+## Récupération complémentaire
+
+Voir [l'inventaire de récupération](recovery/README.md) pour les dépendances Stripe et les fragments Go historiques. Le module Professional a réussi 46 tests locaux ; la distribution Go complète reste à retrouver. Aucun workflow ajouté.
