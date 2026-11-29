@@ -57,3 +57,10 @@ Three offline ZIP distributions, nine executable formats verified. Linux archive
 ## Reconstruction 0.0.9 — candidat MCP npm hors ligne
 
 Offline npm pack/install with bundled native MCP servers, checksum-verifying launcher and stricter MCP input schema. 46 independent Linux JSON-RPC integration assertions, Go race/vet passed. Official SDK unavailable (DNS), no public registry validation or publication. Proposed names not reserved. See [validation record](recovery/reconstruction-0.0.9-validation.md) and [candidate manifest](recovery/reconstruction-0.0.9/server.json). Archives supplied separately; complete binary transfer not confirmed. No workflow or deployment.
+
+## Prépublication npm et MCP Registry (0.0.9)
+
+- Archive candidate `aeverix-mcp-0.0.9.tgz` vérifiée : SHA-256 `dc411ebfcb2433251495592da3723559c2f4283f1cb45692420487c2a9608b52`. Les trois binaires correspondent au manifeste interne ; seul Linux x64 a été exécuté lors de cette vérification.
+- Installation locale depuis l’archive, sans scripts ni accès réseau pour l’installation du paquet. Le SDK officiel `@modelcontextprotocol/sdk@1.32.2` a initialisé le serveur via stdio, listé `aevrix_run` et obtenu 42 avec un programme fictif. Ce test n’établit pas la découverte par un annuaire public.
+- Le [manifeste](recovery/reconstruction-0.0.9/server.json) `io.github.mmxb88/aeverix` passe la validation JSON Schema 2025-12-11. Le 29 novembre 2026, npm renvoyait 404 pour `aeverix-mcp` et le MCP Registry ne listait pas ce nom exact. Ces noms ne sont pas réservés.
+- **Non publié.** Le paquet est déclaré `UNLICENSED`, avec une note réservant l’artefact à l’évaluation. La licence de distribution, les notices applicables et les authentifications de publication doivent être confirmées. Aucun lien d’installation public tant que les registres n’ont pas confirmé la publication.
