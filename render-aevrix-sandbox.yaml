@@ -6,7 +6,7 @@ services:
     region: oregon
     numInstances: 1
     rootDir: commercial/0.0.39
-    buildCommand: python -m pip install --only-binary=:all: -r requirements.txt
+    buildCommand: "python -m pip install --only-binary=:all: -r requirements.txt"
     startCommand: python -B render_synthetic_rehearsal.py
     autoDeployTrigger: "off"
     disk:
