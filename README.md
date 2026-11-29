@@ -64,3 +64,7 @@ Offline npm pack/install with bundled native MCP servers, checksum-verifying lau
 - Installation locale depuis l’archive, sans scripts ni accès réseau pour l’installation du paquet. Le SDK officiel `@modelcontextprotocol/sdk@1.32.2` a initialisé le serveur via stdio, listé `aevrix_run` et obtenu 42 avec un programme fictif. Ce test n’établit pas la découverte par un annuaire public.
 - Le [manifeste](recovery/reconstruction-0.0.9/server.json) `io.github.mmxb88/aeverix` passe la validation JSON Schema 2025-12-11. Le 29 novembre 2026, npm renvoyait 404 pour `aeverix-mcp` et le MCP Registry ne listait pas ce nom exact. Ces noms ne sont pas réservés.
 - **Non publié.** Le paquet est déclaré `UNLICENSED`, avec une note réservant l’artefact à l’évaluation. La licence de distribution, les notices applicables et les authentifications de publication doivent être confirmées. Aucun lien d’installation public tant que les registres n’ont pas confirmé la publication.
+
+## 0.0.9 — publication preflight
+
+Fresh offline validation: 46/46 MCP integration assertions, Go race/vet and 25/25 package/manifest audit checks passed. [Publication preflight report](recovery/reconstruction-0.0.9-publication-preflight.md) and [official SDK test candidate](recovery/reconstruction-0.0.9/sdk-smoke.mjs). Handoff kit provided separately. npm DNS and authentication, official SDK test, full Registry schema verification and explicit licensing decision remain blockers. No publication or deployment.
