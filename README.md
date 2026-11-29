@@ -78,3 +78,7 @@ Sur Linux x64, le SDK MCP officiel 1.32.2 a initialisé le serveur 0.0.9, listé
 ## Commercial recovery — static preview
 
 The rebuilt English landing page in `website/` presents the MIT MCP core and the separate private Professional preview. Eleven local static checks passed; exact Git blob hashes matched the tested files. No checkout or private download. Render still points to the suspended repository; no deployment performed. See [commercial readiness](recovery/commercial-readiness.md).
+
+## Professional — local beta acceptance
+
+51 Python test methods passed, including actual recovered activation client, signed license, byte-exact private archive delivery and nine synthetic Advisor trials; refunded synthetic evidence blocks new delivery. [Validation report](recovery/professional-beta-local-validation.md). New loopback prototype, not direct Stripe acceptance or production backend. Private bundle delivered separately. No deployment or live Stripe action.
