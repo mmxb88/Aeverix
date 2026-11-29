@@ -8,8 +8,10 @@ AEVRIX is a reconstructed, resource-aware language and local execution runtime f
 | --- | --- |
 | Public MCP core | [npm `aeverix-mcp@0.0.9`](https://www.npmjs.com/package/aeverix-mcp/v/0.0.9) · [Official MCP Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mmxb88%2Faeverix/versions/0.0.9) · MIT, with Go notices |
 | Private engineering baseline | [0.0.28 at the validated merge](https://github.com/mmxb88/Aeverix/tree/197613238c4446504ff8031f1df2a207f7478ba0/reconstruction/0.0.28) · not a public npm release |
-| Next candidate | [0.0.29 private publication candidate](reconstruction/0.0.29/) · [offline validation](recovery/reconstruction-0.0.29-validation.md) passed. Publication remains gated on license approval, official SDK/registry validation and authorized publication. |
+| Next candidate | [0.0.29 private publication candidate](reconstruction/0.0.29/) · [offline validation](recovery/reconstruction-0.0.29-validation.md) passed. The official publisher validated its MCP manifest and the official SDK exercised the exact private tarball on Linux x64. MIT approval and validation of the resulting release artifact are still required before publication. |
 | Professional | Separate private commercial preview. No Professional components in the public package; no live checkout enabled. |
+
+The private 0.0.29 archive independently installed offline with scripts disabled (SHA-256 `08f66c7fba41cfd778c9db3985bcee0f72b8ab9920cdfe4120b76b617c2efe71`). MCP SDK 1.32.2 initialized version 0.0.29, listed `aevrix_batch`, `aevrix_check`, `aevrix_run`, and verified that output is denied by default and `42` is returned with the host's explicit `--allow-emit` grant. The official publisher's `validate` command accepted the matching `server.json`. These checks were performed on the private, `UNLICENSED` distribution and do not publish or relicense it.
 
 ## Install the public MCP core
 
