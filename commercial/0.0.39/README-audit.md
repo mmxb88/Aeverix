@@ -39,3 +39,7 @@ The audit chain is limited to 10,000 rows. Ordinary events stop at 9,000; the re
 ## Gateway validation and abuse control
 
 Unauthenticated and pre-admission or per-identity rate-limited requests are no longer persisted in the commercial chain; ingress must separately collect bounded security telemetry without credentials. This reduces anonymous journal exhaustion but does not prevent abuse by authenticated admitted users. The historical loopback server rejects audited registries. record_access checks the schema under its transaction even for a legacy registry object. Stop old binaries before migration. 30/30 targeted tests passed, including six direct WSGI tests with actual Ed25519 signing, synthetic entitlement and synthetic archive. This is not network TLS or hosted acceptance. Full prior regression and operational rotation remain pending.
+
+## Loopback TLS acceptance and legacy recovery regression
+
+31 audit tests and seven original recovery tests passed together (38/38, 2.318s). Real local TLS with generated CA trust, actual remote_client.Client and audited Gateway; Ed25519 signature verified, synthetic archive delivered with fixture digest pinned in test only, audit append failure returned 503 without replacing the license, synthetic refund returned 403 preserving downloaded bytes, revocation returned 401. No Stripe calls, production ingress, actual Professional archive or hosted renewal exercised. 120 of the original 127 tests remain to be rerun; expected full suite 158. See [validation](../../recovery/commercial-0.0.39-tls-validation.md).
