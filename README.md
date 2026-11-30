@@ -419,3 +419,5 @@ Experimental typed cache optimization: [typed cache metadata reuse (synthetic ev
 Experimental typed cache optimization: [bounded schema keys (isolated warm-hit evidence)](experimental/workflow-planner/BENCHMARK-BOUND-SCHEMA.md).
 
 Experimental native input optimization: [canonical integer decoding](experimental/workflow-planner/BENCHMARK-NATIVE-INT.md).
+
+Experimental native input optimization: [prepared input decoding](experimental/workflow-planner/BENCHMARK-PREPARED-DECODE.md).

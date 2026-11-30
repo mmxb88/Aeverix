@@ -155,22 +155,18 @@ func (p *BoundProgram) RunContext(ctx context.Context, inputs map[string]Value, 
 	if p == nil || p.program == nil {
 		return failure, fmt.Errorf("invalid prepared program")
 	}
-	types, env, elements, err := decodeBoundInputs(ctx, inputs, limits)
+	_, env, elements, err := decodeBoundInputsWithSchema(ctx, inputs, limits, p.types, true)
 	if err != nil {
 		return failure, err
-	}
-	if len(types) != len(p.types) {
-		return failure, fmt.Errorf("input schema mismatch")
-	}
-	for name, typ := range types {
-		if p.types[name] != typ {
-			return failure, fmt.Errorf("input schema mismatch")
-		}
 	}
 	return p.execute(ctx, env, elements, limits)
 }
 
 func decodeBoundInputs(ctx context.Context, inputs map[string]Value, limits Limits) (map[string]string, map[string]any, int, error) {
+	return decodeBoundInputsWithSchema(ctx, inputs, limits, nil, false)
+}
+
+func decodeBoundInputsWithSchema(ctx context.Context, inputs map[string]Value, limits Limits, expected map[string]string, prepared bool) (map[string]string, map[string]any, int, error) {
 	if err := executionErr(ctx); err != nil {
 		return nil, nil, 0, err
 	}
@@ -180,7 +176,11 @@ func decodeBoundInputs(ctx context.Context, inputs map[string]Value, limits Limi
 	if len(inputs) > MaxBoundInputs || len(inputs) > limits.Fuel {
 		return nil, nil, 0, fmt.Errorf("input fuel or count limit")
 	}
-	types := make(map[string]string, len(inputs))
+	var types map[string]string
+	mismatch := prepared && len(inputs) != len(expected)
+	if !prepared {
+		types = make(map[string]string, len(inputs))
+	}
 	env := make(map[string]any, len(inputs))
 	bytes, elements := 0, 0
 	for name, input := range inputs {
@@ -196,7 +196,18 @@ func decodeBoundInputs(ctx context.Context, inputs map[string]Value, limits Limi
 		if bytes > MaxBoundInputBytes || elements > limits.ListElements {
 			return nil, nil, 0, fmt.Errorf("input byte or list budget")
 		}
-		types[name], env[name] = input.Type, v
+		if prepared {
+			if expected[name] != input.Type {
+				mismatch = true
+			}
+		} else {
+			types[name] = input.Type
+		}
+		env[name] = v
+	}
+	// Preserve validation error precedence: reject schema mismatches only after decoding.
+	if mismatch {
+		return nil, nil, 0, fmt.Errorf("input schema mismatch")
 	}
 	return types, env, elements, nil
 }

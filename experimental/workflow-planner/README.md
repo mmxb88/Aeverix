@@ -193,3 +193,7 @@ Stack-local canonical schema encoding with exact source/schema/policy matching. 
 ## Canonical integer input decoding
 
 Bounded local decimal formatting replaces an allocated string on native integer decoding. Isolated helper: 400018 differential cases, median 12 to 0 B/op, 46.42 to 35.94 ns/op. [Evidence and limitations](BENCHMARK-NATIVE-INT.md). Full engine and RSS validation pending.
+
+## Prepared native input decoding
+
+Prepared execution avoids the duplicate schema map and validates against its immutable schema during decoding. Isolated decoder evidence: 680 to 344 B/op for one input and median 2545 to 1336 B/op for sixteen inputs. [Evidence and reproduction](BENCHMARK-PREPARED-DECODE.md). Full engine and RSS validation pending.
