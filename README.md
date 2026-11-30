@@ -403,3 +403,5 @@ Experimental resource detection: [bounded Linux mount-table compatibility](exper
 Experimental resource compatibility: [alternate cgroup v2 mount discovery](experimental/workflow-planner/BENCHMARK-ALTERNATE-MOUNT.md).
 
 Experimental resource sampling: [lower-allocation mount parser](experimental/workflow-planner/BENCHMARK-MOUNT-PARSER.md), local evidence only.
+
+Experimental resource detection: [CPU metric and unified membership parsing](experimental/workflow-planner/BENCHMARK-MEMBERSHIP.md).

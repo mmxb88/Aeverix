@@ -156,3 +156,8 @@ The conventional path is retained; a bounded fallback handles a single alternate
 ## Lower-allocation conventional mount parser
 
 The conventional cgroup mount parser rejects nested mounts and avoids per-line field slices. Local reconstructed benchmark: 4768 to 2528 B/op, 46 to 32 allocs/op; latency ranges overlap. [Evidence and limitations](BENCHMARK-MOUNT-PARSER.md). Full branch and RSS validation pending.
+
+
+## CPU metric and unified membership parsing
+
+The experimental sampler avoids two parsing allocations per consultation and rejects ambiguous unified membership. [Local evidence and limitations](BENCHMARK-MEMBERSHIP.md). No latency or physical RAM gain claimed.

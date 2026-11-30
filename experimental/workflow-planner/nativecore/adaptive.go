@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // ResourceSample is a planning observation, not a resource reservation.
@@ -111,23 +112,58 @@ func smallRead(path string) (string, error) {
 	return strings.TrimSpace(string(buf[:used])), nil
 }
 func number(s string) (uint64, error) { return strconv.ParseUint(s, 10, 64) }
+
+// nextMetricField mirrors strings.Fields whitespace handling without a slice.
+func nextMetricField(raw string) (string, string) {
+	raw = strings.TrimLeftFunc(raw, unicode.IsSpace)
+	i := strings.IndexFunc(raw, unicode.IsSpace)
+	if i < 0 {
+		return raw, ""
+	}
+	return raw[:i], raw[i:]
+}
+
 func cpuLimit(raw string, current int) (int, error) {
-	f := strings.Fields(raw)
-	if len(f) != 2 {
+	quota, rest := nextMetricField(raw)
+	period, rest := nextMetricField(rest)
+	if quota == "" || period == "" || strings.TrimSpace(rest) != "" {
 		return 0, errors.New("cpu.max format")
 	}
-	p, e := number(f[1])
+	p, e := number(period)
 	if e != nil || p == 0 {
 		return 0, errors.New("cpu.max period")
 	}
-	if f[0] == "max" {
+	if quota == "max" {
 		return current, nil
 	}
-	q, e := number(f[0])
+	q, e := number(quota)
 	if e != nil || q == 0 {
 		return 0, errors.New("cpu.max quota")
 	}
 	return min(current, int(min(max(q/p, 1), uint64(MaxSchedulerWorkers)))), nil
+}
+
+// unifiedMembership accepts one canonical absolute cgroup v2 path. Duplicate
+// unified entries or unsupported escaped/control characters fail closed.
+func unifiedMembership(raw string) string {
+	var rel string
+	for raw != "" {
+		var line string
+		line, raw, _ = strings.Cut(raw, "\n")
+		id, rest, ok := strings.Cut(line, ":")
+		if !ok {
+			return ""
+		}
+		if id != "0" {
+			continue
+		}
+		controllers, path, ok := strings.Cut(rest, ":")
+		if !ok || controllers != "" || rel != "" || !filepath.IsAbs(path) || filepath.Clean(path) != path || strings.ContainsAny(path, "\\\x00\r\t") {
+			return ""
+		}
+		rel = path
+	}
+	return rel
 }
 
 // SystemResources supports conventional and unambiguous alternate cgroup v2
@@ -149,13 +185,8 @@ func SystemResources() ResourceSample {
 	if e != nil {
 		return fallback
 	}
-	var rel string
-	for _, line := range strings.Split(cg, "\n") {
-		if strings.HasPrefix(line, "0::/") {
-			rel = strings.TrimPrefix(line, "0::")
-		}
-	}
-	if rel == "" || filepath.Clean(rel) != rel {
+	rel := unifiedMembership(cg)
+	if rel == "" {
 		return fallback
 	}
 	return readResources(root, rel, runtime.GOMAXPROCS(0), smallRead)
