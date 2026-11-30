@@ -85,7 +85,7 @@ def capture(session, secret, grant, ctx, clock=time.time):
     return send
 
 
-def handler(app, host=PUBLIC):
+def handler(app, host=PUBLIC, *, route=ROUTE, extra_forbidden=(), label="SANDBOX"):
     class Edge(BaseHTTPRequestHandler):
         protocol_version='HTTP/1.0'
         server_version='AEVRIXSandbox'
@@ -118,7 +118,8 @@ def handler(app, host=PUBLIC):
             if self.headers.get_all('Host')!=[host]:
                 return 'host'
             if set(names).intersection({'transfer-encoding','content-encoding','expect',
-                'trailer','upgrade','authorization','cookie','origin','range','x-aevrix-edge-proof'}):
+                'trailer','upgrade','authorization','cookie','origin','range','x-aevrix-edge-proof',
+                *extra_forbidden}):
                 return 'unsupported-header'
             return None
         def do_GET(self):
@@ -128,8 +129,8 @@ def handler(app, host=PUBLIC):
         do_HEAD=do_GET
         def do_POST(self):
             # Verify the original target before Python's normalization.
-            if self.raw_requestline not in (b'POST '+ROUTE.encode()+b' HTTP/1.1\r\n',
-                                           b'POST '+ROUTE.encode()+b' HTTP/1.0\r\n'):
+            if self.raw_requestline not in (b'POST '+route.encode()+b' HTTP/1.1\r\n',
+                                           b'POST '+route.encode()+b' HTTP/1.0\r\n'):
                 return self.reply(404)
             if app is None:
                 return self.reply(503)
@@ -144,7 +145,7 @@ def handler(app, host=PUBLIC):
             if issue is None and not re.fullmatch(r'[A-Za-z0-9=,]{1,2048}',signature):
                 issue='signature-format'
             if issue is not None:
-                print('AEVRIX_SANDBOX_EDGE_REJECT '+issue,flush=True)
+                print('AEVRIX_'+label+'_EDGE_REJECT '+issue,flush=True)
                 return self.reply(400)
             try:
                 end=time.monotonic()+4
@@ -158,14 +159,14 @@ def handler(app, host=PUBLIC):
                     if not part:
                         return self.reply(400)
                     body.extend(part)
-                env={'PATH_INFO':ROUTE,'REQUEST_METHOD':'POST','wsgi.url_scheme':'https',
+                env={'PATH_INFO':route,'REQUEST_METHOD':'POST','wsgi.url_scheme':'https',
                    'HTTP_HOST':host,'CONTENT_LENGTH':length,'CONTENT_TYPE':'application/json',
                    'HTTP_STRIPE_SIGNATURE':signature,'QUERY_STRING':'','wsgi.input':io.BytesIO(body)}
                 # Only this explicit platform adapter supplies the scheme. Nothing
                 # from Forwarded/X-Forwarded-* enters the application.
                 result=app(env)
                 status=result if result in SAFE_STATUS else 503
-                print('AEVRIX_SANDBOX_EDGE_RESULT '+str(status),flush=True)
+                print('AEVRIX_'+label+'_EDGE_RESULT '+str(status),flush=True)
                 return self.reply(status)
             except (TimeoutError,OSError):
                 self.close_connection=True
