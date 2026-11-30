@@ -14,9 +14,9 @@ import subprocess
 import sys
 import tempfile
 
-SOURCE = '29d602428c3484e8f00e2a4bf862461f8d590fcc'
-EXPECTED_TESTS = 295
-EXPECTED_FILES = 76
+SOURCE = '493ea95c5d7993d0562a2fc6303f36135ff0282f'
+EXPECTED_TESTS = 303
+EXPECTED_FILES = 78
 ARCHIVE_PIN = '2c05a7bdd3a4a7e1605688a086105a2ade394c0cd22064033027611592ae8195'
 DEPENDENCY = '46.0.4'
 MANIFEST = Path(__file__).with_name('commercial-039-release-manifest.txt')
