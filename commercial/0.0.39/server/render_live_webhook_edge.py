@@ -6,6 +6,7 @@ import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 
+from .live_google_identity import IdentityEdge, identity_grant, mount
 from .live_ingress_rehearsal import _STATUSES
 from .live_webhook_http import PATH
 from .live_webhook_relay import AUTH, LiveWebhookRelay
@@ -68,7 +69,7 @@ def build(env):
         raise ValueError('wrong Render HTTP port')
     port = int(n)
     names = {k for k in env if k.startswith(('AEVRIX_', 'STRIPE_', 'GOOGLE_'))}
-    if names != _FIELDS or env[_PREFIX+'MODE'] != 'webhook-only':
+    if names != _FIELDS or env[_PREFIX+'MODE'] not in ('webhook-only','webhook-and-identity'):
         return port, Closed, False
     try:
         host = production_host(env[_PREFIX+'PUBLIC_ORIGIN'])
@@ -107,6 +108,10 @@ def build(env):
             if self.path in _CLOSED:
                 return self.reply(503 if self.valid_metadata() is None else 400)
             return super().do_POST()
+    if env[_PREFIX+'MODE'] == 'webhook-and-identity':
+        identity=IdentityEdge(grant=identity_grant(env[_PREFIX+'GRANT']),
+            certificate=b64decode(env[_PREFIX+'CERT_B64'],validate=True).decode('ascii'),form_post=True)
+        return port,mount(identity,base=LiveWebhookOnly),True
     return port, LiveWebhookOnly, True
 
 
@@ -115,6 +120,8 @@ def main():
         port, route, armed = build(os.environ)
         with QuietBoundedServer(('0.0.0.0', port), route) as listener:
             print('AEVRIX edge: ' + ('Live relay configured; checkout closed' if armed else 'closed'), flush=True)
+            if armed and os.getenv(_PREFIX+'MODE')=='webhook-and-identity':
+                print('AEVRIX edge: Google identity enabled; Checkout closed',flush=True)
             listener.serve_forever()
     except KeyboardInterrupt:
         return 0
