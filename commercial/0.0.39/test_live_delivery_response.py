@@ -102,6 +102,13 @@ class DeliveryRelayTests(fixture.ProductionIdentityTests):
                       Origin='null',**{'Content-Type':FORM})
         self.assertEqual(code,303)
         cookie=SESSION+'='+bundle.f.cookies(h)[SESSION].value
+        code,h,body=call('/v1/signin/session',Cookie=cookie)
+        self.assertEqual(code,200)
+        from server.live_delivery_ui import HASH
+        self.assertIn("script-src 'sha256-"+HASH+"'",h['Content-Security-Policy'])
+        self.assertIn("connect-src 'self'",h['Content-Security-Policy'])
+        self.assertIn(b'id="license-download"',body)
+        self.assertNotIn(b'payload.signature',body)
         code,h,body=call(LICENSE,'POST',Cookie=cookie,Origin=EDGE)
         self.assertEqual(code,200)
         lic=json.loads(body)['license']
