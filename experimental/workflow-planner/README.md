@@ -197,3 +197,7 @@ Bounded local decimal formatting replaces an allocated string on native integer 
 ## Prepared native input decoding
 
 Prepared execution avoids the duplicate schema map and validates against its immutable schema during decoding. Isolated decoder evidence: 680 to 344 B/op for one input and median 2545 to 1336 B/op for sixteen inputs. [Evidence and reproduction](BENCHMARK-PREPARED-DECODE.md). Full engine and RSS validation pending.
+
+## Native engine profiling gate
+
+[Offline CPU and heap attribution](PROFILE-ENGINE.md) for the validated Linux reference, with separate CPU and allocation profiles. Tool tested on a real synthetic Go benchmark; actual AEVRIX profiling pending. Not a physical RSS benchmark.
