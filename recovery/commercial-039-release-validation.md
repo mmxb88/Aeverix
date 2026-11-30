@@ -1,5 +1,10 @@
 # Commercial 0.0.39 — fixed release validation and activation gates
 
+### Render Sandbox renewal — authenticated acceptance passed (2026-11-30 UTC)
+
+The existing private Render service ran its original `render_stripe_probe.py` with a valid masked restricted Sandbox credential and returned `status: ok`, `mode: sandbox`, `transport: stripe_https_get`, `execution: render_private_shell`. It verified the paid current-cycle renewal, signed licence, pinned download and local revocation. The gateway recorded 10 authenticated reads and 4 audit records. Archive SHA-256: `2c05a7bdd3a4a7e1605688a086105a2ade394c0cd22064033027611592ae8195`. The on-disk receipt was read back from the private persistent mount, mode 0600, SHA-256 `6f583202e6c555ab704fd727be4e92737369629cff1fcbe184f419cc4895e2a8`. This supersedes the earlier failed credential attempt as the latest hosted Sandbox result. Gateway ingress was TLS loopback only, no public ingress, zero Stripe writes, no live charge. It does not validate a public Stripe webhook or production customer delivery.
+
+
 ### Independent full regression — 2026-11-30 UTC
 
 The original verifier passed on PR #24 head `169838fd8a26a411f601f6b8031fe25bec6b8bb1` and runtime freeze `3c3c4697b4944532789ba52b20d4e1d26e55f14f`: **85/85 manifest files matched**, **321/321 tests passed** in 25.028 s, exit 0, no skips. Python 3.12.14, cryptography 46.0.4, SQLite 3.53.1. The pinned Sandbox archive matched SHA-256 `2c05a7bdd3a4a7e1605688a086105a2ade394c0cd22064033027611592ae8195`; private test log SHA-256 `24c9eac4158b8f99fed1492c32747486bce9d15844962b6abbdde160f938aab1`. Run: unchanged `recovery/verify-commercial-039.py`, verified reconstructed checkout, separate Linux network namespace, loopback only, no credentials. This supersedes the historical partial counts below, not the hosted acceptance gates. No hosted CI, real Stripe request, Render deployment, payment, or customer delivery in this run.
