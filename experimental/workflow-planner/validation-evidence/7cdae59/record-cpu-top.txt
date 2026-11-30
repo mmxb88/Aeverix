@@ -1,0 +1,38 @@
+File: bridge.test
+Type: cpu
+Time: Nov 30, 2026 at 3:44am (EST)
+Duration: 2.41s, Total samples = 2690ms (111.49%)
+Showing nodes accounting for 1760ms, 65.43% of 2690ms total
+Dropped 72 nodes (cum <= 13.45ms)
+Showing top 30 nodes out of 165
+      flat  flat%   sum%        cum   cum%
+     260ms  9.67%  9.67%     1010ms 37.55%  runtime.mallocgc
+     130ms  4.83% 14.50%      130ms  4.83%  runtime.memclrNoHeapPointers
+     110ms  4.09% 18.59%      110ms  4.09%  runtime.nextFreeFast (inline)
+      80ms  2.97% 21.56%       80ms  2.97%  runtime.futex
+      80ms  2.97% 24.54%       80ms  2.97%  runtime.osyield
+      80ms  2.97% 27.51%      100ms  3.72%  runtime.scanblock
+      80ms  2.97% 30.48%      200ms  7.43%  runtime.scanobject
+      60ms  2.23% 32.71%       60ms  2.23%  github.com/mmxb88/Aeverix/reconstruction/core.executionErr
+      60ms  2.23% 34.94%       70ms  2.60%  runtime.mapaccess1_faststr
+      60ms  2.23% 37.17%       90ms  3.35%  runtime.typePointers.next
+      50ms  1.86% 39.03%     1980ms 73.61%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.ExecuteRecords
+      50ms  1.86% 40.89%       80ms  2.97%  runtime.(*mspan).writeHeapBitsSmall
+      50ms  1.86% 42.75%       50ms  1.86%  runtime.duffzero
+      50ms  1.86% 44.61%      220ms  8.18%  runtime.growslice
+      50ms  1.86% 46.47%      470ms 17.47%  runtime.mapassign_faststr
+      40ms  1.49% 47.96%       40ms  1.49%  aeshashbody
+      40ms  1.49% 49.44%       40ms  1.49%  runtime.(*pallocBits).summarize
+      40ms  1.49% 50.93%       40ms  1.49%  runtime.findObject
+      40ms  1.49% 52.42%      120ms  4.46%  runtime.heapSetType
+      40ms  1.49% 53.90%       40ms  1.49%  runtime.madvise
+      40ms  1.49% 55.39%       40ms  1.49%  runtime.tgkill
+      30ms  1.12% 56.51%     1500ms 55.76%  github.com/mmxb88/Aeverix/experimental/workflow-planner.Execute
+      30ms  1.12% 57.62%      930ms 34.57%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.(*recordBackend).RunWave
+      30ms  1.12% 58.74%      140ms  5.20%  github.com/mmxb88/Aeverix/reconstruction/core.(*BoundCache).Get
+      30ms  1.12% 59.85%      390ms 14.50%  github.com/mmxb88/Aeverix/reconstruction/core.(*BoundProgram).RunContext
+      30ms  1.12% 60.97%       30ms  1.12%  internal/runtime/atomic.(*Uint64).Add (inline)
+      30ms  1.12% 62.08%       30ms  1.12%  runtime.(*gcBitsArena).tryAlloc (inline)
+      30ms  1.12% 63.20%       30ms  1.12%  runtime.(*sweepLocker).tryAcquire
+      30ms  1.12% 64.31%       30ms  1.12%  runtime.bucketShift (inline)
+      30ms  1.12% 65.43%       60ms  2.23%  runtime.mapiternext

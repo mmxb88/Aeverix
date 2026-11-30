@@ -139,7 +139,13 @@ func PrepareBound(src string, types map[string]string, policy Permissions) (*Bou
 	if len(types) > MaxBoundInputs {
 		return nil, fmt.Errorf("input count limit")
 	}
-	schema := cloneTypes(types)
+	return prepareOwnedBound(src, cloneTypes(types), policy)
+}
+
+// prepareOwnedBound takes exclusive ownership of an already private schema.
+// checkBoundProgram validates it and the checker clones its working scope.
+// Neither callers nor cache metadata may modify a published program's schema.
+func prepareOwnedBound(src string, schema map[string]string, policy Permissions) (*BoundProgram, error) {
 	var compiled *Program
 	if _, err := checkBoundProgram(src, schema, policy, &compiled); err != nil {
 		return nil, err

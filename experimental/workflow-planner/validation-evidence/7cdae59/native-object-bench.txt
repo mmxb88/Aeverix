@@ -1,0 +1,15 @@
+goos: linux
+goarch: amd64
+pkg: github.com/mmxb88/Aeverix/reconstruction/core
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkNativeObjectStaticPath-2    	 5373589	        44.66 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNativeObjectStaticPath-2    	 5512760	        43.64 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNativeObjectStaticPath-2    	 5579202	        44.82 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNativeObjectSchemaMatch-2   	10971242	        24.37 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNativeObjectSchemaMatch-2   	 9063376	        25.76 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNativeObjectSchemaMatch-2   	 9533298	        24.90 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNativeObjectLookup-2        	 3634057	        57.60 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNativeObjectLookup-2        	 4551879	        55.54 ns/op	       0 B/op	       0 allocs/op
+BenchmarkNativeObjectLookup-2        	 4190132	        53.46 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/mmxb88/Aeverix/reconstruction/core	2.581s

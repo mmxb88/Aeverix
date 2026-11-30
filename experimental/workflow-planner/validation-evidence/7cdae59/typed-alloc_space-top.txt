@@ -1,0 +1,23 @@
+File: bridge.test
+Type: alloc_space
+Time: Nov 30, 2026 at 3:44am (EST)
+Showing nodes accounting for 49926.36kB, 99.53% of 50163.79kB total
+Dropped 177 nodes (cum <= 250.82kB)
+      flat  flat%   sum%        cum   cum%
+19102.88kB 38.08% 38.08% 25265.28kB 50.37%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.(*typedBackend).RunWave
+13577.25kB 27.07% 65.15% 50008.55kB 99.69%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.ExecuteTyped
+    7578kB 15.11% 80.25% 36431.30kB 72.62%  github.com/mmxb88/Aeverix/experimental/workflow-planner.Execute
+    3789kB  7.55% 87.81%     3789kB  7.55%  github.com/mmxb88/Aeverix/reconstruction/core.decodeBoundInputsWithSchema
+ 2052.38kB  4.09% 91.90%  2088.21kB  4.16%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.(*typedBackend).Check
+ 1578.75kB  3.15% 95.05%  1578.75kB  3.15%  github.com/mmxb88/Aeverix/reconstruction/core.(*valueCollector).add
+ 1499.81kB  2.99% 98.03%  1499.81kB  2.99%  github.com/mmxb88/Aeverix/experimental/workflow-planner.Build
+  473.62kB  0.94% 98.98%  2099.06kB  4.18%  github.com/mmxb88/Aeverix/reconstruction/core.(*BoundProgram).execute
+  274.34kB  0.55% 99.53%   274.34kB  0.55%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.typedText
+    0.19kB 0.00037% 99.53% 50008.88kB 99.69%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.BenchmarkWorkflowBoundCache.func1
+    0.14kB 0.00028% 99.53% 50109.95kB 99.89%  testing.(*B).runN
+         0     0% 99.53%  6162.41kB 12.28%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.(*typedBackend).RunWave.func1
+         0     0% 99.53% 50008.55kB 99.69%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.BenchmarkWorkflowBoundCache.func1.1
+         0     0% 99.53%  6162.41kB 12.28%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.runWaveTasks
+         0     0% 99.53%  5888.06kB 11.74%  github.com/mmxb88/Aeverix/reconstruction/core.(*BoundProgram).RunContext
+         0     0% 99.53%  1625.44kB  3.24%  github.com/mmxb88/Aeverix/reconstruction/core.(*vm).exec
+         0     0% 99.53% 49986.45kB 99.65%  testing.(*B).launch

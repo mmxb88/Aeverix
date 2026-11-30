@@ -209,3 +209,12 @@ Internal immutable bounded nested objects with exact path lookup. Four isolated 
 Recursive typed object schemas: canonical internal keys, exact recursive matching and bounded construction. Eight isolated race-enabled tests passed; matching benchmark median 23 ns, zero allocations. See [object research notes](NATIVE-OBJECTS.md). No syntax or VM integration yet.
 
 Object research: cumulative logical accounting infrastructure and static schema path resolution. Twelve isolated race-enabled tests passed; static two-segment lookup median 35.90 ns with zero allocations. [Evidence](NATIVE-OBJECTS.md). Not yet integrated into VM or parser.
+
+### Independent PR #25 review: exact source, process RSS, and typed cache ownership
+
+See [validation-evidence/7cdae59/README.md](validation-evidence/7cdae59/README.md)
+for Linux race/vet, MCP SDK, nested-object measurements, warm and churn process
+samples, and the experimental cold-cache ownership candidate. The candidate
+reduces allocation bytes at a 16-binding miss, but the warm-cache latency
+signal and lack of a whole-process RSS win mean it is not ready for promotion.
+No public or Professional release includes this review-only change.

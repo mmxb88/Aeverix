@@ -1,0 +1,168 @@
+{
+  "status": "ok",
+  "scope": "local process RSS and CPU, not cgroup aggregate or cloud cost",
+  "host": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "count_per_run": 1000,
+  "rounds": 7,
+  "binary_sha256": {
+    "before": "1822c700ca31bd0c034cc71595bb254fcf8f1ddc136cbfd4d213121d3c73c0dd",
+    "after": "670ec4b25ea53682725685979c76dc3de911b682ea4ac8f07b76874e341b4eee"
+  },
+  "workload_sha256": "c290f0e7d77df762a96a7a52119af667aff0327bbd10e4a841b0f5beeb238339",
+  "go_env": {
+    "GOMAXPROCS": "2",
+    "GOGC": "100",
+    "GOMEMLIMIT": "off"
+  },
+  "samples": {
+    "before": [
+      {
+        "rss_kib": 9100,
+        "user_s": 0.92,
+        "system_s": 0.1,
+        "elapsed_ms": 980.406755,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 9036,
+        "user_s": 0.85,
+        "system_s": 0.05,
+        "elapsed_ms": 845.846887,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 9092,
+        "user_s": 0.91,
+        "system_s": 0.09,
+        "elapsed_ms": 942.330551,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 10920,
+        "user_s": 0.92,
+        "system_s": 0.05,
+        "elapsed_ms": 965.744979,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 10480,
+        "user_s": 0.88,
+        "system_s": 0.09,
+        "elapsed_ms": 916.723848,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 9080,
+        "user_s": 0.92,
+        "system_s": 0.09,
+        "elapsed_ms": 954.036234,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 10484,
+        "user_s": 0.84,
+        "system_s": 0.1,
+        "elapsed_ms": 893.812922,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      }
+    ],
+    "after": [
+      {
+        "rss_kib": 9052,
+        "user_s": 0.89,
+        "system_s": 0.12,
+        "elapsed_ms": 949.952426,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 9040,
+        "user_s": 0.86,
+        "system_s": 0.11,
+        "elapsed_ms": 910.575791,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 9916,
+        "user_s": 0.95,
+        "system_s": 0.11,
+        "elapsed_ms": 991.187154,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 9084,
+        "user_s": 0.88,
+        "system_s": 0.07,
+        "elapsed_ms": 893.970881,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 9044,
+        "user_s": 0.88,
+        "system_s": 0.07,
+        "elapsed_ms": 911.785402,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 9224,
+        "user_s": 0.85,
+        "system_s": 0.09,
+        "elapsed_ms": 884.732093,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      },
+      {
+        "rss_kib": 9128,
+        "user_s": 0.92,
+        "system_s": 0.08,
+        "elapsed_ms": 968.237362,
+        "response_sha256": "509b2d8d72eb4ea0d76a1528bd21d4eee31e0e804776323a048f771dca72b30f"
+      }
+    ]
+  },
+  "summary": {
+    "before": {
+      "rss_kib": {
+        "median": 9100,
+        "min": 9036,
+        "max": 10920
+      },
+      "user_s": {
+        "median": 0.91,
+        "min": 0.84,
+        "max": 0.92
+      },
+      "system_s": {
+        "median": 0.09,
+        "min": 0.05,
+        "max": 0.1
+      },
+      "elapsed_ms": {
+        "median": 942.330551,
+        "min": 845.846887,
+        "max": 980.406755
+      }
+    },
+    "after": {
+      "rss_kib": {
+        "median": 9084,
+        "min": 9040,
+        "max": 9916
+      },
+      "user_s": {
+        "median": 0.88,
+        "min": 0.85,
+        "max": 0.95
+      },
+      "system_s": {
+        "median": 0.09,
+        "min": 0.07,
+        "max": 0.12
+      },
+      "elapsed_ms": {
+        "median": 911.785402,
+        "min": 884.732093,
+        "max": 991.187154
+      }
+    }
+  },
+  "workload_type": "unique upstream source on every MCP request; original response assertions"
+}

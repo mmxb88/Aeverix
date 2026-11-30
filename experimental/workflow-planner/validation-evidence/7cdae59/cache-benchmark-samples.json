@@ -1,0 +1,764 @@
+{
+  "overall": [
+    {
+      "before": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 7142.0,
+          "bytes_op": 6418,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 14228.0,
+          "bytes_op": 10216,
+          "allocs_op": 95
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 262.1,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 327.9,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 621.9,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 635.7,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2120.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2320.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 6995.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 13472.0,
+          "bytes_op": 9055,
+          "allocs_op": 94
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 322.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 357.6,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 622.9,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 685.1,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2289.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2311.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 7120.0,
+          "bytes_op": 6418,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 16502.0,
+          "bytes_op": 10216,
+          "allocs_op": 95
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 262.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 377.6,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 589.3,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 648.9,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2157.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2267.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 8193.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 16906.0,
+          "bytes_op": 9055,
+          "allocs_op": 94
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 288.7,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 332.6,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 638.3,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 679.6,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2832.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2360.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 7043.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 14729.0,
+          "bytes_op": 10217,
+          "allocs_op": 95
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 267.4,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 329.7,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 582.4,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 657.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2235.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2262.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 6813.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 14644.0,
+          "bytes_op": 9055,
+          "allocs_op": 94
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 297.2,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 347.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 654.7,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 719.4,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2984.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2490.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 7515.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 14940.0,
+          "bytes_op": 10216,
+          "allocs_op": 95
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 267.2,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 324.5,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 575.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 634.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2089.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2233.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 7120.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 12816.0,
+          "bytes_op": 9055,
+          "allocs_op": 94
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 301.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 336.9,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 631.9,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 664.2,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2191.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2440.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 6976.0,
+          "bytes_op": 6418,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 14944.0,
+          "bytes_op": 10217,
+          "allocs_op": 95
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 275.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 317.3,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 588.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 651.1,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2023.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2493.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 7843.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 13706.0,
+          "bytes_op": 9055,
+          "allocs_op": 94
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 291.1,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 328.5,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 646.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 689.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2169.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2384.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 7268.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 15136.0,
+          "bytes_op": 10215,
+          "allocs_op": 95
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 252.5,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 346.6,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 592.4,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 644.4,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2137.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2331.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 7361.0,
+          "bytes_op": 6418,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 14352.0,
+          "bytes_op": 9056,
+          "allocs_op": 94
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 276.1,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 326.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 620.7,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 666.2,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2257.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2410.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 8221.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 15718.0,
+          "bytes_op": 10216,
+          "allocs_op": 95
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 262.7,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 322.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 577.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 640.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2300.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2453.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheOwnedSchemaMiss/1": {
+          "ns_op": 7326.0,
+          "bytes_op": 6417,
+          "allocs_op": 63
+        },
+        "BenchmarkBoundCacheOwnedSchemaMiss/16": {
+          "ns_op": 13727.0,
+          "bytes_op": 9056,
+          "allocs_op": 94
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=false": {
+          "ns_op": 283.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/1/alternate=true": {
+          "ns_op": 353.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=false": {
+          "ns_op": 609.8,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/4/alternate=true": {
+          "ns_op": 699.4,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2242.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2576.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    }
+  ],
+  "warm_repeat": [
+    {
+      "before": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2282.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2237.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2418.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2326.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2155.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2511.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2229.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2430.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2262.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2271.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2330.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2380.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2142.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2342.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2425.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 3134.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2228.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2391.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2214.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2436.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    },
+    {
+      "before": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2238.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2334.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      },
+      "after": {
+        "BenchmarkBoundCacheSchemaHits/16/alternate=false": {
+          "ns_op": 2267.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        },
+        "BenchmarkBoundCacheSchemaHits/16/alternate=true": {
+          "ns_op": 2435.0,
+          "bytes_op": 0,
+          "allocs_op": 0
+        }
+      }
+    }
+  ]
+}

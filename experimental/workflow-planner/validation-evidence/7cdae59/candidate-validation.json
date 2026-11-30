@@ -1,0 +1,14 @@
+{
+  "nativecore": {
+    "test_pass_events": 398,
+    "package_pass_events": 4,
+    "fail_events": 0,
+    "go_vet_passed": true
+  },
+  "corebridge": {
+    "test_pass_events": 60,
+    "package_pass_events": 2,
+    "fail_events": 0,
+    "go_vet_passed": true
+  }
+}

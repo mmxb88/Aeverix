@@ -1,0 +1,38 @@
+File: bridge.test
+Type: cpu
+Time: Nov 30, 2026 at 3:44am (EST)
+Duration: 4.34s, Total samples = 4.55s (104.81%)
+Showing nodes accounting for 3.12s, 68.57% of 4.55s total
+Dropped 123 nodes (cum <= 0.02s)
+Showing top 30 nodes out of 159
+      flat  flat%   sum%        cum   cum%
+     0.37s  8.13%  8.13%      1.54s 33.85%  runtime.mallocgc
+     0.27s  5.93% 14.07%      0.27s  5.93%  runtime.futex
+     0.26s  5.71% 19.78%      0.26s  5.71%  runtime.memclrNoHeapPointers
+     0.22s  4.84% 24.62%      0.22s  4.84%  runtime.osyield
+     0.18s  3.96% 28.57%      0.22s  4.84%  runtime.(*mspan).writeHeapBitsSmall
+     0.15s  3.30% 31.87%      0.86s 18.90%  runtime.mapassign_faststr
+     0.14s  3.08% 34.95%      0.14s  3.08%  aeshashbody
+     0.13s  2.86% 37.80%      0.28s  6.15%  github.com/mmxb88/Aeverix/reconstruction/core.(*BoundCache).Get
+     0.12s  2.64% 40.44%      0.12s  2.64%  runtime.nextFreeFast (inline)
+     0.11s  2.42% 42.86%      0.11s  2.42%  runtime.typePointers.next
+     0.09s  1.98% 44.84%      0.14s  3.08%  runtime.findObject
+     0.09s  1.98% 46.81%      0.09s  1.98%  runtime.unlock2
+     0.08s  1.76% 48.57%      2.75s 60.44%  github.com/mmxb88/Aeverix/experimental/workflow-planner.Execute
+     0.08s  1.76% 50.33%      0.08s  1.76%  github.com/mmxb88/Aeverix/reconstruction/core.executionErr
+     0.08s  1.76% 52.09%      0.09s  1.98%  runtime.mapiternext
+     0.07s  1.54% 53.63%      0.08s  1.76%  runtime.mapaccess1_faststr
+     0.07s  1.54% 55.16%      0.27s  5.93%  runtime.scanobject
+     0.06s  1.32% 56.48%      0.06s  1.32%  runtime.madvise
+     0.06s  1.32% 57.80%      0.06s  1.32%  runtime.tgkill
+     0.05s  1.10% 58.90%      1.43s 31.43%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.(*typedBackend).RunWave
+     0.05s  1.10% 60.00%      0.10s  2.20%  github.com/mmxb88/Aeverix/reconstruction/core.(*BoundCache).lookup
+     0.05s  1.10% 61.10%      0.46s 10.11%  github.com/mmxb88/Aeverix/reconstruction/core.(*BoundProgram).execute
+     0.05s  1.10% 62.20%      0.27s  5.93%  runtime.growslice
+     0.05s  1.10% 63.30%      0.05s  1.10%  runtime.memmove
+     0.04s  0.88% 64.18%      0.39s  8.57%  github.com/mmxb88/Aeverix/experimental/workflow-planner.Build
+     0.04s  0.88% 65.05%      0.33s  7.25%  github.com/mmxb88/Aeverix/reconstruction/core.(*vm).exec
+     0.04s  0.88% 65.93%      0.36s  7.91%  github.com/mmxb88/Aeverix/reconstruction/core.decodeBoundInputsWithSchema
+     0.04s  0.88% 66.81%      0.04s  0.88%  internal/chacha8rand.block
+     0.04s  0.88% 67.69%      0.04s  0.88%  runtime.acquirem (inline)
+     0.04s  0.88% 68.57%      0.04s  0.88%  runtime.duffzero

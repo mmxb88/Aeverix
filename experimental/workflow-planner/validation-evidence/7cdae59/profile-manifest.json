@@ -1,0 +1,36 @@
+{
+  "status": "ok",
+  "commit": "7cdae59dc8c160820de676ceeffbb5daf01eabd6",
+  "scope": "Go CPU samples and heap allocation attribution, not peak RSS or timing comparison",
+  "runs": {
+    "typed-cpu": "d3ac442a8a01bd8a1e16e67c51d339a69ec9da56e2feecffd55352b913801e9b",
+    "typed-mem": "9a12b031226ee96654ae05d1f7457e71a92916dcca8296e03702f6be23c0d066",
+    "record-cpu": "ae56f9265e99f14d4d1148bfadeb6d5fa16f487adf0914d2ddf91ab48744e378",
+    "record-mem": "e2956432d0da17846320ff0d92f14bdd4c75e532165e28a8c35040e9c53f1aff"
+  },
+  "go": "go version go1.23.12 linux/amd64",
+  "binary_sha256": "d83a6496b278e2f54f5bef71cd81e7d96c82149b1b3e4b15329f533f5718e49e",
+  "files": {
+    "bridge.test": "d83a6496b278e2f54f5bef71cd81e7d96c82149b1b3e4b15329f533f5718e49e",
+    "build.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "go-version.txt": "9f161eff18f3e12a2e622b6f0fd90d1f36e4b9b89d8516cfc67ce4442c478c6a",
+    "record-alloc_objects-top.txt": "bc0d9155ee0ef343f9055dda981170c7b1be8e6b1613b4cca9755b83383533d6",
+    "record-alloc_space-top.txt": "161e84cf588d2bbc8675001b7f74865bc2664f8cdeea128af9d51c9ddd91493e",
+    "record-cpu-top.txt": "5af1e721b3ab1ac57547041114b19a51b6a803858a66d797c083e077b81356df",
+    "record-cpu.pprof": "ae56f9265e99f14d4d1148bfadeb6d5fa16f487adf0914d2ddf91ab48744e378",
+    "record-cpu.txt": "4b12e949948a4ee4e5ebaa6fbe9ef6271428327d649e597039262e1b265b6a0e",
+    "record-inuse_objects-top.txt": "1756ba6bc7d9d8280cea1ce3ec3de08d8bd931f99f27f096f82227144828ecec",
+    "record-inuse_space-top.txt": "9b38b1c9fca78d5beaba046b3964c0014e19095850274dae8940bcb541a7de4f",
+    "record-mem.pprof": "e2956432d0da17846320ff0d92f14bdd4c75e532165e28a8c35040e9c53f1aff",
+    "record-mem.txt": "560fceb09fc69f87f747c6acd74eac4649804c730ec9d08720c6a0cc0bb5cb24",
+    "typed-alloc_objects-top.txt": "5fd1f8de5c17422c56314f13e54ced9aa65f182faaaa396124655a4f7ee76748",
+    "typed-alloc_space-top.txt": "088d13d6fe1a35cc285e9265ad70975879edfec978be8e2486b1e6218437eab1",
+    "typed-cpu-top.txt": "e3b6b035edbad7f9f0434a14772485014d6e0a5b989b45f41cb5bae95470865d",
+    "typed-cpu.pprof": "d3ac442a8a01bd8a1e16e67c51d339a69ec9da56e2feecffd55352b913801e9b",
+    "typed-cpu.txt": "c16cadded85a1badc4c707116989a19ed9514768a90f16c338575879210311bb",
+    "typed-inuse_objects-top.txt": "e85d1ae4cad0d984cceefc25b48949a9dc6ed757282f97f85cc78aa2c0fd61c2",
+    "typed-inuse_space-top.txt": "22b2ad978bbf17e30318f572f0e18f9795b40e92b745d1e8b913b6d4913ed95f",
+    "typed-mem.pprof": "9a12b031226ee96654ae05d1f7457e71a92916dcca8296e03702f6be23c0d066",
+    "typed-mem.txt": "188f031bb0b52cd62d11eff225a97a0a60b13e241bef17a2d1c9fdc60bc954fd"
+  }
+}

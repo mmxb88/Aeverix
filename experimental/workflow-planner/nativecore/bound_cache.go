@@ -78,7 +78,7 @@ func (c *BoundCache) Get(src string, types map[string]string, policy Permissions
 	for _, name := range names[:n] {
 		ownedTypes[strings.Clone(name)] = strings.Clone(types[name])
 	}
-	p, err := PrepareBound(source, ownedTypes, policy)
+	p, err := prepareOwnedBound(source, ownedTypes, policy)
 	if err != nil {
 		return nil, err
 	}

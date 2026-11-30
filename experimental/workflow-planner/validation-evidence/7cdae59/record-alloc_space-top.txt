@@ -1,0 +1,22 @@
+File: bridge.test
+Type: alloc_space
+Time: Nov 30, 2026 at 3:44am (EST)
+Showing nodes accounting for 69228.52kB, 98.87% of 70021.10kB total
+Dropped 178 nodes (cum <= 350.11kB)
+      flat  flat%   sum%        cum   cum%
+24944.25kB 35.62% 35.62% 69902.30kB 99.83%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.ExecuteRecords
+13735.12kB 19.62% 55.24% 33792.03kB 48.26%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.(*recordBackend).RunWave
+13577.25kB 19.39% 74.63% 20056.91kB 28.64%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.(*recordBackend).RunWave.func1
+    7578kB 10.82% 85.45% 44958.05kB 64.21%  github.com/mmxb88/Aeverix/experimental/workflow-planner.Execute
+    3789kB  5.41% 90.86%     3789kB  5.41%  github.com/mmxb88/Aeverix/reconstruction/core.decodeBoundInputsWithSchema
+ 2052.38kB  2.93% 93.79%  2088.21kB  2.98%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.(*recordBackend).Check
+ 1578.75kB  2.25% 96.05%  1578.75kB  2.25%  github.com/mmxb88/Aeverix/reconstruction/core.(*valueCollector).add
+ 1499.81kB  2.14% 98.19%  1499.81kB  2.14%  github.com/mmxb88/Aeverix/experimental/workflow-planner.Build
+  473.62kB  0.68% 98.87%  2374.89kB  3.39%  github.com/mmxb88/Aeverix/reconstruction/core.(*BoundProgram).execute
+    0.19kB 0.00027% 98.87% 69902.63kB 99.83%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.BenchmarkWorkflowBoundCache.func1
+    0.14kB 0.0002% 98.87% 69967.27kB 99.92%  testing.(*B).runN
+         0     0% 98.87% 69902.30kB 99.83%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.BenchmarkWorkflowBoundCache.func1.1
+         0     0% 98.87% 20056.91kB 28.64%  github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge.runWaveTasks
+         0     0% 98.87%  6163.89kB  8.80%  github.com/mmxb88/Aeverix/reconstruction/core.(*BoundProgram).RunContext
+         0     0% 98.87%  1901.27kB  2.72%  github.com/mmxb88/Aeverix/reconstruction/core.(*vm).exec
+         0     0% 98.87% 69876.49kB 99.79%  testing.(*B).launch

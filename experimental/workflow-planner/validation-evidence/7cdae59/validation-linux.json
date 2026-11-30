@@ -1,0 +1,164 @@
+{
+  "status": "passed",
+  "commit": "7cdae59dc8c160820de676ceeffbb5daf01eabd6",
+  "scope": "three Go modules, experimental C99 and workflow MCP regression; local Linux only",
+  "steps": [
+    {
+      "name": "archive",
+      "returncode": 0,
+      "seconds": 0.064,
+      "log": "archive.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "extract",
+      "returncode": 0,
+      "seconds": 0.008,
+      "log": "extract.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "version-go",
+      "returncode": 0,
+      "seconds": 0.008,
+      "log": "version-go.log",
+      "sha256": "9f161eff18f3e12a2e622b6f0fd90d1f36e4b9b89d8516cfc67ce4442c478c6a"
+    },
+    {
+      "name": "version-gcc",
+      "returncode": 0,
+      "seconds": 0.008,
+      "log": "version-gcc.log",
+      "sha256": "4dc9a4e32fd9e06d42fb307688c59d6d889f0ff90ce034cbefed21b0d451fd81"
+    },
+    {
+      "name": "version-clang",
+      "returncode": 0,
+      "seconds": 0.265,
+      "log": "version-clang.log",
+      "sha256": "dea237cf54e5eccdda150db6074c16ec45b7ad05d746af965cfdec7b6effa8b3"
+    },
+    {
+      "name": "version-time",
+      "returncode": 0,
+      "seconds": 0.004,
+      "log": "version-time.log",
+      "sha256": "a3b64288a651d40a18a243c43c871f7ae2886baa58b7e3c64a1061bfd651245f"
+    },
+    {
+      "name": "planner-race",
+      "returncode": 0,
+      "seconds": 20.642,
+      "log": "planner-race.log",
+      "sha256": "dc921977642f87f23e0ff9b21b794fbb95171bdc230f43f616ed5903760a282e",
+      "test_pass_events": 19,
+      "package_pass_events": 1
+    },
+    {
+      "name": "planner-vet",
+      "returncode": 0,
+      "seconds": 13.738,
+      "log": "planner-vet.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "nativecore-race",
+      "returncode": 0,
+      "seconds": 13.811,
+      "log": "nativecore-race.log",
+      "sha256": "7d332e950c6e520254141a00042ed65a192cd622daccf0a462e1775de348e444",
+      "test_pass_events": 395,
+      "package_pass_events": 4
+    },
+    {
+      "name": "nativecore-vet",
+      "returncode": 0,
+      "seconds": 5.64,
+      "log": "nativecore-vet.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "corebridge-race",
+      "returncode": 0,
+      "seconds": 2.693,
+      "log": "corebridge-race.log",
+      "sha256": "7cead4ecab78a90de4a74db4c226871031b18172745afa7e549492b3f1bcdba5",
+      "test_pass_events": 60,
+      "package_pass_events": 2
+    },
+    {
+      "name": "corebridge-vet",
+      "returncode": 0,
+      "seconds": 0.433,
+      "log": "corebridge-vet.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build-native",
+      "returncode": 0,
+      "seconds": 14.077,
+      "log": "build-native.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build-c99",
+      "returncode": 0,
+      "seconds": 0.325,
+      "log": "build-c99.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build-workflow",
+      "returncode": 0,
+      "seconds": 1.897,
+      "log": "build-workflow.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "c99-reductions",
+      "returncode": 0,
+      "seconds": 11.23,
+      "log": "c99-reductions.log",
+      "sha256": "132c0e529fd5bd031e3472ca387773abeb5b39b3f7826b136068185a5a1bd5b4"
+    },
+    {
+      "name": "c99-search",
+      "returncode": 0,
+      "seconds": 10.108,
+      "log": "c99-search.log",
+      "sha256": "4bc626efe9f7d7c4e1a3e4b4f06bf665182797368f0890b15795defdb4c6d8d2"
+    },
+    {
+      "name": "c99-text",
+      "returncode": 0,
+      "seconds": 11.222,
+      "log": "c99-text.log",
+      "sha256": "bb2813326fc0b0ad16ef555f9ee065eb63160661f71607933f0196030b035d70"
+    },
+    {
+      "name": "mcp-bound_cache",
+      "returncode": 0,
+      "seconds": 1.282,
+      "log": "mcp-bound_cache.log",
+      "sha256": "09f85247bdff10c5b11269568988dfd0d15289d974a71669d89acfffa1ddd999"
+    },
+    {
+      "name": "mcp-cache_capacity",
+      "returncode": 0,
+      "seconds": 1.934,
+      "log": "mcp-cache_capacity.log",
+      "sha256": "3bdf70fddc713994569b13f212c3dc3da1e9f6ee29af1ccfb7562fd0a9324a0e"
+    },
+    {
+      "name": "mcp-resource_window",
+      "returncode": 0,
+      "seconds": 3.437,
+      "log": "mcp-resource_window.log",
+      "sha256": "b409ca44443648da5233502d533dd481fb0961107a1b80e3006dc52b6015b992"
+    }
+  ],
+  "tree": "520501d9991c469cca8d544dff1a6fe2967c815c",
+  "archive_sha256": "c167a5afa0c00a2ef5418c6ec5d432993b02151b6d45d2c0eeafc26270b455ee",
+  "source_files": 247,
+  "source_manifest_sha256": "8b19c42d41dbfaf32cde3f1fc428a2d650579b04fc93c77c82a3852da64dc72a"
+}
