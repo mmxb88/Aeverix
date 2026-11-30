@@ -19,6 +19,7 @@ class AdapterTests(unittest.TestCase):
                           url='https://checkout.stripe.com/c/pay/cs_test_A#Opaque%2Fhandoff',
                           customer_details=dict(email='not-returned@example.invalid'))
         self.item=dict(object='item',quantity=1,currency='usd',amount_subtotal=1900,amount_total=1900,
+           amount_discount=0,amount_tax=0,
            price=dict(id='price_A',product='prod_A',livemode=False,currency='usd',unit_amount=1900,
            type='recurring',recurring=dict(interval='month',interval_count=1,usage_type='licensed')))
         self.listing=dict(object='list',has_more=False,data=[self.item],
@@ -137,3 +138,24 @@ class AdapterTests(unittest.TestCase):
             self.listing=copy.deepcopy(old)
             self.listing['data'][0]['price'][k]=v
             with self.assertRaises(Denied): sandbox.line_items('cs_test_A')
+
+    def test_exact_aevrix_custom_product_ids_in_each_mode(self):
+        for live, product in [(False,'prod_aevrix_professional_sandbox'),
+                              (True,'prod_aevrix_professional')]:
+            with self.subTest(livemode=live):
+                mode='live' if live else 'test'
+                session='cs_'+mode+'_A'
+                self.session.update(id=session,livemode=live)
+                self.listing['url']='/v1/checkout/sessions/'+session+'/line_items'
+                self.item['price'].update(product=product,livemode=live)
+                args=dict(key='rk_'+mode+'_fixture',price='price_A',product=product)
+                adapter=(StripeLiveCheckoutRead(**args) if live else
+                         StripeSandboxCheckout(**args,return_origin='https://sandbox.example.invalid'))
+                self.assertEqual(adapter.read(session)['livemode'],live)
+                self.assertEqual(adapter.line_items(session)['data'][0]['price']['product'],product)
+                self.item['price']['product']='prod_other'
+                with self.assertRaises(Denied): adapter.line_items(session)
+                with self.assertRaises(Denied): adapter.read(session+'_reject')
+        for product in ['prod_', 'prod_bad/slash', 'prod_bad?param', 'prod_'+'a'*124]:
+            with self.assertRaises(ValueError):
+                StripeLiveCheckoutRead(key='rk_live_fixture',price='price_A',product=product)
