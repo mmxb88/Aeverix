@@ -1,0 +1,93 @@
+[
+  {
+    "name": "check",
+    "returncode": 0,
+    "sha256": "7e0a663176bb95d218597581870699547b7a14f45cc3aa0cfb2576379feb34cf"
+  },
+  {
+    "name": "diagnostic",
+    "returncode": 0,
+    "sha256": "350dbce78b90a8372eeecc78e19b425b40c4f6adac1d91be601b1b9b7eaf3574"
+  },
+  {
+    "name": "mcp_strict",
+    "returncode": 0,
+    "sha256": "55705ff40ad313df72fbab0a5c8c015dd2f064cf66763d6b371ecbc22f959b4a"
+  },
+  {
+    "name": "sdk",
+    "returncode": 0,
+    "sha256": "740e2b9a0318ab07887a12be0262322cd2da3b8eb31e5da75016f7ab900b8cd8"
+  },
+  {
+    "name": "sdk_structured",
+    "returncode": 0,
+    "sha256": "251038550908e950278f3bfcff9d3ccfe38635d3b9b6ba612bc797dc7fc3c9ab"
+  },
+  {
+    "name": "wasi",
+    "returncode": 0,
+    "sha256": "df447deaed7c36fd8a5764eaa13c336593e8fdf9aad276cb87315c12637446e1"
+  },
+  {
+    "name": "auto",
+    "returncode": 0,
+    "sha256": "1b5f2267fccb21557b310cedfa023b4b369fd8237557bad9392ca3e0a0c21a88"
+  },
+  {
+    "name": "structured",
+    "returncode": 0,
+    "sha256": "f49227b841cc0b1f454507de180a42ce6f65bfad1641b80adfe26e12f41f75c5"
+  },
+  {
+    "name": "trace",
+    "returncode": 0,
+    "sha256": "20ceea578f466f1ab6aa44fe7a02f1415c93af015e7b2783a7257430d388fa46"
+  },
+  {
+    "name": "cancellation",
+    "returncode": 0,
+    "sha256": "9aa92da08cd04f9ced895c8ea8cd3fb402f5691dff165b7ed6cb2568f1fd0671"
+  },
+  {
+    "name": "permission",
+    "returncode": 0,
+    "sha256": "5ee110e270095a5ccb85b685312975ab6a752c20b48ec403bd9458ba2ad124f2"
+  },
+  {
+    "name": "limits",
+    "returncode": 0,
+    "sha256": "d1a7454a5611f4a8c0a1aec47ddb22c1294f5332d9dbeddf6ddcd815cc396545"
+  },
+  {
+    "name": "isolated",
+    "returncode": 0,
+    "sha256": "e4087deb675376ebc964789ab2ecd50208c3f05e922551dd5f4f8ba43445f1db"
+  },
+  {
+    "name": "direct_wasm",
+    "returncode": 0,
+    "sha256": "5c9c4bed8b2a3e80bd771ac6004afac0858aad4f5ed25f61a8b0895142f3e1c3"
+  },
+  {
+    "name": "direct_c99",
+    "returncode": 0,
+    "sha256": "57d6e504234b81b8d48988f2c41347389a88befee6165d9ea8b332dedf803b2b"
+  },
+  {
+    "name": "c99",
+    "returncode": 0,
+    "sha256": "646b63630c9ff85ce1b9029c3ea1dd68795b7f0843def132d74b36d68be55d2d",
+    "conclusion": "821 comparisons; 204 strict sanitized builds; 107 source cases"
+  },
+  {
+    "name": "mcp_package",
+    "returncode": 0,
+    "sha256": "24ecd3466b445b344c6fe0b02d29b536b5cc4f19695fc0184631fc32e66d5ee4"
+  },
+  {
+    "name": "publication_preflight",
+    "returncode": 0,
+    "sha256": "98edaa7ccc097c301f06ff5af9a4aabe037b71ae28c3f2c498ff0e94a1978592"
+  }
+]

@@ -1,0 +1,16 @@
+evidence/cross/aevrix.darwin-amd64:            Mach-O 64-bit x86_64 executable, flags:<|DYLDLINK|PIE>
+evidence/cross/aevrix.darwin-arm64:            Mach-O 64-bit arm64 executable, flags:<|DYLDLINK|PIE>
+evidence/cross/aevrix.linux-arm64:             ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, Go BuildID=xDpWxPVE4_O0n0thNfEM/2aSnOJSb_HDZ8TUqewhS/_M6fytxWvsdGxRk3llxQ/sXWRnLXGyfSCHzYAbf7y, with debug_info, not stripped
+evidence/cross/aevrix.windows-amd64.exe:       PE32+ executable for MS Windows 6.01 (console), x86-64, 15 sections
+evidence/cross/workflow-mcp.darwin-amd64:      Mach-O 64-bit x86_64 executable, flags:<|DYLDLINK|PIE>
+evidence/cross/workflow-mcp.darwin-arm64:      Mach-O 64-bit arm64 executable, flags:<|DYLDLINK|PIE>
+evidence/cross/workflow-mcp.linux-arm64:       ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, Go BuildID=9c72f0QJkHmcib-mVst2/d-b1mTcWBfTMj2bWM16T/DvXqkcu4L_LW-Ewpw8Lv/FJDJsAx8QHpct_WQ8VPs, with debug_info, not stripped
+evidence/cross/workflow-mcp.windows-amd64.exe: PE32+ executable for MS Windows 6.01 (console), x86-64, 15 sections
+5dc2921d17499fb0f2b690e64fa5bf5547901d03b4b157a340d660161d3cd93c  evidence/cross/aevrix.darwin-amd64
+fc2cad4e470f288cc4e1e42db0b1622d145b389d052a2b180637dc7ae2e9d0d6  evidence/cross/aevrix.darwin-arm64
+a694f2fa950dc425c14d073f982b4c4ba905e4eeb4d89bb85e7169f553cdae02  evidence/cross/aevrix.linux-arm64
+dbf045b319afd91b222fe92cd3b3da0c72e15d12514849d5bd600a1483a3b7ec  evidence/cross/aevrix.windows-amd64.exe
+754f9f98a7040e61871e20f67b5a8e361e865fd1656c38426e9c7ae6ce18dbf5  evidence/cross/workflow-mcp.darwin-amd64
+3ec10f440520f89cd3826d76a67229696a35c4ca56f10576c17eebfe1e7ca844  evidence/cross/workflow-mcp.darwin-arm64
+39efff0b3982ee7803cccaf6dc45e3b374c30f2e9ab15cb9319d92442f60b73f  evidence/cross/workflow-mcp.linux-arm64
+6a8d51f7f80d5e805473ae2c2c8dc26b5063f9e0200e0d582f295aacf9e05407  evidence/cross/workflow-mcp.windows-amd64.exe

@@ -1,0 +1,1 @@
+{"status": "pass", "sdk": "1.29.0", "positive_protocol": "2025-11-25", "negative_protocol": "2025-11-25", "checks": ["four named tools", "64-bit precision", "default denied/no partial result"]}

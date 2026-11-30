@@ -1,0 +1,218 @@
+[
+  {
+    "run": "alloc-1-after",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 5242.0,
+        "bytes_op": 5064,
+        "allocs_op": 48
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 7979.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      }
+    ],
+    "log_sha256": "66aa59448dff59b0f0240c9db2e80d9451f67a871ddfad92498021f0cf9e317f"
+  },
+  {
+    "run": "alloc-1-before",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 5985.0,
+        "bytes_op": 5480,
+        "allocs_op": 53
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 6821.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      }
+    ],
+    "log_sha256": "a4051374e0034496f7df36cd7bc0b70ab41f35341cc8997899a6d7ec90b42982"
+  },
+  {
+    "run": "alloc-2-after",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 6449.0,
+        "bytes_op": 5064,
+        "allocs_op": 48
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 7658.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      }
+    ],
+    "log_sha256": "d6f9dc2e189c1454cdf5785a5ae30a7ef3cacf20a8966bdfdf79247a147fe986"
+  },
+  {
+    "run": "alloc-2-before",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 6232.0,
+        "bytes_op": 5480,
+        "allocs_op": 53
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 7320.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      }
+    ],
+    "log_sha256": "29dd9299c97d4d1732d90aa0563acd285a8576e57156fd0b7cb56e4e7b0febe7"
+  },
+  {
+    "run": "alloc-3-after",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 5249.0,
+        "bytes_op": 5064,
+        "allocs_op": 48
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 7659.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      }
+    ],
+    "log_sha256": "df73a06c3539f63c5e55cc04ff08adb29df48e87b9601ad2792a9ca0bbf66d75"
+  },
+  {
+    "run": "alloc-3-before",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 5824.0,
+        "bytes_op": 5480,
+        "allocs_op": 53
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 6971.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      }
+    ],
+    "log_sha256": "9ff838e4237ac7fd4d8f1af3501f6980cd193362dc954a4788739294e6d5a053"
+  },
+  {
+    "run": "alloc-4-after",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 8300.0,
+        "bytes_op": 5064,
+        "allocs_op": 48
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 7980.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      }
+    ],
+    "log_sha256": "cca9675fd1b4fe1186a4756e2e68d6da0d5adc4d092e6d23350747c12ba9bf97"
+  },
+  {
+    "run": "alloc-4-before",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 6524.0,
+        "bytes_op": 5480,
+        "allocs_op": 53
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 7562.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      }
+    ],
+    "log_sha256": "72d0c475bbd6370622a685def86c02c120206e21484ef9d9e89eaa3d24ba3322"
+  },
+  {
+    "run": "alloc-5-after",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 6079.0,
+        "bytes_op": 5064,
+        "allocs_op": 48
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 7517.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      }
+    ],
+    "log_sha256": "50f2541e18ae772e96271978b7540f75f631f72172f67941a2c7b1b4616fa5b8"
+  },
+  {
+    "run": "alloc-5-before",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 6392.0,
+        "bytes_op": 5480,
+        "allocs_op": 53
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 6997.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      }
+    ],
+    "log_sha256": "c37c8b5f323fd9af0a2f435018d880272ae0eee39a010504dc085d6d1a8681df"
+  },
+  {
+    "run": "alloc-6-after",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 5445.0,
+        "bytes_op": 5064,
+        "allocs_op": 48
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 6503.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      }
+    ],
+    "log_sha256": "26dc9652cfa0c343c6c6d4cfb9d29306df9a20dbbdf8c81bc2eb41cc2b5ee47b"
+  },
+  {
+    "run": "alloc-6-before",
+    "cases": [
+      {
+        "workload": "typed_cached",
+        "ns_op": 5462.0,
+        "bytes_op": 5480,
+        "allocs_op": 53
+      },
+      {
+        "workload": "record_cached",
+        "ns_op": 6624.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      }
+    ],
+    "log_sha256": "6a8a262a70499844b7d5d3624ec8c093650738d83cf03455dc58449a51cfbacd"
+  }
+]

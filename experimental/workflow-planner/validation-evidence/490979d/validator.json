@@ -1,0 +1,290 @@
+{
+  "status": "passed",
+  "commit": "490979dc7aeea0a32c08ea8d4b884c7514eaa39c",
+  "scope": "three Go modules, experimental C99 and workflow MCP regression; local Linux only",
+  "steps": [
+    {
+      "name": "archive",
+      "command": [
+        "git",
+        "archive",
+        "--format=tar",
+        "--output=<validation-tmp>/source.tar",
+        "490979dc7aeea0a32c08ea8d4b884c7514eaa39c",
+        "experimental/workflow-planner"
+      ],
+      "returncode": 0,
+      "seconds": 0.032,
+      "log": "archive.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "extract",
+      "command": [
+        "tar",
+        "-xf",
+        "<validation-tmp>/source.tar"
+      ],
+      "returncode": 0,
+      "seconds": 0.008,
+      "log": "extract.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "version-go",
+      "command": [
+        "<toolchain>/go/bin/go",
+        "version"
+      ],
+      "returncode": 0,
+      "seconds": 0.008,
+      "log": "version-go.log",
+      "sha256": "9f161eff18f3e12a2e622b6f0fd90d1f36e4b9b89d8516cfc67ce4442c478c6a"
+    },
+    {
+      "name": "version-gcc",
+      "command": [
+        "/usr/bin/gcc",
+        "--version"
+      ],
+      "returncode": 0,
+      "seconds": 0.004,
+      "log": "version-gcc.log",
+      "sha256": "4dc9a4e32fd9e06d42fb307688c59d6d889f0ff90ce034cbefed21b0d451fd81"
+    },
+    {
+      "name": "version-clang",
+      "command": [
+        "<toolchain>/debian/usr/lib/llvm-19/bin/clang",
+        "--version"
+      ],
+      "returncode": 0,
+      "seconds": 0.032,
+      "log": "version-clang.log",
+      "sha256": "dea237cf54e5eccdda150db6074c16ec45b7ad05d746af965cfdec7b6effa8b3"
+    },
+    {
+      "name": "version-time",
+      "command": [
+        "/usr/bin/time",
+        "--version"
+      ],
+      "returncode": 0,
+      "seconds": 0.001,
+      "log": "version-time.log",
+      "sha256": "a3b64288a651d40a18a243c43c871f7ae2886baa58b7e3c64a1061bfd651245f"
+    },
+    {
+      "name": "planner-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-count=1",
+        "-json",
+        "./..."
+      ],
+      "returncode": 0,
+      "seconds": 1.521,
+      "log": "planner-race.log",
+      "sha256": "e921be150b44748da3dded5d19c1f6e02fe876c3182ecb1580346c454071495e",
+      "test_pass_events": 19,
+      "package_pass_events": 1
+    },
+    {
+      "name": "planner-vet",
+      "command": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "returncode": 0,
+      "seconds": 0.115,
+      "log": "planner-vet.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "nativecore-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-count=1",
+        "-json",
+        "./..."
+      ],
+      "returncode": 0,
+      "seconds": 8.463,
+      "log": "nativecore-race.log",
+      "sha256": "20cfacd92eaea4d232fd388904536452493bdf9603d6d19afacf290e8802b51b",
+      "test_pass_events": 383,
+      "package_pass_events": 4
+    },
+    {
+      "name": "nativecore-vet",
+      "command": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "returncode": 0,
+      "seconds": 0.818,
+      "log": "nativecore-vet.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "corebridge-race",
+      "command": [
+        "go",
+        "test",
+        "-race",
+        "-count=1",
+        "-json",
+        "./..."
+      ],
+      "returncode": 0,
+      "seconds": 2.027,
+      "log": "corebridge-race.log",
+      "sha256": "21a4484809e5808d788cb40ae0b7a40ace0ef61b9368018276b0800c6522e615",
+      "test_pass_events": 60,
+      "package_pass_events": 2
+    },
+    {
+      "name": "corebridge-vet",
+      "command": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "returncode": 0,
+      "seconds": 0.317,
+      "log": "corebridge-vet.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build-native",
+      "command": [
+        "go",
+        "build",
+        "-trimpath",
+        "-o",
+        "<validation-tmp>/bin/aevrix",
+        "./cmd/aevrix"
+      ],
+      "returncode": 0,
+      "seconds": 0.317,
+      "log": "build-native.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build-c99",
+      "command": [
+        "go",
+        "build",
+        "-trimpath",
+        "-o",
+        "<validation-tmp>/bin/aevrix-c99",
+        "./cmd/aevrix-c99"
+      ],
+      "returncode": 0,
+      "seconds": 0.217,
+      "log": "build-c99.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "build-workflow",
+      "command": [
+        "go",
+        "build",
+        "-trimpath",
+        "-o",
+        "<validation-tmp>/bin/aevrix-workflow-mcp",
+        "./cmd/aevrix-workflow-mcp"
+      ],
+      "returncode": 0,
+      "seconds": 0.317,
+      "log": "build-workflow.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "c99-reductions",
+      "command": [
+        "/usr/bin/python3",
+        "tests/reductions_smoke.py",
+        "<validation-tmp>/bin/aevrix",
+        "<validation-tmp>/bin/aevrix-c99"
+      ],
+      "returncode": 0,
+      "seconds": 8.397,
+      "log": "c99-reductions.log",
+      "sha256": "132c0e529fd5bd031e3472ca387773abeb5b39b3f7826b136068185a5a1bd5b4"
+    },
+    {
+      "name": "c99-search",
+      "command": [
+        "/usr/bin/python3",
+        "tests/search_smoke.py",
+        "<validation-tmp>/bin/aevrix",
+        "<validation-tmp>/bin/aevrix-c99"
+      ],
+      "returncode": 0,
+      "seconds": 8.553,
+      "log": "c99-search.log",
+      "sha256": "4bc626efe9f7d7c4e1a3e4b4f06bf665182797368f0890b15795defdb4c6d8d2"
+    },
+    {
+      "name": "c99-text",
+      "command": [
+        "/usr/bin/python3",
+        "tests/text_smoke.py",
+        "<validation-tmp>/bin/aevrix",
+        "<validation-tmp>/bin/aevrix-c99"
+      ],
+      "returncode": 0,
+      "seconds": 10.187,
+      "log": "c99-text.log",
+      "sha256": "bb2813326fc0b0ad16ef555f9ee065eb63160661f71607933f0196030b035d70"
+    },
+    {
+      "name": "mcp-bound_cache",
+      "command": [
+        "/usr/bin/python3",
+        "mcp_bound_cache_smoke.py",
+        "<validation-tmp>/bin/aevrix-workflow-mcp"
+      ],
+      "returncode": 0,
+      "seconds": 1.018,
+      "log": "mcp-bound_cache.log",
+      "sha256": "e3e9d6fbe1ae04a800eea4918af0a760ecc369b53c960d1c753390eb18caafb9"
+    },
+    {
+      "name": "mcp-cache_capacity",
+      "command": [
+        "/usr/bin/python3",
+        "mcp_cache_capacity_smoke.py",
+        "<validation-tmp>/bin/aevrix-workflow-mcp"
+      ],
+      "returncode": 0,
+      "seconds": 1.37,
+      "log": "mcp-cache_capacity.log",
+      "sha256": "d10a7fd014d1f5e7292790f5c7ce448b2e48c503752069495cdcd1e52c216d91"
+    },
+    {
+      "name": "mcp-resource_window",
+      "command": [
+        "/usr/bin/python3",
+        "mcp_resource_window_smoke.py",
+        "<validation-tmp>/bin/aevrix-workflow-mcp"
+      ],
+      "returncode": 0,
+      "seconds": 2.683,
+      "log": "mcp-resource_window.log",
+      "sha256": "4e084149438a49dbaff4714c3525edc987e11b903d109d17c6f3edd15f580762"
+    }
+  ],
+  "tree": "6dbf7705eb568c95175c6dc88effb4d7cd5403b9",
+  "archive_sha256": "4d7bb669f4c31e5f39003fb6b7dcee7b457af47b607817857e905bb4fe276482",
+  "source_files": 237,
+  "source_manifest_sha256": "b5f575a0cb761f89cb986d526a8007e17787af8eacb33007db53625f61755c4e",
+  "command_paths_normalized": true
+}
