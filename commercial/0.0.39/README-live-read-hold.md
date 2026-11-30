@@ -54,3 +54,20 @@ Local validation: 458/458 on Linux in 53.755 seconds. Two new cases confirm
 health-only loopback HTTP and pre-network refusal of mixed environments.
 Suite SHA-256 `88a5eef1f1c28d571e76db3d6d09347197891e2fae72b8ac78d102dedcc2fe20`.
 No hosted change or Live Stripe-key run.
+
+## First hosted attempt and narrow corrective candidate
+
+Render deployment `dep-dc6j8op5efls73925lgg` invoked the expected command but
+refused startup with exit 3, before any key was loaded. The original Sandbox
+deployment stayed live. Its previous start command and exactly four
+configuration entries were restored from the verified private recovery copies.
+The original log did not distinguish environment gating from private bind
+failure; no exact cause is asserted.
+
+For the diagnostic hold only, the corrective candidate removes startup DNS
+and opens only the private Render liveness socket on the platform port after
+validating the exact service identity and clean environment. This differs
+from the actual Live relay listener and does not relax its private TLS
+requirements. A blocked start now reports a fixed non-sensitive stage code.
+Seven focused local tests passed, including negative cases for stage codes
+and actual loopback HTTP closure. This revision was not deployed on Render.
