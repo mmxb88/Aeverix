@@ -132,13 +132,18 @@ func (s *session) handle(line []byte) *response {
 	}
 	switch q.Method {
 	case "tools/list":
-		return ok(map[string]any{"tools": []any{schema(), dataSchema()}})
+		return ok(map[string]any{"tools": []any{schema(), dataSchema(), typedSchema()}})
 	case "tools/call":
 		var target struct {
 			Name string `json:"name"`
 		}
-		if json.Unmarshal(q.Params, &target) == nil && target.Name == dataTool {
-			return s.callData(q)
+		if json.Unmarshal(q.Params, &target) == nil {
+			switch target.Name {
+			case dataTool:
+				return s.callData(q)
+			case typedTool:
+				return s.callTyped(q)
+			}
 		}
 		ps, valid := decodePrograms(q.Params)
 		if !valid {

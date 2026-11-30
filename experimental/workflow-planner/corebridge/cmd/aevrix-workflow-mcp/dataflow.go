@@ -9,16 +9,26 @@ import (
 )
 
 const dataTool = "aevrix_dataflow"
+const typedTool = "aevrix_typedflow"
 
 func dataSchema() map[string]any {
-	return map[string]any{"name": dataTool, "description": "Bounded typed dataflow; each task emits exactly one int or bool; direct dependency bindings only; permissions are host-controlled.", "inputSchema": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"tasks"}, "properties": map[string]any{"tasks": map[string]any{"type": "array", "minItems": 1, "maxItems": workflow.MaxTasks, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"id", "code", "fuel", "depends_on", "output_type", "bindings"}, "properties": map[string]any{
-		"id": map[string]any{"type": "string", "minLength": 1, "maxLength": 64}, "code": map[string]any{"type": "string", "minLength": 1, "maxLength": workflow.MaxProgramBytes}, "fuel": map[string]any{"type": "integer", "minimum": 1, "maximum": workflow.CoreMaxFuel}, "depends_on": map[string]any{"type": "array", "maxItems": workflow.MaxDependencies, "items": map[string]any{"type": "string"}}, "output_type": map[string]any{"type": "string", "enum": []string{"int", "bool"}}, "bindings": map[string]any{"type": "array", "maxItems": workflow.MaxDependencies, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"name", "from"}, "properties": map[string]any{"name": map[string]any{"type": "string", "pattern": "^input_[A-Za-z0-9_]+$", "maxLength": 64}, "from": map[string]any{"type": "string", "maxLength": 64}}}},
+	return flowSchema(dataTool, "Bounded typed dataflow; each task emits exactly one int or bool; direct dependency bindings only; permissions are host-controlled.", []string{"int", "bool"})
+}
+func typedSchema() map[string]any {
+	return flowSchema(typedTool, "Experimental native typed workflow; each task emits exactly one int, bool, UTF-8 string or list of ints; direct dependency bindings only; permissions are host-controlled.", []string{"int", "bool", "string", "ints"})
+}
+func flowSchema(name, description string, types []string) map[string]any {
+	return map[string]any{"name": name, "description": description, "inputSchema": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"tasks"}, "properties": map[string]any{"tasks": map[string]any{"type": "array", "minItems": 1, "maxItems": workflow.MaxTasks, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"id", "code", "fuel", "depends_on", "output_type", "bindings"}, "properties": map[string]any{
+		"id": map[string]any{"type": "string", "minLength": 1, "maxLength": 64}, "code": map[string]any{"type": "string", "minLength": 1, "maxLength": workflow.MaxProgramBytes}, "fuel": map[string]any{"type": "integer", "minimum": 1, "maximum": workflow.CoreMaxFuel}, "depends_on": map[string]any{"type": "array", "maxItems": workflow.MaxDependencies, "items": map[string]any{"type": "string"}}, "output_type": map[string]any{"type": "string", "enum": types}, "bindings": map[string]any{"type": "array", "maxItems": workflow.MaxDependencies, "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"name", "from"}, "properties": map[string]any{"name": map[string]any{"type": "string", "pattern": "^input_[A-Za-z0-9_]+$", "maxLength": 64}, "from": map[string]any{"type": "string", "maxLength": 64}}}},
 	}}}}}}
 }
 func decodeData(raw json.RawMessage) ([]corebridge.DataProgram, bool) {
+	return decodeFlow(raw, dataTool)
+}
+func decodeFlow(raw json.RawMessage, tool string) ([]corebridge.DataProgram, bool) {
 	p, ok := object(raw, "name", "arguments", "_meta")
 	var name string
-	if !ok || json.Unmarshal(p["name"], &name) != nil || name != dataTool {
+	if !ok || json.Unmarshal(p["name"], &name) != nil || name != tool {
 		return nil, false
 	}
 	a, ok := object(p["arguments"], "tasks")
@@ -32,7 +42,7 @@ func decodeData(raw json.RawMessage) ([]corebridge.DataProgram, bool) {
 		m, ok := object(row, "id", "code", "fuel", "depends_on", "output_type", "bindings")
 		var typ string
 		var bs []json.RawMessage
-		if !ok || len(m) != 6 || json.Unmarshal(m["output_type"], &typ) != nil || (typ != "int" && typ != "bool") || json.Unmarshal(m["bindings"], &bs) != nil || bs == nil || len(bs) > workflow.MaxDependencies {
+		if !ok || len(m) != 6 || json.Unmarshal(m["output_type"], &typ) != nil || (typ != "int" && typ != "bool" && !(tool == typedTool && (typ == "string" || typ == "ints"))) || json.Unmarshal(m["bindings"], &bs) != nil || bs == nil || len(bs) > workflow.MaxDependencies {
 			return nil, false
 		}
 		out[i].OutputType = typ

@@ -1,0 +1,4 @@
+let tasks = 3;
+repeat tasks {
+    emit "Task completed";
+}

@@ -1,0 +1,1 @@
+let budget = 10; let cost = 2; if budget > cost { emit "approved"; } else { emit "rejected"; }

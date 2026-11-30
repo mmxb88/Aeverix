@@ -9,4 +9,4 @@ require (
 
 replace github.com/mmxb88/Aeverix/experimental/workflow-planner => ..
 
-replace github.com/mmxb88/Aeverix/reconstruction/core => ../../../reconstruction/0.0.29
+replace github.com/mmxb88/Aeverix/reconstruction/core => ../nativecore
