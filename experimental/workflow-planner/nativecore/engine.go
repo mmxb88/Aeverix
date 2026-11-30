@@ -254,6 +254,7 @@ type machine struct {
 	limits       Limits
 	trace        *traceRecorder
 	values       *valueCollector
+	objectBudget *nativeObjectBudget // non-nil only in private object execution
 }
 
 func (m *machine) tick(kind string, pos sourcePosition) error {
@@ -280,6 +281,16 @@ func (m *machine) eval(x ast.Expr, env map[string]any, depth int) (any, error) {
 	}
 	bad := func() (any, error) { return nil, fmt.Errorf("unsupported expression or type") }
 	switch v := x.(type) {
+	case *ast.CompositeLit:
+		if m.objectBudget == nil {
+			return bad()
+		}
+		return m.evalNativeObject(v, env, depth)
+	case *ast.SelectorExpr:
+		if m.objectBudget == nil {
+			return bad()
+		}
+		return m.evalNativeSelector(v, env, depth)
 	case *ast.CallExpr:
 		return m.call(v, env, depth)
 	case *ast.ParenExpr:
