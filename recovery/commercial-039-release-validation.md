@@ -1,5 +1,7 @@
 # Commercial 0.0.39 — fixed release validation and activation gates
 
+**Current freeze supersedes the historical validation below:** runtime source 065d9058fb9ac4e1f44b23828b20a2b23143d7d1, 66 files, 252 expected tests. 80/80 local tests passed in 2.780 s (nine new renewal tests). Updated checker and manifest hashes verified; local preflight matched 32 files, 34 missing, no changed or unexpected files, status preflight_refused. Full positive regression pending. Commands below remain unchanged; require matched 66, expected_tests and tests both 252, exit 0, status passed. The earlier 243-test freeze and its evidence below are historical, not the current acceptance target. Renewal is assisted, not automated delivery; see README-renewal.md.
+
 ## Freeze source and validate
 
 Candidate runtime source commit: 902b082d8e64862f754639c1d6aea9a46ca3ae02. This release check adds no runtime files and does not increase the expected test count. Use an authenticated private checkout of the branch commercial/webhook-intake-0.0.39 including this release-check commit. The 64-file manifest is generated from the complete Git tree of the fixed source commit, not from the incomplete local copy. Use Linux with a trusted Python environment and cryptography==46.0.4 (the repository's pin). Perform the full check on a disposable machine or sandbox with external egress denied and loopback permitted. Do not load any real Stripe or production credentials. Do not modify Render, install paid infrastructure, or deploy as part of this step.
