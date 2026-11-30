@@ -80,6 +80,8 @@ func newAdaptiveScheduler(sample func() ResourceSample, interval time.Duration) 
 	return s, nil
 }
 
+var errResourceFileTooLarge = errors.New("resource file too large")
+
 func smallRead(path string) (string, error) {
 	f, e := os.Open(path)
 	if e != nil {
@@ -104,7 +106,7 @@ func smallRead(path string) (string, error) {
 		}
 	}
 	if used > 8192 {
-		return "", errors.New("resource file too large")
+		return "", errResourceFileTooLarge
 	}
 	return strings.TrimSpace(string(buf[:used])), nil
 }
@@ -136,19 +138,7 @@ func SystemResources() ResourceSample {
 	if runtime.GOOS != "linux" {
 		return fallback
 	}
-	// mountinfo can be larger than the bounded cgroup files; scan via bounded read.
-	mounts, e := smallRead("/proc/self/mountinfo")
-	if e != nil {
-		return fallback
-	}
-	mounted := false
-	for _, line := range strings.Split(mounts, "\n") {
-		f := strings.Fields(line)
-		if len(f) > 8 && f[3] == "/" && f[4] == "/sys/fs/cgroup" && strings.Contains(line, " - cgroup2 ") {
-			mounted = true
-		}
-	}
-	if !mounted {
+	if !hasConventionalCgroupMount("/proc/self/mountinfo") {
 		return fallback
 	}
 	cg, e := smallRead("/proc/self/cgroup")

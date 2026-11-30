@@ -141,3 +141,8 @@ python3 experimental/workflow-planner/validate_branch.py --repo . \
 ```
 
 The validator extracts only the exact committed experimental tree, verifies every Git blob, runs all three Go modules with race detection and vet, builds three binaries, and runs the experimental C99 parity and MCP cache/resource regression harnesses. It fails closed on missing tools, source mismatch, failed tests or timeout, and records per-step logs and SHA-256 manifests. The output must be a new directory outside the clone. A successful report is a local regression result for this scope, not cloud validation, full release acceptance, official SDK compatibility, or a physical RAM saving. Full experimental branch execution is still pending; do not merge or release on the basis of the validator alone.
+
+
+## Bounded Linux mount-table compatibility
+
+The experimental sampler supports larger conventional cgroup v2 mount tables via a bounded fallback while preserving the existing small-file allocation median. See [local evidence and limitations](BENCHMARK-MOUNTINFO.md). Cloud and full-branch validation remain pending.
