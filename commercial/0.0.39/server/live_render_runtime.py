@@ -5,6 +5,7 @@ keys, publish an endpoint or initialize a database. A trusted ingress must
 supply verified transport metadata and enforce launch limits.
 """
 from pathlib import Path
+import os
 import sqlite3
 from urllib.parse import urlsplit
 
@@ -86,8 +87,15 @@ def compose(env, *, source, state=STATE):
         paths = [Path(state).absolute()/name for name in STORES]
         state_path = Path(state).absolute()
         if (state_path.resolve(strict=True) != state_path
-                or (state is STATE and not Path('/var/data').is_mount())):
+                or (state_path == STATE and not STATE.parent.is_mount())):
             raise CutoverNotReady('private mounted production storage required')
+        if state_path == STATE:
+            ready = state_path/'.initialized-v1'
+            LiveInbox._private(ready)
+            with ready.open('rb') as stream:
+                valid_marker = stream.read(64) == b'aevrix-live-state-v1\n'
+            if not valid_marker or os.path.lexists(state_path/'.bootstrap-in-progress-v1'):
+                raise CutoverNotReady('production initialization incomplete')
         handles = [p.stat(follow_symlinks=False) for p in paths]
         if len({(h.st_dev,h.st_ino) for h in handles}) != len(paths):
             raise CutoverNotReady('separate stores required')
