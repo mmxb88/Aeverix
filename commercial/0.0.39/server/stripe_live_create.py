@@ -56,6 +56,15 @@ class StripeLiveCheckoutCreate(StripeLiveCheckoutRead):
         row = self._perform(PATH, form=body, idempotency=intent.nonce)
         return self._handoff(row, intent)
 
+    def resume(self, session, intent):
+        """Recover the same open Checkout URL; never create a second session."""
+        if self._enabled is not True or type(intent) is not CreateIntent or self._permit(intent) is not True:
+            raise Denied()
+        self._check_id(session)
+        row = self._request(PATH+'/'+session)
+        check(row, id=session)
+        return self._handoff(row, intent)['handoff_url']
+
     def _handoff(self, row, intent):
         session = row.get('id')
         projected = self._projection(row, session)

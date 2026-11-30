@@ -123,7 +123,7 @@ class CheckoutBinding:
             raise Denied()
         return row
 
-    def start(self, create_checkout):
+    def start(self, create_checkout, *, resume=None):
         """Find/create one durable Checkout intent for this authenticated buyer.
 
         Reserve and commit nonce before the adapter runs. Holding the second
@@ -147,10 +147,10 @@ class CheckoutBinding:
             customer,nonce,created,expires,session,subscription,invoice=self._row(db,buyer)
             if subscription is not None or not created<=self._now()<expires:
                 raise Denied()
+            request=CreateIntent(nonce,customer,*self.policy,expires)
             if session is None:
                 if expires - self._now() < 1805:
                     raise Denied()
-                request=CreateIntent(nonce,customer,*self.policy,expires)
                 result=create_checkout(request)
                 try:
                     session=result['id']
@@ -163,6 +163,10 @@ class CheckoutBinding:
                 except (KeyError,IndexError,ValueError,TypeError):
                     raise Denied() from None
                 db.execute('UPDATE bindings SET session=? WHERE principal=?',(session,buyer.principal))
+        if resume is not None:
+            if self._buyer()!=buyer or not self._now()<expires:
+                raise Denied()
+            return resume(session, request)
         return session
 
     def verify_checkout(self, read_checkout, read_items):
