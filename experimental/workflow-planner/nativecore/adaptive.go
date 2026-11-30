@@ -167,8 +167,8 @@ func unifiedMembership(raw string) string {
 }
 
 // SystemResources supports conventional and unambiguous alternate cgroup v2
-// mounts rooted at / in the visible namespace. Hidden ancestor limits and
-// cgroup v1 are not inferred. No host memory or CPU utilization claim.
+// mounts rooted at / in the visible namespace, plus conservative legacy v1
+// CPU/memory mounts. Hidden ancestors are not inferred. No utilization claim.
 func SystemResources() ResourceSample {
 	fallback := ResourceSample{CPUs: 1}
 	if runtime.GOOS != "linux" {
@@ -178,7 +178,7 @@ func SystemResources() ResourceSample {
 	if !hasConventionalCgroupMount("/proc/self/mountinfo") {
 		root = alternateCgroupMount("/proc/self/mountinfo")
 		if root == "" {
-			return fallback
+			return legacySystemResources(runtime.GOMAXPROCS(0))
 		}
 	}
 	cg, e := smallRead("/proc/self/cgroup")

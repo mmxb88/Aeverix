@@ -405,3 +405,5 @@ Experimental resource compatibility: [alternate cgroup v2 mount discovery](exper
 Experimental resource sampling: [lower-allocation mount parser](experimental/workflow-planner/BENCHMARK-MOUNT-PARSER.md), local evidence only.
 
 Experimental resource detection: [CPU metric and unified membership parsing](experimental/workflow-planner/BENCHMARK-MEMBERSHIP.md).
+
+Experimental resource compatibility: [conservative cgroup v1 fallback](experimental/workflow-planner/CGROUP-V1.md), synthetic v1 evidence only.

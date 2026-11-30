@@ -161,3 +161,8 @@ The conventional cgroup mount parser rejects nested mounts and avoids per-line f
 ## CPU metric and unified membership parsing
 
 The experimental sampler avoids two parsing allocations per consultation and rejects ambiguous unified membership. [Local evidence and limitations](BENCHMARK-MEMBERSHIP.md). No latency or physical RAM gain claimed.
+
+
+## Conservative legacy cgroup v1 fallback
+
+Experimental 64-bit Linux v1 CPU/memory discovery when v2 mount discovery fails. [Scope and synthetic test evidence](CGROUP-V1.md). Actual v1 and full branch validation pending.
