@@ -26,10 +26,12 @@ START = '/v1/signin'
 RETURN = '/v1/signin/callback'
 STATUS = '/v1/signin/session'
 LOGOUT = '/v1/signin/logout'
+FORM = 'application/x-www-form-urlencoded'
+MAX_FORM = 4096
 
 
-def _cookie_header(name, value, age):
-    return f'{name}={value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age={age}'
+def _cookie_header(name, value, age, same_site='Lax'):
+    return f'{name}={value}; Path=/; Secure; HttpOnly; SameSite={same_site}; Max-Age={age}'
 
 
 def _cookies(raw):
@@ -46,14 +48,17 @@ def _cookies(raw):
     return result
 
 
-def _callback_query(raw):
+def _callback_query(raw, *, form_post=False):
     if (not valid(raw, r'[\x21-\x7e]{1,4096}')
             or re.search(r'%(?![0-9a-fA-F]{2})', raw)):
         raise Denied()
     pairs = parse_qsl(raw, keep_blank_values=True, strict_parsing=True,
-                      encoding='utf-8', errors='strict', max_num_fields=3)
+                      encoding='utf-8', errors='strict', max_num_fields=8 if form_post else 3)
     result = dict(pairs)
-    if len(pairs) != len(result) or not {'code', 'state'} <= result.keys() or result.keys()-{'code', 'state', 'iss'}:
+    allowed = {'code', 'state', 'iss'}
+    if form_post:
+        allowed |= {'scope', 'authuser', 'prompt', 'hd'}
+    if len(pairs) != len(result) or not {'code', 'state'} <= result.keys() or result.keys()-allowed:
         raise Denied()
     return result
 
@@ -126,22 +131,25 @@ class SignInHttp:
             return Gateway.reply(start, code, extra=extra)
         if env.get('wsgi.url_scheme') != 'https' or env.get('HTTP_HOST', '').lower()!=self.host:
             return reply(400)
-        if (env.get('SCRIPT_NAME') or env.get('CONTENT_LENGTH', '') not in ('', '0')
+        path = env.get('PATH_INFO')
+        form_post = self.flow.form_post and path == RETURN
+        length = env.get('CONTENT_LENGTH', '')
+        if (env.get('SCRIPT_NAME') or (not form_post and length not in ('', '0'))
                 or any(k in env for k in ('HTTP_TRANSFER_ENCODING', 'HTTP_CONTENT_LENGTH',
                                            'HTTP_AUTHORIZATION', 'HTTP_RANGE'))):
             return reply(400)
-        path = env.get('PATH_INFO')
-        methods = {START:'GET', RETURN:'GET', STATUS:'GET', LOGOUT:'POST'}
+        methods = {START:'GET', RETURN:'POST' if form_post else 'GET', STATUS:'GET', LOGOUT:'POST'}
         if path not in methods:
             return reply(404)
         if env.get('REQUEST_METHOD') != methods[path]:
             return reply(405, extra=(('Allow',methods[path]),))
         request_origin = env.get('HTTP_ORIGIN')
         if ((path == LOGOUT and request_origin != self.origin)
-                or (path != LOGOUT and request_origin not in (None, self.origin))):
+                or (form_post and request_origin not in (None, 'null', self.flow.verifier.issuer))
+                or (not form_post and path != LOGOUT and request_origin not in (None, self.origin))):
             return reply(403)
         raw = env.get('QUERY_STRING', '')
-        if path != RETURN and raw:
+        if raw and (path != RETURN or form_post):
             return reply(400)
         if not self.budget.admit():
             return reply(429)
@@ -159,13 +167,21 @@ class SignInHttp:
             if path == STATUS:
                 self.sessions.resolve(session)
                 return reply(200)
-            args = _callback_query(raw)
+            if form_post:
+                if (env.get('CONTENT_TYPE') != FORM or not valid(length,r'[1-9][0-9]{0,3}')
+                        or int(length)>MAX_FORM):
+                    return reply(400)
+                data = env['wsgi.input'].read(int(length))
+                if len(data)!=int(length):
+                    return reply(400)
+                raw = data.decode('ascii')
+            args = _callback_query(raw, form_post=form_post)
             if 'iss' in args and args['iss'] != self.flow.verifier.issuer:
                 raise Denied()
             buyer = self.flow.finish(state=args['state'], browser_cookie=cookies.get(COOKIE), code=args['code'])
             token = self.sessions.issue(buyer, previous=session)
             return reply(303, extra=(('Location', STATUS),
-                                    ('Set-Cookie',_cookie_header(COOKIE,'',0)),
+                                    ('Set-Cookie',_cookie_header(COOKIE,'',0,'None' if form_post else 'Lax')),
                                     ('Set-Cookie',_cookie_header(SESSION,token,SESSION_TTL))))
         except (Denied, ValueError, UnicodeError):
             return reply(401)
