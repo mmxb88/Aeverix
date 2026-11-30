@@ -135,15 +135,8 @@ func ExecuteRecords(ctx context.Context, tasks []RecordProgram, policy workflow.
 		b.programs[t.ID], ps[i] = t, t.Program
 	}
 	for _, t := range b.programs {
-		deps, names := map[string]bool{}, map[string]bool{}
-		for _, d := range t.DependsOn {
-			deps[d] = true
-		}
-		for _, v := range t.Bindings {
-			if !bindingName(v.Name) || names[v.Name] || !deps[v.From] || recordFieldType(b.programs[v.From].Fields, v.Field) == "" {
-				return RecordExecution{}, workflow.ErrInvalid
-			}
-			names[v.Name] = true
+		if !validRecordBindings(t, b.programs) {
+			return RecordExecution{}, workflow.ErrInvalid
 		}
 	}
 	x, err := workflow.Execute(ctx, ps, policy, b)

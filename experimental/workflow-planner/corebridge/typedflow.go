@@ -139,18 +139,8 @@ func ExecuteTyped(ctx context.Context, tasks []DataProgram, policy workflow.Poli
 		ps[i] = t.Program
 	}
 	for _, t := range b.programs {
-		deps, names := map[string]bool{}, map[string]bool{}
-		for _, d := range t.DependsOn {
-			deps[d] = true
-		}
-		for _, binding := range t.Bindings {
-			if !bindingName(binding.Name) || names[binding.Name] || !deps[binding.From] {
-				return TypedExecution{}, workflow.ErrInvalid
-			}
-			if _, ok := b.programs[binding.From]; !ok {
-				return TypedExecution{}, workflow.ErrInvalid
-			}
-			names[binding.Name] = true
+		if !validTypedBindings(t, b.programs) {
+			return TypedExecution{}, workflow.ErrInvalid
 		}
 	}
 	x, err := workflow.Execute(ctx, ps, policy, b)

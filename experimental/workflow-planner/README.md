@@ -215,3 +215,5 @@ Record result assembly: exact byte accounting and a single sized output buffer. 
 Compact wave staging for typed and record flows: combine input and result slots, omit empty binding maps and size nonempty maps. Isolated modeled staging allocations fell across 12 scenarios; parallel latency mixed. [Evidence and limitations](BENCHMARK-WAVE-SLOTS.md). Full native validation pending.
 
 Record schema metadata reuse: remove duplicate field maps in ExecuteRecords; bounded exact lookup in copied declarations. Isolated validation plus lookup scenarios measured 0 B/op versus 336–1208 B/op. [Reproduction and scope](BENCHMARK-RECORD-SCHEMA.md). Full native validation pending.
+
+Bounded typed/record binding validation: reuse copied declarations instead of temporary name/dependency sets. Isolated 16-binding validation measured 2014 to 0 B/op; small cases already allocated zero. [Evidence and limitations](BENCHMARK-BINDING-CHECKS.md). Full validation pending.
