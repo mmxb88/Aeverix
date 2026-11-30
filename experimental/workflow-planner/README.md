@@ -201,3 +201,7 @@ Prepared execution avoids the duplicate schema map and validates against its imm
 ## Native engine profiling gate
 
 [Offline CPU and heap attribution](PROFILE-ENGINE.md) for the validated Linux reference, with separate CPU and allocation profiles. Tool tested on a real synthetic Go benchmark; actual AEVRIX profiling pending. Not a physical RSS benchmark.
+
+## Native object foundation
+
+Internal immutable bounded nested objects with exact path lookup. Four isolated race-enabled tests passed; five lookup samples displayed zero allocations. No language or MCP integration yet. [Design, evidence and remaining gates](NATIVE-OBJECTS.md).
