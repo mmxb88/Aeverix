@@ -16,6 +16,7 @@ import threading
 
 from .audit_ops import write_new
 
+from .live_google_identity import private_identity_listener
 from .live_render_runtime import STATE, SERVICE, compose
 from .live_webhook_http import PATH, LiveWebhookEndpoint
 from .live_webhook_relay import PRIVATE_HOST, PRIVATE_PORT, _grant, wrap_private
@@ -150,7 +151,21 @@ def main():
         with make_server(os.environ,source=Path(__file__).resolve().parents[1],
                 report=lambda stage: print('Live private preflight: '+stage,flush=True)) as server:
             print('Live private webhook listener ready; Checkout closed.',flush=True)
-            server.serve_forever()
+            try:
+                identity=private_identity_listener(os.environ,server.server_address[0],server._tls)
+            except (OSError,ValueError,TypeError,RuntimeError) as exc:
+                print('Live Google identity listener refused; Stripe receiver remains active. '
+                      +type(exc).__name__,flush=True)
+                return server.serve_forever()
+            with identity:
+                worker=threading.Thread(target=identity.serve_forever,name='google-identity',daemon=True)
+                worker.start()
+                print('Live Google identity listener ready; Checkout closed.',flush=True)
+                try:
+                    server.serve_forever()
+                finally:
+                    identity.shutdown()
+                    worker.join(6)
     except KeyboardInterrupt:
         return 0
     except (OSError, ValueError, TypeError, RuntimeError) as exc:
@@ -161,3 +176,4 @@ def main():
 
 if __name__=='__main__':
     raise SystemExit(main())
+
