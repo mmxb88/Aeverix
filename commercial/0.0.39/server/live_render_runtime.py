@@ -1,0 +1,109 @@
+"""Build the closed AEVRIX Live app against pre-provisioned private state.
+
+No module import or constructor can create Checkout, create a customer, fetch
+keys, publish an endpoint or initialize a database. A trusted ingress must
+supply verified transport metadata and enforce launch limits.
+"""
+from pathlib import Path
+import sqlite3
+from urllib.parse import urlsplit
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from remote_client import origin
+from .checkout_binding import CheckoutBinding
+from .google_sandbox_login import AUTHORIZE, ISSUER, TOKEN, GoogleKeyVerifier
+from .live_browser_delivery import BrowserDelivery
+from .live_buyer_identity import LiveBuyerDirectory
+from .live_cutover_router import ClosedCutover
+from .live_delivery import LiveDelivery
+from .live_license import LiveIssuer
+from .live_oidc_exchange import OidcCodeExchange
+from .live_oidc_flow import LiveOidcFlow
+from .live_oidc_http import BuyerSessions, RETURN
+from .live_webhook_http import LiveWebhookEndpoint
+from .live_webhooks import LiveInbox, valid
+from .stripe_checkout import API_VERSION, StripeLiveCheckoutRead
+
+STATE = Path('/var/data/aevrix-live-v1')
+SERVICE = 'srv-dc69lbh5efls73avjf50'
+PRICE = 'price_1UgicRLjwDmmb2WnfcZQZGiT'
+PRODUCT = 'prod_aevrix_professional'
+STORES = ('receipts.sqlite', 'buyers.sqlite', 'checkout.sqlite', 'delivery.sqlite')
+CFG = frozenset(('ORIGIN', 'GOOGLE_CLIENT', 'GOOGLE_SECRET', 'SANDBOX_GOOGLE_CLIENT',
+    'STRIPE_READ_KEY', 'WEBHOOK_SECRET', 'SANDBOX_WEBHOOK_SHA256',
+    'SIGNER_SEED_HEX', 'SANDBOX_SIGNER_PUBLIC_HEX', 'BUYERS_KEY_HEX'))
+PREFIX = 'AEVRIX_LIVE_'
+
+
+class CutoverNotReady(ValueError):
+    """Unready without leaking environment values, paths or provider details."""
+
+
+def public_origin(value):
+    result = origin(value)
+    net = urlsplit(result)
+    if (net.netloc != net.hostname or net.port is not None
+            or not valid(net.hostname, r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}')
+            or any(x in net.hostname.split('.')[0] for x in ('sandbox', 'preflight', 'localhost'))):
+        raise CutoverNotReady('separate production HTTPS origin required')
+    return result
+
+
+def seed(value):
+    if not valid(value, r'[0-9a-f]{64}') or value == '0'*64:
+        raise CutoverNotReady('private 32-byte key required')
+    return bytes.fromhex(value)
+
+
+def compose(env, *, source, state=STATE):
+    """Bind the real adapters to existing private stores; no provider calls."""
+    if (env.get('RENDER') != 'true' or env.get('RENDER_SERVICE_TYPE') != 'pserv'
+            or env.get('RENDER_SERVICE_ID') != SERVICE):
+        raise CutoverNotReady('exact private Render service required')
+    active = {k[len(PREFIX):] for k in env if k.startswith(PREFIX)}
+    if active != CFG or any(env.get(k) for k in env if k.startswith('AEVRIX_SANDBOX_')
+                           or k.startswith('STRIPE_') or k.startswith('GOOGLE_')):
+        raise CutoverNotReady('Live-only configuration required')
+    e = {k: env[PREFIX+k] for k in CFG}
+    try:
+        external = public_origin(e['ORIGIN'])
+        client = e['GOOGLE_CLIENT']
+        pattern = r'[0-9]{6,20}-[a-z0-9]{16,64}\.apps\.googleusercontent\.com'
+        if not (valid(client, pattern) and valid(e['SANDBOX_GOOGLE_CLIENT'], pattern)
+                and client != e['SANDBOX_GOOGLE_CLIENT']):
+            raise CutoverNotReady('distinct Google client required')
+        signing_seed, buyers_key = seed(e['SIGNER_SEED_HEX']), seed(e['BUYERS_KEY_HEX'])
+        if signing_seed == buyers_key:
+            raise CutoverNotReady('distinct identity and signing keys required')
+        paths = [Path(state).absolute()/name for name in STORES]
+        state_path = Path(state).absolute()
+        if (state_path.resolve(strict=True) != state_path
+                or (state is STATE and not Path('/var/data').is_mount())):
+            raise CutoverNotReady('private mounted production storage required')
+        handles = [p.stat(follow_symlinks=False) for p in paths]
+        if len({(h.st_dev,h.st_ino) for h in handles}) != len(paths):
+            raise CutoverNotReady('separate stores required')
+        inbox = LiveInbox(paths[0], price=PRICE, secret=e['WEBHOOK_SECRET'],
+                          sandbox_secret_sha256=e['SANDBOX_WEBHOOK_SHA256'])
+        directory = LiveBuyerDirectory(paths[1], issuer=ISSUER, audience=client, key=buyers_key)
+        issuer = LiveIssuer(signing_key=Ed25519PrivateKey.from_private_bytes(signing_seed),
+            sandbox_public_key_hex=e['SANDBOX_SIGNER_PUBLIC_HEX'], stripe_key=e['STRIPE_READ_KEY'],
+            stripe_version=API_VERSION, price=PRICE, product=PRODUCT)
+        checkout = StripeLiveCheckoutRead(key=e['STRIPE_READ_KEY'], price=PRICE, product=PRODUCT)
+        # Re-open both stores here to fail before exposing any route on a bad schema.
+        CheckoutBinding(paths[2],authenticate=lambda:None,price=PRICE,product=PRODUCT)
+        LiveDelivery(paths[3],issuer=issuer,authorize_buyer=lambda *args:None)
+        exchange = OidcCodeExchange(token_endpoint=TOKEN,client_id=client,
+            client_secret=e['GOOGLE_SECRET'],redirect_uri=external+RETURN)
+        flow = LiveOidcFlow(token_verifier=GoogleKeyVerifier(client), directory=directory,
+            authorize_url=AUTHORIZE,redirect_uri=external+RETURN,exchange_code=exchange,form_post=True)
+        browser = BrowserDelivery(external_origin=external,flow=flow,
+            sessions=BuyerSessions(recheck=directory.recheck_buyer), source=source,
+            paths=(paths[2], paths[3]),issuer=issuer,inbox=inbox,
+            checkout_get=checkout.read,items_get=checkout.line_items)
+        return ClosedCutover(browser,LiveWebhookEndpoint(inbox,browser.host))
+    except CutoverNotReady:
+        raise
+    except (ValueError, TypeError, OSError, RuntimeError, sqlite3.Error):
+        raise CutoverNotReady('production configuration or state failed validation') from None
