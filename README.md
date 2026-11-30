@@ -14,6 +14,10 @@ AEVRIX is a reconstructed, resource-aware language and local execution runtime f
 The private 0.0.29 archive independently installed offline with scripts disabled (SHA-256 `08f66c7fba41cfd778c9db3985bcee0f72b8ab9920cdfe4120b76b617c2efe71`). MCP SDK 1.32.2 initialized version 0.0.29, listed `aevrix_batch`, `aevrix_check`, `aevrix_run`, and verified that output is denied by default and `42` is returned with the host's explicit `--allow-emit` grant. The official publisher's `validate` command accepted the matching `server.json`. These checks were performed on the private, `UNLICENSED` distribution and do not publish or relicense it.
 
 
+## Professional 0.0.39 — full local regression
+
+An independent run of the unchanged verifier matched **85/85** frozen files and passed **321/321** tests on PR #24 commit `169838fd8a26a411f601f6b8031fe25bec6b8bb1`. See [release validation evidence](recovery/commercial-039-release-validation.md#independent-full-regression--2026-11-30-utc). Linux, loopback only, no provider credentials. This does not verify automatic Live delivery or authorize opening Checkout.
+
 ## Professional 0.0.36 — direct Stripe Sandbox acceptance
 
 On November 29, 2026 at 17:58 UTC, the original `python -m server.acceptance` from commit `b99130f580b6e627fae0cd95b09c22a640a4ab51` exited `0` on Windows. The sanitized report returned `status: ok`, `mode: sandbox`, `transport: stripe_https_get`, and 17 read-only Stripe API calls. It verified the existing USD 19 Checkout, paid entitlement, activation, Ed25519 licence signature, archive integrity (SHA-256 `2c05a7bdd3a4a7e1605688a086105a2ade394c0cd22064033027611592ae8195`), and local revocation. The runner used a temporary registry and loopback delivery. This closes the direct authenticated transport gate for the initial payment only. Externally hosted delivery, webhook processing and hosted renewal remain unverified. No live payment or Stripe write.
