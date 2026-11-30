@@ -102,7 +102,7 @@ func (s *session) callRecords(q request) *response {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	x, err := corebridge.ExecuteRecords(ctx, ps, s.policy)
+	x, err := corebridge.ExecuteRecords(ctx, ps, s.policyForCall())
 	if err != nil {
 		r.Result = map[string]any{"content": []any{map[string]any{"type": "text", "text": "Record workflow rejected or execution failed"}}, "isError": true}
 		return r

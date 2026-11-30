@@ -13,6 +13,7 @@ import (
 
 	workflow "github.com/mmxb88/Aeverix/experimental/workflow-planner"
 	"github.com/mmxb88/Aeverix/experimental/workflow-planner/corebridge"
+	core "github.com/mmxb88/Aeverix/reconstruction/core"
 )
 
 const maxMessage = 6*workflow.MaxWorkflowBytes + 65536
@@ -37,6 +38,7 @@ type rpcError struct {
 }
 type session struct {
 	policy             workflow.Policy
+	resourceSample     func() core.ResourceSample
 	initialized, ready bool
 }
 
@@ -153,7 +155,7 @@ func (s *session) handle(line []byte) *response {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
-		x, err := workflow.Execute(ctx, ps, s.policy, corebridge.Backend{})
+		x, err := workflow.Execute(ctx, ps, s.policyForCall(), corebridge.Backend{})
 		if err != nil {
 			return ok(map[string]any{"content": []any{map[string]any{"type": "text", "text": "Workflow rejected or execution failed"}}, "isError": true})
 		}
@@ -181,10 +183,14 @@ func (s *session) handle(line []byte) *response {
 }
 
 func serve(in io.Reader, out io.Writer, policy workflow.Policy) error {
+	return serveWithResources(in, out, policy, nil)
+}
+
+func serveWithResources(in io.Reader, out io.Writer, policy workflow.Policy, sample func() core.ResourceSample) error {
 	if policy.Workers < 1 || policy.Workers > workflow.MaxWorkers || policy.Fuel < 1 || policy.Fuel > workflow.MaxTasks*workflow.CoreMaxFuel || policy.OutputBytes < 0 || policy.OutputBytes > workflow.MaxProgramBytes {
 		return fmt.Errorf("invalid host policy")
 	}
-	s := &session{policy: policy}
+	s := &session{policy: policy, resourceSample: sample}
 	scan := bufio.NewScanner(in)
 	scan.Buffer(make([]byte, 4096), maxMessage)
 	for scan.Scan() {
@@ -211,11 +217,16 @@ func serve(in io.Reader, out io.Writer, policy workflow.Policy) error {
 
 func main() {
 	workers := flag.Int("workers", 1, "trusted host worker ceiling")
+	adaptive := flag.Bool("adaptive-workers", false, "sample visible CPU/memory before each workflow; never exceed workers")
 	fuel := flag.Int("fuel", workflow.CoreMaxFuel, "trusted host aggregate logical fuel ceiling")
 	output := flag.Int("output-bytes", workflow.MaxProgramBytes, "trusted host aggregate output ceiling")
 	emit := flag.Bool("allow-emit", false, "trusted host authorization for output")
 	flag.Parse()
-	if flag.NArg() != 0 || serve(os.Stdin, os.Stdout, workflow.Policy{Workers: *workers, Fuel: *fuel, OutputBytes: *output, AllowEmit: *emit}) != nil {
+	var sample func() core.ResourceSample
+	if *adaptive {
+		sample = core.SystemResources
+	}
+	if flag.NArg() != 0 || serveWithResources(os.Stdin, os.Stdout, workflow.Policy{Workers: *workers, Fuel: *fuel, OutputBytes: *output, AllowEmit: *emit}, sample) != nil {
 		fmt.Fprintln(os.Stderr, "Workflow MCP transport failed")
 		os.Exit(1)
 	}
