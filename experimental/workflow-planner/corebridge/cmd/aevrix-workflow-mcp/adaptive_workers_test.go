@@ -114,3 +114,32 @@ func TestAdaptivePermissionsAndAgentOverride(t *testing.T) {
 		t.Fatal(calls)
 	}
 }
+
+
+// Full MCP transport integration test: not executed in the partial local checkout.
+func TestAdaptiveDispatchAllTools(t *testing.T) {
+	p := granted()
+	p.Workers = 4
+	p.OutputBytes = 1024
+	for _, tool := range []string{toolName, dataTool, typedTool, recordTool} {
+		t.Run(tool, func(t *testing.T) {
+			q := independentCall(t, tool)
+			fixed := ready(t, p)
+			want := result(t, fixed.handle([]byte(q)), false)["structuredContent"]
+			s := ready(t, p)
+			s.adaptiveDispatch = true
+			calls := 0
+			s.resourceSample = func() core.ResourceSample {
+				calls++
+				if calls == 2 {
+					return core.ResourceSample{}
+				}
+				return core.ResourceSample{CPUs: 4, Headroom: 1 << 30, MemoryKnown: true}
+			}
+			got := result(t, s.handle([]byte(q)), false)["structuredContent"]
+			if calls != 3 || !reflect.DeepEqual(got, want) || s.policy != p {
+				t.Fatal(calls, got, want, s.policy)
+			}
+		})
+	}
+}

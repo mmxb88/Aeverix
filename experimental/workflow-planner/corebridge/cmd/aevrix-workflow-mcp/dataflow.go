@@ -80,7 +80,7 @@ func (s *session) callData(q request) *response {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	x, err := corebridge.ExecuteData(ctx, ps, s.policyForCall())
+	x, err := corebridge.ExecuteData(s.dispatchContext(ctx), ps, s.policyForCall())
 	if err != nil {
 		r.Result = map[string]any{"content": []any{map[string]any{"type": "text", "text": "Dataflow rejected or execution failed"}}, "isError": true}
 		return r

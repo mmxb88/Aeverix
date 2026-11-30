@@ -83,3 +83,8 @@ The experimental bounded system reader now uses a fixed local buffer while prese
 ## Experimental host-only adaptive dispatch
 
 The planner supports opt-in `WithWorkerLimit(ctx, callback)` to reduce dispatch width between batches while retaining logical wave barriers and the original per-task output allowance. Default fixed policy unchanged. The host callback is not wired to MCP or live system sampling yet. Five targeted tests and two subtests passed under race detection in an isolated planner module; 32 ceiling combinations checked. Existing regression and real-core/MCP tests remain required. See [adaptive dispatch evidence](BENCHMARK-DISPATCH.md) for raw samples, limitations and reproduction. No RAM, latency, token or cost savings claimed; no public release or billing/infrastructure changes.
+
+
+## Opt-in live resource dispatch
+
+New host adapter `corebridge.WithAdaptiveDispatch` passed three targeted tests against the recovered real 0.0.29 engine and exact experimental sampler, including changing simulated headroom and a real Linux sample. Proposed separate `--adaptive-dispatch` flag wires all four experimental MCP tools to the adapter; existing fixed and admission-only modes remain unchanged. Full nativecore/bridge/MCP regression and the new MCP transport test remain unexecuted. Short-workflow live sampling is materially slower in the targeted benchmark; no speed or physical-memory saving claimed. See [raw evidence and limitations](BENCHMARK-DISPATCH-LIVE.md). Do not release before full validation.
