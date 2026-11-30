@@ -132,8 +132,14 @@ func (s *session) handle(line []byte) *response {
 	}
 	switch q.Method {
 	case "tools/list":
-		return ok(map[string]any{"tools": []any{schema()}})
+		return ok(map[string]any{"tools": []any{schema(), dataSchema()}})
 	case "tools/call":
+		var target struct {
+			Name string `json:"name"`
+		}
+		if json.Unmarshal(q.Params, &target) == nil && target.Name == dataTool {
+			return s.callData(q)
+		}
 		ps, valid := decodePrograms(q.Params)
 		if !valid {
 			return fail(q.ID, -32602, "Invalid workflow arguments")
