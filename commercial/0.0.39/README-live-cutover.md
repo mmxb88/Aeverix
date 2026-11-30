@@ -62,3 +62,7 @@ The previous browser integration refused a legitimate second paid invoice after 
 Full isolated suite: **422/422 passed**, 45.863 s; log SHA-256 `272ce0d2ab66c232dc915d151e7307b4a4fa0c2e318c26569ce57a063564d88a`. Runtime and test blobs read back on private review branch at `e642e015312159dce68fdeec38e3bc66bbd6a3a9`.
 
 Keep sales closed. In-cycle reissue of an expired 24-hour licence during the same paid month is not implemented by this change. Hosted Google sign-in and the real production billing configuration remain unverified.
+
+### In-cycle licence refresh now verified locally
+
+After deliberate 24-hour expiration on an active paid month, the authenticated issuance endpoint can rotate the signed licence in the **same invoice record**, after fresh payment evidence and the original signed receipt. Old licence and download paths never trigger a refresh; the prior token remains expired, and a stable retry returns the replacement. Refunded, revoked and corrupted states remain denied. The replacement is still limited to 24 hours and to the paid interval. Both new tests passed on real loopback HTTPS with synthetic provider data; no Stripe charges or production deploy. Full local suite **424/424 passed** in 46.484 s; log SHA-256 `62f13a95f687ce4a6d683b86fa52285b749ef217a871c5adebd1f7a663807f84`. Runtime and test matched GitHub review commit `55b25eb3a11072b0636af629b7acd79bff314edc`. Hosted, real Google sign-in and Live configuration gates are still open; do not open sales.
