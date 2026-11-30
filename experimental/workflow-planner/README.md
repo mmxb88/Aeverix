@@ -93,3 +93,8 @@ New host adapter `corebridge.WithAdaptiveDispatch` passed three targeted tests a
 ## Bounded sample reuse (host API only)
 
 The optional `corebridge.WithAdaptiveDispatchInterval` API reuses the last worker recommendation for 0–100 ms in a fresh workflow context (zero retains fresh sampling). Tested 10 ms: five alternating rounds of 32 short tasks, cached vs fresh median latency -36.24%, samples -87.5%, allocated bytes -5.11%; cached still +15.03% latency vs fixed. Five new and three prior targeted tests passed with race/vet against the reconstructed 0.0.29 engine. Actual pressure was not imposed; the bounded stale observation can miss new pressure. No new MCP flag or production defaults. See [raw samples and limits](BENCHMARK-DISPATCH-INTERVAL.md). Full nativecore/MCP validation pending.
+
+
+## Compilation cache contention
+
+The experimental source-only cache now separates compilation from LRU metadata locking; hits and Stats can proceed during a miss, with one compilation active per cache and existing capacity limits. Targeted recovered core: 240 pass events with race/vet, including three new tests. Five alternating rounds: warm lookup median 4129 -> 57.18 ns under concurrent unique compilation; full-batch timings overlap. No whole-engine latency or RAM saving claimed. Full experimental regression and bound-program cache remain pending. [Reproducible evidence](BENCHMARK-CACHE-CONTENTION.md).

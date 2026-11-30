@@ -380,3 +380,5 @@ Experimental workflow research: [host-only adaptive dispatch and evidence](exper
 Experimental research: [live adaptive dispatch benchmark and validation limits](experimental/workflow-planner/BENCHMARK-DISPATCH-LIVE.md). Opt-in candidate, not a public or Professional release.
 
 Experimental host-only bounded resource sample reuse: [benchmark and validation scope](experimental/workflow-planner/BENCHMARK-DISPATCH-INTERVAL.md). No public or Professional release.
+
+Experimental nativecore cache locking: [contention benchmark and validation limits](experimental/workflow-planner/BENCHMARK-CACHE-CONTENTION.md). Not a public or Professional release.
