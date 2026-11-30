@@ -219,3 +219,5 @@ Record schema metadata reuse: remove duplicate field maps in ExecuteRecords; bou
 Bounded typed/record binding validation: reuse copied declarations instead of temporary name/dependency sets. Isolated 16-binding validation measured 2014 to 0 B/op; small cases already allocated zero. [Evidence and limitations](BENCHMARK-BINDING-CHECKS.md). Full validation pending.
 
 Typed integer list text assembly: remove intermediate joined strings; isolated 256-element formatting 9728 to 4864 B/op, 2 to 1 allocations/op. [Evidence and reproduction](BENCHMARK-TYPED-LIST-TEXT.md). Full integration validation pending.
+
+Object research: standalone bounded recursive schema grammar, canonical round trips, exact typed matching and limit checks. Local 126452-input fuzz run passed. [Evidence and scope](NATIVE-OBJECTS.md). Main program syntax and VM integration pending.

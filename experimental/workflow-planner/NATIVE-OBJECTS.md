@@ -56,3 +56,22 @@ GOMAXPROCS=2 go test -run '^$' -bench '^BenchmarkNativeObjectStaticPath$' -bench
 ```
 
 Next: source syntax and checker integration, then metered reference/bytecode execution and versioned host/JSON/MCP integration. Full engine verification is still pending for these new internal components. No public or commercial changes.
+
+## Standalone object schema grammar
+
+Baseline fb138f3145cf1520bb41268c907cf83ffc6c241f. Add private parseNativeObjectSchema, a recursive descent reader for the existing canonical structural schema format. Example: `{invoice:{amount:int;currency:string;};approved:bool;}`. The parser accepts ASCII space, tab, CR and LF between tokens, mandatory semicolons and exact primitive type names. It rejects comments, trailing input, duplicates, malformed identifiers and unsupported types. The source is capped at 65536 bytes, each identifier at 64 bytes, each object at 16 fields, depth at 8 and global logical nodes at 256. Depth and node limits are checked during parsing, not only after construction. Returns no partial schema on failure. Successful schemas are immutable and canonicalized by the existing constructor, independent of source field order. This is standalone type-declaration syntax; object expressions and declarations are not yet accepted by the main program parser, static checker, VM or MCP.
+
+### Local evidence
+
+Go 1.23.2, Linux amd64, AMD EPYC 9V74, GOMAXPROCS=2, offline. The isolated module contains the three exact existing native_object.go, native_object_budget.go, native_object_schema.go blobs (d88d1351a00beb9ff813831bf8874db28cbf1131, 1255233f1fee19be43b04c2cc72a7c5a611803a3, 671fb38500a60678695e4376b7025c5a29926bf3), and the two new files. Three unit tests plus five fuzz seed subtests passed with the race detector, including canonical round trips, exact typed matching with an actual constructed nested object, 23 malformed declarations and boundary checks for all five limits. Go vet passed. A separate non-race fuzz run, 3 seconds, two workers, executed 126452 inputs and found 48 new interesting inputs (53 total including seeds), with no failure. This is limited-duration fuzzing, not a security certification.
+
+Exact tested new blobs 0160d36c3555685df1c11661e3e7c76761337dcf and f305a725c030b116635474405004d30fd190ed91. Local test and fuzz log SHA-256 f7d7d560c32a82bfe0d785ca932439a506ad9933f0569595d5cda8edc51f5247 and af754c8da9f9de4f06c0c0233494fbfc9a03c792d600ccebec9fbeb62dce95e0.
+
+Reproduce in nativecore or a fresh Go 1.23 module with the five files above:
+```sh
+GOMAXPROCS=2 GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local go test -race -count=1 -v -run '^(TestNativeObjectSchemaParse|FuzzNativeObjectSchemaParse)'
+go vet ./...
+GOMAXPROCS=2 GOPROXY=off go test -run '^$' -fuzz '^FuzzNativeObjectSchemaParse$' -fuzztime=3s -parallel=2
+```
+
+The full nativecore module and full validator remain unexecuted locally; github.com DNS remains unavailable. No performance comparison or physical RSS gain claimed. Next: experimental object expression syntax and checker/VM integration with cumulative fuel and object accounting. No public or commercial changes.
