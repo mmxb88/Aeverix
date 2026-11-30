@@ -411,3 +411,5 @@ Experimental resource compatibility: [conservative cgroup v1 fallback](experimen
 Experimental resource evaluation: [paired process RSS/CPU benchmark](experimental/workflow-planner/BENCHMARK-PROCESS.md).
 
 Experimental resource evaluation: [direct historical sampler comparison](experimental/workflow-planner/BENCHMARK-SAMPLER-HISTORY.md).
+
+Experimental cache optimization: [ordinary cache metadata reuse](experimental/workflow-planner/BENCHMARK-CACHE-NODES.md).

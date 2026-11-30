@@ -1,7 +1,6 @@
 package core
 
 import (
-	"container/list"
 	"context"
 	"fmt"
 	"strings"
@@ -18,12 +17,13 @@ type cacheEntry struct {
 	src          string
 	program      *Program
 	instructions int
+	prev, next   *cacheEntry
 }
 type Cache struct {
 	mu                        sync.Mutex
 	compileMu                 sync.Mutex // serializes misses without blocking hits
-	order                     list.List
-	entries                   map[string]*list.Element
+	head, tail                *cacheEntry
+	entries                   map[string]*cacheEntry
 	sourceBytes, instructions int
 }
 type CacheStats struct{ Entries, SourceBytes, Instructions int }
@@ -40,10 +40,38 @@ func (c *Cache) Get(src string) (*Program, error) {
 // lookup updates LRU order under the caller's lock.
 func (c *Cache) lookup(src string) *Program {
 	if e := c.entries[src]; e != nil {
-		c.order.MoveToFront(e)
-		return e.Value.(cacheEntry).program
+		if e != c.head {
+			c.unlink(e)
+			c.pushFront(e)
+		}
+		return e.program
 	}
 	return nil
+}
+
+// List operations require mu. Only cache metadata is mutable; returned
+// programs remain immutable and independent of node eviction or reuse.
+func (c *Cache) unlink(e *cacheEntry) {
+	if e.prev != nil {
+		e.prev.next = e.next
+	} else {
+		c.head = e.next
+	}
+	if e.next != nil {
+		e.next.prev = e.prev
+	} else {
+		c.tail = e.prev
+	}
+	e.prev, e.next = nil, nil
+}
+func (c *Cache) pushFront(e *cacheEntry) {
+	e.next = c.head
+	if c.head != nil {
+		c.head.prev = e
+	} else {
+		c.tail = e
+	}
+	c.head = e
 }
 
 func (c *Cache) get(src string, compile func(string) (*Program, error)) (*Program, error) {
@@ -81,18 +109,24 @@ func (c *Cache) get(src string, compile func(string) (*Program, error)) (*Progra
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	var entry *cacheEntry
 	for len(c.entries) >= MaxCacheEntries || c.sourceBytes+len(src) > MaxCacheSourceBytes || c.instructions+n > MaxCacheInstructions {
-		old := c.order.Back()
-		v := old.Value.(cacheEntry)
-		delete(c.entries, v.src)
-		c.order.Remove(old)
-		c.sourceBytes -= len(v.src)
-		c.instructions -= v.instructions
+		old := c.tail
+		delete(c.entries, old.src)
+		c.unlink(old)
+		c.sourceBytes -= len(old.src)
+		c.instructions -= old.instructions
+		entry = old // reuse the last evicted metadata node, never its program
 	}
 	if c.entries == nil {
-		c.entries = make(map[string]*list.Element)
+		c.entries = make(map[string]*cacheEntry)
 	}
-	c.entries[src] = c.order.PushFront(cacheEntry{src, p, n})
+	if entry == nil {
+		entry = new(cacheEntry)
+	}
+	*entry = cacheEntry{src: src, program: p, instructions: n}
+	c.pushFront(entry)
+	c.entries[src] = entry
 	c.sourceBytes += len(src)
 	c.instructions += n
 	return p, nil

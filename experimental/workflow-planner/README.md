@@ -176,3 +176,8 @@ Experimental 64-bit Linux v1 CPU/memory discovery when v2 mount discovery fails.
 ## Direct historical sampler comparison
 
 300000 verified real local resource calls, five paired trials: 10288 to 2480 B/op (-75.89%), 60 to 30 allocs/op (-50%). Peak RSS and timing ranges overlap; no reliable physical RAM or speed improvement. [Raw samples, source identities and reproduction](BENCHMARK-SAMPLER-HISTORY.md). Sampler-only comparison on a common reconstructed 0.0.29 module, not full engine or MCP validation.
+
+
+## Ordinary cache metadata reuse
+
+Reuse evicted LRU metadata without mutating compiled programs. Local eviction microbenchmarks: 88 to 8 B/op metadata-only; 2867 to 2787 B/op real compilation. [Evidence and limitations](BENCHMARK-CACHE-NODES.md). No peak RSS claim.
