@@ -37,6 +37,28 @@ CHECKOUT = "/v1/live/checkout"
 METHODS = {START:'GET', RETURN:'GET', STATUS:'GET', LOGOUT:'POST'}
 STATUSES = {200,303,400,401,403,404,405,429,503}
 
+# Fixed inline code runs only on the authenticated operator-pilot page.
+_PILOT_SUBMIT_JS = b'''(() => {
+  const form = document.getElementById("pilot-checkout");
+  const button = form.querySelector("button");
+  const status = document.getElementById("pilot-status");
+  let pending = false;
+  form.addEventListener("submit", (event) => {
+    if (pending) { event.preventDefault(); return; }
+    pending = true;
+    button.disabled = true;
+    status.textContent = "Ouverture de Stripe en cours. Merci de patienter.";
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    pending = false;
+    button.disabled = false;
+    status.textContent = "";
+  });
+})();'''
+_PILOT_SCRIPT_HASH = base64.b64encode(hashlib.sha256(_PILOT_SUBMIT_JS).digest()).decode("ascii")
+
+
 
 def _grant(value):
     if not valid(value,r'[A-Za-z0-9_-]{43}'):
@@ -272,11 +294,15 @@ def mount(app, *, base=None, private=False, checkout=False):
                         if preview else b'')
                 if preview and checkout:
                     page=page.replace(b'<p>Aper&ccedil;u de l&#39;espace client. Les ventes sont ferm&eacute;es.</p>',
-                        b'<p>Essai priv&eacute;, sans paiement.</p><form method="post" action="/v1/live/checkout"><button>Ouvrir le Checkout de v&eacute;rification</button></form>')
+                        b'<p>Essai priv&eacute;, sans paiement.</p><form id="pilot-checkout" method="post" action="/v1/live/checkout"><button type="submit">Ouvrir le Checkout de v&eacute;rification</button></form>'
+                        b'<p id="pilot-status" role="status" aria-live="polite"></p><script>'+_PILOT_SUBMIT_JS+b'</script>')
                 self.send_response_only(status,HTTPStatus(status).phrase)
                 if preview:
                     self.send_header('Content-Type','text/html; charset=utf-8')
-                    self.send_header('Content-Security-Policy',"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+                    policy = "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+                    if checkout:
+                        policy += "; script-src 'sha256-" + _PILOT_SCRIPT_HASH + "'"
+                    self.send_header('Content-Security-Policy',policy)
                 for k,v in selected:
                     self.send_header(k,v)
                 self.send_header('Cache-Control','no-store')
