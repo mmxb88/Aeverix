@@ -90,3 +90,14 @@ Two new tests plus the existing amount-verification tests passed; full local sui
 Read back the active Sandbox recurring USD 19 price and confirmed `livemode=false`, Stripe Tax setup pending, and no active Sandbox registrations. With a synthetic Quebec billing location, Provider Invoice Preview with automatic tax enabled rejected the request: a valid Sandbox head office is required. Offset/control preview from the same Sandbox with automatic tax disabled returned a draft preview only: subtotal 1900, total and due 1900 USD, no tax lines. No invoice was finalized, no customer or subscription created, no charge, and no account setting changed. [Stripe documents invoice previews](https://docs.stripe.com/api/invoices/create_preview).
 
 Before claiming a taxed business or private-customer result, configure an authorized fictitious Sandbox tax location and registrations, then compare provider response for both test personas on the exact corresponding USD price. Real Tax settings, registration, product, and prices stay untouched.
+
+### Stripe Tax Sandbox invoice previews (2026-11-30)
+
+After owner approval, configured a fictional Montréal head office and two test-only registrations (Canadian federal and Québec) in the dedicated AEVRIX Test sandbox. The API returned settings `active`, two registrations `active` and `livemode=false`. The default product tax code and price were unchanged. Taskora Live was not modified.
+
+| Preview | Customer input | Base | Exclusive tax | Total |
+| --- | --- | ---: | ---: | ---: |
+| `upcoming_in_1UhNnxCVQhFIRU99s3j5pJQG` | Québec individual; no tax IDs | USD 19.00 | USD 0.95 + 1.90 | USD 21.85 |
+| `upcoming_in_1UhNnyCVQhFIRU99EJuA0udG` | Québec business scenario; two example tax IDs from Stripe documentation; no exemption requested | USD 19.00 | USD 0.95 + 1.90 | USD 21.85 |
+
+Both requests used the same existing Sandbox price. Stripe returned `automatic_tax.status=complete`, two `standard_rated` exclusive taxes on the USD 19.00 line and a USD 21.85 draft total. The business preview echoed both tax ID types. These were invoice previews, not finalized invoices, subscriptions created by this test, payments, or hosted Checkout tests. The result does not establish registration, exemption, or classification obligations for the actual business and does not authorize any production tax changes. Hosted Checkout remains to be tested with the agreed launch tax configuration.
