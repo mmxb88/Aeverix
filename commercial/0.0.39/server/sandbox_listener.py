@@ -55,7 +55,7 @@ def _recv(sock,n,deadline):
     return sock.recv(n)
 
 
-def _request(sock,deadline,route,host,edge_digest=None):
+def _request(sock,deadline,route,host,edge_digest=None, *, live_relay_digest=None):
     data=bytearray()
     while (end:=data.find(b'\r\n\r\n'))<0:
         if len(data)>=HEADER_MAX:
@@ -92,6 +92,12 @@ def _request(sock,deadline,route,host,edge_digest=None):
     elif (proof is None or not re.fullmatch(rb'[A-Za-z0-9_-]{43}',proof)
           or not hmac.compare_digest(hashlib.sha256(proof).hexdigest(),edge_digest)):
         raise InvalidRequest(403)
+    live_relay=hdr.get(b'x-aevrix-live-relay')
+    if live_relay_digest is None:
+        if live_relay is not None:
+            raise InvalidRequest()
+    elif live_relay is None or not re.fullmatch(rb'[A-Za-z0-9_-]{43}',live_relay):
+        raise InvalidRequest(403)
     if hdr.get(b'host')!=host.encode('ascii') or hdr.get(b'content-type')!=b'application/json':
         raise InvalidRequest()
     if hdr.get(b'connection',b'close').lower()!=b'close':
@@ -110,6 +116,9 @@ def _request(sock,deadline,route,host,edge_digest=None):
         if not piece:
             raise InvalidRequest()
         body.extend(piece)
+    if (live_relay_digest is not None
+            and not hmac.compare_digest(hashlib.sha256(live_relay).hexdigest(),live_relay_digest)):
+        raise InvalidRequest(403)
     env={'REQUEST_METHOD':'POST','SCRIPT_NAME':'','PATH_INFO':route,'QUERY_STRING':'',
          'SERVER_PROTOCOL':'HTTP/1.1','CONTENT_TYPE':'application/json','CONTENT_LENGTH':str(n),
          'HTTP_HOST':host,'HTTP_STRIPE_SIGNATURE':hdr[b'stripe-signature'].decode('ascii'),
@@ -117,6 +126,8 @@ def _request(sock,deadline,route,host,edge_digest=None):
          'wsgi.errors':io.StringIO(),'wsgi.multithread':True,'wsgi.multiprocess':False,'wsgi.run_once':False}
     if route==INBOX:
         env['HTTP_AUTHORIZATION']=hdr[b'authorization'].decode('ascii')
+    if live_relay_digest is not None:
+        env['HTTP_X_AEVRIX_LIVE_RELAY']=live_relay.decode('ascii')
     return env
 
 
@@ -160,7 +171,8 @@ class _Handler(socketserver.BaseRequestHandler):
             elif self.client_address[0]!='127.0.0.1':
                 return
             try:
-                env=_request(transport,deadline,server._route,server._host,server._edge_digest)
+                env=_request(transport,deadline,server._route,server._host,server._edge_digest,
+                             live_relay_digest=server._live_relay_digest)
                 if not server._slots.acquire(blocking=False):
                     code=503
                 else:
@@ -213,6 +225,7 @@ class SandboxListener(socketserver.TCPServer):
             tls=pinned_server_context(*tls_identity)
         self._app,self._route,self._host,self._tls,self._timeout=app,route,host,tls,deadline
         self._edge_digest=edge_proof_sha256
+        self._live_relay_digest=None
         self._pool=ThreadPoolExecutor(max_workers=2,thread_name_prefix='sandbox-webhook')
         self._slots=threading.BoundedSemaphore(2)
         try:
