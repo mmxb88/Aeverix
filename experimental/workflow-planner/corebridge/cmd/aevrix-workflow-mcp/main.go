@@ -41,6 +41,8 @@ type session struct {
 	resourceSample     func() core.ResourceSample
 	adaptiveDispatch   bool
 	boundCache         *core.BoundCache
+	cachePressure      *cachePressure
+	cacheSample        func() core.ResourceSample
 	initialized, ready bool
 }
 
@@ -201,6 +203,13 @@ func serveWithOptions(in io.Reader, out io.Writer, policy workflow.Policy, sampl
 }
 
 func serveWithCacheCapacity(in io.Reader, out io.Writer, policy workflow.Policy, sample func() core.ResourceSample, adaptiveDispatch, boundCache bool, entries int) error {
+	return serveWithCachePressure(in, out, policy, sample, adaptiveDispatch, boundCache, entries, nil)
+}
+
+func serveWithCachePressure(in io.Reader, out io.Writer, policy workflow.Policy, sample func() core.ResourceSample, adaptiveDispatch, boundCache bool, entries int, cacheSample func() core.ResourceSample) error {
+	if cacheSample != nil && !boundCache {
+		return fmt.Errorf("adaptive cache requires bound-cache")
+	}
 	if entries < 0 || entries > core.MaxCacheEntries {
 		return fmt.Errorf("invalid bound cache capacity")
 	}
@@ -210,6 +219,11 @@ func serveWithCacheCapacity(in io.Reader, out io.Writer, policy workflow.Policy,
 	s := &session{policy: policy, resourceSample: sample, adaptiveDispatch: adaptiveDispatch}
 	if boundCache {
 		s.boundCache = &core.BoundCache{}
+		if cacheSample != nil && entries > 0 {
+			s.cachePressure = &cachePressure{ceiling: entries}
+			s.cacheSample = cacheSample
+			entries = 0
+		}
 		if err := s.boundCache.SetMaxEntries(entries); err != nil {
 			return err
 		}
@@ -244,6 +258,7 @@ func main() {
 	dispatch := flag.Bool("adaptive-dispatch", false, "also resample at dispatch boundaries; experimental overhead")
 	cache := flag.Bool("bound-cache", false, "reuse compiled typed/record programs within this trusted local session")
 	entries := flag.Int("bound-cache-entries", core.MaxCacheEntries, "host retention ceiling (0-16, requires bound-cache)")
+	pressure := flag.Bool("adaptive-cache", false, "adjust bound cache retention before typed/record calls; requires bound-cache")
 	fuel := flag.Int("fuel", workflow.CoreMaxFuel, "trusted host aggregate logical fuel ceiling")
 	output := flag.Int("output-bytes", workflow.MaxProgramBytes, "trusted host aggregate output ceiling")
 	emit := flag.Bool("allow-emit", false, "trusted host authorization for output")
@@ -252,7 +267,11 @@ func main() {
 	if *adaptive || *dispatch {
 		sample = core.SystemResources
 	}
-	if flag.NArg() != 0 || serveWithCacheCapacity(os.Stdin, os.Stdout, workflow.Policy{Workers: *workers, Fuel: *fuel, OutputBytes: *output, AllowEmit: *emit}, sample, *dispatch, *cache, *entries) != nil {
+	var cacheSample func() core.ResourceSample
+	if *pressure {
+		cacheSample = core.SystemResources
+	}
+	if flag.NArg() != 0 || serveWithCachePressure(os.Stdin, os.Stdout, workflow.Policy{Workers: *workers, Fuel: *fuel, OutputBytes: *output, AllowEmit: *emit}, sample, *dispatch, *cache, *entries, cacheSample) != nil {
 		fmt.Fprintln(os.Stderr, "Workflow MCP transport failed")
 		os.Exit(1)
 	}

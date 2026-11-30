@@ -118,3 +118,8 @@ Typed and record waves now execute one task on the caller and join at most n-1 a
 ## Host-configurable cache capacity
 
 BoundCache.SetMaxEntries changes retention from 0–16 at runtime; MCP `--bound-cache-entries` sets initial capacity with `--bound-cache`. Default unchanged. Two new core tests, targeted race/vet and MCP build passed on partial reconstruction. 1800 real MCP calls across capacities 0/4/16: identical output; median RSS 8688/8760/8504 KiB and elapsed 0.10/0.10/0.06 s on a 12-source corpus. Smaller retention did not reduce peak RSS. [Measurements and limits](BENCHMARK-CACHE-CAPACITY.md). Full branch validation pending.
+
+
+## Optional cache pressure control
+
+Host flag `--adaptive-cache` requires `--bound-cache`; starts at zero, lowers retention immediately at observed headroom thresholds and requires three consecutive matching favorable observations to restore capacity. Shares admission sampling with adaptive workers where applicable. Thresholds are heuristics, not hard memory limits. Three new tests and 5000 real MCP calls passed on a partial reconstruction; median 500-call elapsed 86.123 ms fixed / 139.579 ms adaptive. No RSS savings established, default off. [Evidence and reproduction](BENCHMARK-CACHE-PRESSURE.md).

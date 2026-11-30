@@ -17,7 +17,7 @@ func (s *session) callTyped(q request) *response {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	x, err := corebridge.ExecuteTyped(s.dispatchContext(ctx), ps, s.policyForCall())
+	x, err := corebridge.ExecuteTyped(s.dispatchContext(ctx), ps, s.policyForBoundCall())
 	if err != nil {
 		r.Result = map[string]any{"content": []any{map[string]any{"type": "text", "text": "Typed workflow rejected or execution failed"}}, "isError": true}
 		return r
