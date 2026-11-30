@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from .live_webhook_relay import _grant as webhook_grant, _reply
 from . import live_delivery_response as delivery_wire
+from . import live_delivery_ui as delivery_ui
 
 
 class Gateway:
@@ -333,6 +334,8 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                     page=page.replace(b'<p>Aper&ccedil;u de l&#39;espace client. Les ventes sont ferm&eacute;es.</p>',
                         b'<p>Essai priv&eacute;, sans paiement.</p><form id="pilot-checkout" method="post" action="/v1/live/checkout"><button type="submit">Ouvrir le Checkout de v&eacute;rification</button></form>'
                         b'<p id="pilot-status" role="status" aria-live="polite"></p><script>'+_PILOT_SUBMIT_JS+b'</script>')
+                if preview and delivery:
+                    page=page.replace(b"</html>",delivery_ui.HTML+b"</html>")
                 self.send_response_only(status,HTTPStatus(status).phrase)
                 if preview:
                     self.send_header('Content-Type','text/html; charset=utf-8')
@@ -340,8 +343,11 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                     # The relay only ever emits a validated Stripe Checkout URL.
                     destination = " https://checkout.stripe.com" if checkout else ""
                     policy = "default-src 'none'; form-action 'self'" + destination + "; frame-ancestors 'none'; base-uri 'none'"
-                    if checkout:
-                        policy += "; script-src 'sha256-" + _PILOT_SCRIPT_HASH + "'"
+                    scripts = ([_PILOT_SCRIPT_HASH] if checkout else []) + ([delivery_ui.HASH] if delivery else [])
+                    if scripts:
+                        policy += "; script-src " + " ".join("'sha256-" + item + "'" for item in scripts)
+                    if delivery:
+                        policy += "; connect-src 'self'"
                     self.send_header('Content-Security-Policy',policy)
                 for k,v in selected:
                     self.send_header(k,v)
