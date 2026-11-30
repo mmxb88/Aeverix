@@ -54,34 +54,35 @@ func (c *BoundCache) Get(src string, types map[string]string, policy Permissions
 		n++
 	}
 	sort.Strings(names[:n])
-	var schema strings.Builder
+	// Names are at most 64 bytes, types at most six, plus two delimiters.
+	// Keep the temporary canonical key on the stack; only retained keys own bytes.
+	var scratch [MaxBoundInputs * (64 + 6 + 2)]byte
+	schema := scratch[:0]
 	for _, name := range names[:n] {
-		// Neither validated names nor types can contain these delimiters.
-		schema.WriteString(name)
-		schema.WriteByte(':')
-		schema.WriteString(types[name])
-		schema.WriteByte(';')
+		schema = append(schema, name...)
+		schema = append(schema, ':')
+		schema = append(schema, types[name]...)
+		schema = append(schema, ';')
 	}
-	key := boundCacheKey{src, schema.String(), policy}
-	if p := c.lookup(key); p != nil {
+	if p := c.lookup(src, schema, policy); p != nil {
 		return p, nil
 	}
 	c.compileMu.Lock()
 	defer c.compileMu.Unlock()
-	if p := c.lookup(key); p != nil {
+	if p := c.lookup(src, schema, policy); p != nil {
 		return p, nil
 	}
 	// Avoid retaining the backing allocation of caller-owned substrings.
-	key.source = strings.Clone(src)
+	source := strings.Clone(src)
 	ownedTypes := make(map[string]string, n)
 	for _, name := range names[:n] {
 		ownedTypes[strings.Clone(name)] = strings.Clone(types[name])
 	}
-	p, err := PrepareBound(key.source, ownedTypes, policy)
+	p, err := PrepareBound(source, ownedTypes, policy)
 	if err != nil {
 		return nil, err
 	}
-	bytes := len(key.source) + len(key.schema)
+	bytes := len(source) + len(schema)
 	instructions := len(p.program.main)
 	for _, f := range p.program.funcs {
 		instructions += len(f.code)
@@ -105,6 +106,7 @@ func (c *BoundCache) Get(src string, types map[string]string, policy Permissions
 	if entry == nil {
 		entry = new(boundCacheEntry)
 	}
+	key := boundCacheKey{source, string(schema), policy}
 	*entry = boundCacheEntry{key: key, program: p, bytes: bytes, instructions: instructions}
 	c.pushFrontLocked(entry)
 	c.entries[key] = entry
@@ -113,10 +115,13 @@ func (c *BoundCache) Get(src string, types map[string]string, policy Permissions
 	return p, nil
 }
 
-func (c *BoundCache) lookup(key boundCacheKey) *BoundProgram {
+func (c *BoundCache) lookup(src string, schema []byte, policy Permissions) *BoundProgram {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if e := c.entries[key]; e != nil {
+	if e := c.head; e != nil && e.key.source == src && e.key.policy == policy && e.key.schema == string(schema) {
+		return e.program
+	}
+	if e := c.entries[boundCacheKey{src, string(schema), policy}]; e != nil {
 		if e != c.head {
 			c.unlinkLocked(e)
 			c.pushFrontLocked(e)

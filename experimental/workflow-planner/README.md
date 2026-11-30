@@ -185,3 +185,7 @@ Reuse evicted LRU metadata without mutating compiled programs. Local eviction mi
 ## Typed cache metadata reuse
 
 Experimental BoundCache reuses evicted LRU metadata and clears evicted keys/program references. Synthetic stub-compiler benchmark: 256 to 144 B/op, 7 to 5 allocs/op. Actual native compiler and full branch validation pending. [Evidence and reproduction](BENCHMARK-BOUND-CACHE-NODES.md). No RSS claim.
+
+## Bounded typed schema keys
+
+Stack-local canonical schema encoding with exact source/schema/policy matching. Isolated warm-hit benchmark: 192–3264 to 0 B/op across 1, 4 and 16 maximum-length names; native validation and RSS evidence pending. [Evidence and reproduction](BENCHMARK-BOUND-SCHEMA.md).
