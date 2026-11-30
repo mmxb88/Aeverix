@@ -111,6 +111,17 @@ class AdapterTests(unittest.TestCase):
         self.session['customer']={'id':'cus_A','email':'not-returned'}
         with self.assertRaises(Denied): r.read('cs_live_A')
 
+    def test_provider_hosted_g_alias_requires_exact_session(self):
+        sandbox=StripeSandboxCheckout(**self.kw,allow_create=True)
+        self.session['url']='https://checkout.stripe.com/g/pay/cs_test_A#Opaque%2Fhandoff'
+        self.assertEqual(sandbox.create(self.intent)['handoff_url'],self.session['url'])
+        self.assertEqual(sandbox.handoff('cs_test_A')['handoff_url'],self.session['url'])
+        for url in ('https://checkout.stripe.com/g/pay/cs_test_B#other',
+                    'https://checkout.stripe.com/x/pay/cs_test_A#other',
+                    'https://checkout.stripe.com.evil.invalid/g/pay/cs_test_A#other'):
+            self.session['url']=url
+            with self.assertRaises(Denied): sandbox.handoff('cs_test_A')
+
     def test_reject_redirect_bad_urls_and_duplicate_json_without_leaks(self):
         sandbox=StripeSandboxCheckout(**self.kw,allow_create=True)
         for url in (None,'https://stripe.example.invalid/c/pay/cs_test_A#opaque',
