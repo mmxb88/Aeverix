@@ -54,7 +54,12 @@ func boundInt(s string) (int64, bool) {
 		return 0, false
 	}
 	n, err := strconv.ParseInt(s, 10, 64)
-	return n, err == nil && strconv.FormatInt(n, 10) == s
+	if err != nil {
+		return n, false
+	}
+	// Canonical decimal representation, without a heap-allocated string.
+	var scratch [20]byte
+	return n, string(strconv.AppendInt(scratch[:0], n, 10)) == s
 }
 
 // boundValue accepts exactly one matching payload; binary/non-UTF8 strings

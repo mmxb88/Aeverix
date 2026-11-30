@@ -189,3 +189,7 @@ Experimental BoundCache reuses evicted LRU metadata and clears evicted keys/prog
 ## Bounded typed schema keys
 
 Stack-local canonical schema encoding with exact source/schema/policy matching. Isolated warm-hit benchmark: 192–3264 to 0 B/op across 1, 4 and 16 maximum-length names; native validation and RSS evidence pending. [Evidence and reproduction](BENCHMARK-BOUND-SCHEMA.md).
+
+## Canonical integer input decoding
+
+Bounded local decimal formatting replaces an allocated string on native integer decoding. Isolated helper: 400018 differential cases, median 12 to 0 B/op, 46.42 to 35.94 ns/op. [Evidence and limitations](BENCHMARK-NATIVE-INT.md). Full engine and RSS validation pending.
