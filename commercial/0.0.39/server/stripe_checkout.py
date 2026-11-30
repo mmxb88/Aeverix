@@ -160,7 +160,7 @@ class StripeSandboxCheckout(_ReadOnlyCheckout):
     @staticmethod
     def _with_handoff(row, projection, session):
         if not valid(row.get('url'),
-                     r'https://checkout\.stripe\.com/c/pay/'+session+r'#[A-Za-z0-9._~%+-]{1,4096}'):
+                     r'https://checkout\.stripe\.com/(?:c|g)/pay/'+session+r'#[A-Za-z0-9._~%+-]{1,4096}'):
             raise Denied()
         return dict(projection,handoff_url=row['url'])
 
