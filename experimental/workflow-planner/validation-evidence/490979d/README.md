@@ -45,3 +45,9 @@ The byte and allocation savings persist on these full-engine workloads. The reco
 ### Additional native checks
 
 All 18 distinct supplemental programs passed on Linux: native CLI, diagnostics, strict native MCP, Python SDK and structured SDK, Node/WASI, adaptation, structured/trace/cancellation/permission/limits, Linux isolation modes, direct WASM and C99, broader C99, offline npm/MCP package and publication preflight. C99 reported 821 comparisons, 204 strict sanitized builds and 107 source cases. Package checks were local: nothing was published or deployed. See supplemental-native.json for the exit codes and hashes.
+
+### Record latency recheck
+
+Eight additional paired repetitions targeted only the full-engine cached record workload, 500 ms per trial, same binaries, alternating run order, GOMAXPROCS=2 and a fixed two-logical-CPU affinity (0,1). Median was 7,622.5 → 7,426.5 ns/op with highly overlapping ranges (7,459–13,379 before; 6,871–15,346 after). The slower record median from the first pass did not reproduce. No performance correction is justified by these measurements. Raw paired samples: record-latency-recheck.json.
+
+Reproduce by wrapping the previous record-only test command in `taskset --cpu-list 0,1` on a host where those logical CPUs are available and using `-test.benchtime=500ms`, alternating variant order for eight pairs.

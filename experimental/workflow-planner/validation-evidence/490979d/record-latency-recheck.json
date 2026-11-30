@@ -1,0 +1,150 @@
+{
+  "affinity": "0,1",
+  "duration_ms": 500,
+  "GOMAXPROCS": 2,
+  "alternating_order": true,
+  "values": {
+    "before": [
+      {
+        "round": 1,
+        "n": 77204,
+        "ns_op": 13379.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      },
+      {
+        "round": 2,
+        "n": 74516,
+        "ns_op": 7636.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      },
+      {
+        "round": 3,
+        "n": 65462,
+        "ns_op": 10109.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      },
+      {
+        "round": 4,
+        "n": 78267,
+        "ns_op": 7459.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      },
+      {
+        "round": 5,
+        "n": 79135,
+        "ns_op": 7609.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      },
+      {
+        "round": 6,
+        "n": 75272,
+        "ns_op": 7579.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      },
+      {
+        "round": 7,
+        "n": 82417,
+        "ns_op": 7981.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      },
+      {
+        "round": 8,
+        "n": 79580,
+        "ns_op": 7548.0,
+        "bytes_op": 7488,
+        "allocs_op": 67
+      }
+    ],
+    "after": [
+      {
+        "round": 1,
+        "n": 74378,
+        "ns_op": 15346.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      },
+      {
+        "round": 2,
+        "n": 70052,
+        "ns_op": 7497.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      },
+      {
+        "round": 3,
+        "n": 85375,
+        "ns_op": 6871.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      },
+      {
+        "round": 4,
+        "n": 76234,
+        "ns_op": 7072.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      },
+      {
+        "round": 5,
+        "n": 83370,
+        "ns_op": 10083.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      },
+      {
+        "round": 6,
+        "n": 59058,
+        "ns_op": 9341.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      },
+      {
+        "round": 7,
+        "n": 72878,
+        "ns_op": 7281.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      },
+      {
+        "round": 8,
+        "n": 79930,
+        "ns_op": 7356.0,
+        "bytes_op": 7080,
+        "allocs_op": 62
+      }
+    ]
+  },
+  "summary": {
+    "before": {
+      "median_ns": 7622.5,
+      "range_ns": [
+        7459.0,
+        13379.0
+      ]
+    },
+    "after": {
+      "median_ns": 7426.5,
+      "range_ns": [
+        6871.0,
+        15346.0
+      ]
+    }
+  },
+  "paired_delta_ns": [
+    1967.0,
+    -139.0,
+    -3238.0,
+    -387.0,
+    2474.0,
+    1762.0,
+    -700.0,
+    -192.0
+  ]
+}
