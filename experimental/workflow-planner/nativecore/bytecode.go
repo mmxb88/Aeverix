@@ -524,7 +524,7 @@ func (v *vm) exec(code []instruction, env map[string]any) (any, bool, error) {
 				if err := executionErr(v.ctx); err != nil { return err }
 				if v.left == 0 { return fmt.Errorf("instruction budget exhausted") }
 				v.left--; v.used++
-				if v.trace != nil { pos, _ := i.value.(sourcePosition); v.trace.record("list_element", pos) }
+				if v.trace != nil { pos, _ := i.value.(sourcePosition); v.trace.record(traversalEvent(i.name), pos) }
 				return nil
 			})
 			if e != nil {
