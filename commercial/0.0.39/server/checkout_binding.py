@@ -14,6 +14,7 @@ import time
 from .beta import Denied
 from .live_webhooks import LiveInbox, valid
 from .stripe_lookup import check, one
+from .stripe_money_policy import checkout_total
 
 APP_ID = 0x41455642
 TTL = 3600
@@ -179,10 +180,11 @@ class CheckoutBinding:
                     raise Denied()
                 check(result,object='checkout.session',id=session,livemode=self.live,mode='subscription',
                       client_reference_id=nonce,customer=customer,status='complete',payment_status='paid',
-                      expires_at=expires,currency='usd',amount_subtotal=1900,amount_total=1900)
-                check(result['total_details'],amount_discount=0,amount_shipping=0,amount_tax=0)
+                      expires_at=expires,currency='usd',amount_subtotal=1900)
                 item=one(read_items(session))
-                check(item,object='item',quantity=1,currency='usd',amount_subtotal=1900,amount_total=1900)
+                gross=checkout_total(result,item,1900,live=self.live)
+                check(result,amount_total=gross)
+                check(item,object='item',quantity=1,currency='usd',amount_subtotal=1900,amount_total=gross)
                 price,product=self.policy
                 check(item['price'],id=price,product=product,livemode=self.live,currency='usd',unit_amount=1900,type='recurring')
                 check(item['price']['recurring'],interval='month',interval_count=1,usage_type='licensed')
