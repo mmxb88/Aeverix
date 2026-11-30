@@ -89,15 +89,22 @@ def relay_files(*, receiver_origin, cafile, body_path, signature_path, credentia
     """Send unmodified body and original signature over verified bounded HTTPS."""
     if allow is not True:
         raise Denied()
+    raw=read_private(body_path,MAX_BODY)
+    signature=read_private(signature_path,2048).decode('ascii').rstrip('\r\n')
+    relay_bytes(receiver_origin=receiver_origin,cafile=cafile,raw=raw,
+                signature=signature,credential=credential,allow=True)
+
+
+def relay_bytes(*, receiver_origin, cafile, raw, signature, credential, allow=False):
+    """Pass exact request bytes without writing a source-side copy."""
+    if (allow is not True or type(raw) is not bytes or not 0<len(raw)<=MAX_BODY
+            or not valid(signature,r'[A-Za-z0-9=,]{1,2048}')):
+        raise Denied()
     digest(credential)
     receiver=origin(receiver_origin)+ROUTE
     ca=private_path(cafile)
     context=ssl.create_default_context(cafile=str(ca))
     context.minimum_version=ssl.TLSVersion.TLSv1_2
-    raw=read_private(body_path,MAX_BODY)
-    signature=read_private(signature_path,2048).decode('ascii').rstrip('\r\n')
-    if not raw or not valid(signature,r'[A-Za-z0-9=,]{1,2048}'):
-        raise Denied()
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),
                                       urllib.request.HTTPSHandler(context=context))
     req=urllib.request.Request(receiver,data=raw,headers={
