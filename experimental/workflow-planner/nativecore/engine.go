@@ -39,6 +39,7 @@ type reader struct {
 	inFunction bool
 	positions  map[ast.Expr]sourcePosition
 	diagnostic bool
+	objectExpressions bool
 }
 
 func (r *reader) next() { r.tok = r.s.Scan(); r.text = r.s.TokenText() }
@@ -54,24 +55,40 @@ func (r *reader) expression(end rune) (ast.Expr, error) {
 	var offsets map[token.Pos]sourcePosition
 	if r.positions != nil { offsets = make(map[token.Pos]sourcePosition) }
 	offset := token.Pos(1)
-	depth := 0
+	depth, objectDepth := 0, 0
 	lastEnd := 0
 	for r.tok != scanner.EOF {
-		if r.tok == end && depth == 0 {
+		if r.tok == end && depth == 0 && objectDepth == 0 {
 			break
 		}
-		if r.diagnostic && end == ';' && depth == 0 && len(parts) > 0 && (r.tok == '}' || statementKeyword(r.text)) {
+		if r.diagnostic && end == ';' && depth == 0 && objectDepth == 0 && len(parts) > 0 && (r.tok == '}' || statementKeyword(r.text)) {
 			if _, err := parser.ParseExpr(strings.Join(parts, " ")); err == nil {
 				return nil, r.missingSemicolon(lastEnd)
 			}
 		}
 		if r.diagnostic { lastEnd = r.s.Position.Offset + len(r.text) }
+		part := r.text
 		switch r.tok {
 		case '(':
 			depth++
 		case ')':
 			depth--
-		case '{', '}', ';':
+		case '{':
+			if !r.objectExpressions {
+				return nil, fmt.Errorf("unexpected token in expression")
+			}
+			if objectDepth >= maxObjectDepth {
+				return nil, fmt.Errorf("object nesting limit")
+			}
+			objectDepth++
+			// The Go AST is only a syntax carrier, never a Go value or type.
+			part = "struct{}{"
+		case '}':
+			if !r.objectExpressions || objectDepth == 0 {
+				return nil, fmt.Errorf("unexpected token in expression")
+			}
+			objectDepth--
+		case ';':
 			return nil, fmt.Errorf("unexpected token in expression")
 		}
 		if depth < 0 || depth > 64 || len(parts) >= 1024 {
@@ -89,17 +106,17 @@ func (r *reader) expression(end rune) (ast.Expr, error) {
 		}
 		if offsets != nil {
 			offsets[offset] = sourcePosition{r.s.Position.Line, r.s.Position.Column}
-			offset += token.Pos(len(r.text)+1)
+			offset += token.Pos(len(part)+1)
 		}
-		parts = append(parts, r.text)
+		parts = append(parts, part)
 		r.next()
 	}
-	if r.diagnostic && end == ';' && r.tok == scanner.EOF && depth == 0 && len(parts) > 0 {
+	if r.diagnostic && end == ';' && r.tok == scanner.EOF && depth == 0 && objectDepth == 0 && len(parts) > 0 {
 		if _, err := parser.ParseExpr(strings.Join(parts, " ")); err == nil {
 			return nil, r.missingSemicolon(lastEnd)
 		}
 	}
-	if depth != 0 || len(parts) == 0 || r.tok != end {
+	if depth != 0 || objectDepth != 0 || len(parts) == 0 || r.tok != end {
 		return nil, fmt.Errorf("incomplete expression")
 	}
 	x, e := parser.ParseExpr(strings.Join(parts, " "))
@@ -113,6 +130,11 @@ func (r *reader) expression(end rune) (ast.Expr, error) {
 			return nil, locate(e, "syntax_error", pos)
 		}
 		return nil, e
+	}
+	if r.objectExpressions {
+		if err := validateNativeObjectSyntax(x); err != nil {
+			return nil, err
+		}
 	}
 	if offsets != nil {
 		ast.Inspect(x, func(n ast.Node) bool {
@@ -200,8 +222,12 @@ func parseWithPositions(src string, positions map[ast.Expr]sourcePosition) ([]st
 }
 
 func parseMode(src string, positions map[ast.Expr]sourcePosition, diagnostic bool) ([]stmt, error) {
+	return parseProgramMode(src, positions, diagnostic, false)
+}
+
+func parseProgramMode(src string, positions map[ast.Expr]sourcePosition, diagnostic, objectExpressions bool) ([]stmt, error) {
 	if len(src) > MaxBytes { return nil, fmt.Errorf("source limit") }
-	r := &reader{positions: positions, diagnostic: diagnostic}
+	r := &reader{positions: positions, diagnostic: diagnostic, objectExpressions: objectExpressions}
 	r.s.Init(strings.NewReader(src))
 	r.s.Mode = scanner.ScanIdents | scanner.ScanInts | scanner.ScanStrings | scanner.ScanComments | scanner.SkipComments
 	r.s.Error = func(s *scanner.Scanner, m string) {
