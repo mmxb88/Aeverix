@@ -213,3 +213,5 @@ Object research: cumulative logical accounting infrastructure and static schema 
 Record result assembly: exact byte accounting and a single sized output buffer. Isolated component benchmark for 16 fields: 1128 to 288 B/op, 21 to 1 allocations/op. [Evidence and limitations](BENCHMARK-RECORD-TEXT.md). Full bridge and process validation pending.
 
 Compact wave staging for typed and record flows: combine input and result slots, omit empty binding maps and size nonempty maps. Isolated modeled staging allocations fell across 12 scenarios; parallel latency mixed. [Evidence and limitations](BENCHMARK-WAVE-SLOTS.md). Full native validation pending.
+
+Record schema metadata reuse: remove duplicate field maps in ExecuteRecords; bounded exact lookup in copied declarations. Isolated validation plus lookup scenarios measured 0 B/op versus 336–1208 B/op. [Reproduction and scope](BENCHMARK-RECORD-SCHEMA.md). Full native validation pending.

@@ -27,7 +27,6 @@ type recordBackend struct {
 	cache    *core.BoundCache
 	prepared map[string]*core.BoundProgram
 	programs map[string]RecordProgram
-	schemas  map[string]map[string]string
 	records  map[string]map[string]core.Value
 }
 
@@ -46,7 +45,7 @@ func fieldName(s string) bool {
 func (b *recordBackend) Check(p workflow.Program, policy workflow.Policy) error {
 	types := make(map[string]string, len(b.programs[p.ID].Bindings))
 	for _, binding := range b.programs[p.ID].Bindings {
-		types[binding.Name] = b.schemas[binding.From][binding.Field]
+		types[binding.Name] = recordFieldType(b.programs[binding.From].Fields, binding.Field)
 	}
 	prepared, err := prepareWorkflowBound(b.cache, p.Code, types, core.Permissions{AllowEmit: policy.AllowEmit})
 	if err != nil {
@@ -118,7 +117,7 @@ func ExecuteRecords(ctx context.Context, tasks []RecordProgram, policy workflow.
 	if len(tasks) == 0 || len(tasks) > workflow.MaxTasks || !policy.AllowEmit {
 		return RecordExecution{}, workflow.ErrInvalid
 	}
-	b := &recordBackend{cache: boundWorkflowCache(ctx), prepared: map[string]*core.BoundProgram{}, programs: map[string]RecordProgram{}, schemas: map[string]map[string]string{}, records: map[string]map[string]core.Value{}}
+	b := &recordBackend{cache: boundWorkflowCache(ctx), prepared: map[string]*core.BoundProgram{}, programs: map[string]RecordProgram{}, records: map[string]map[string]core.Value{}}
 	ps := make([]workflow.Program, len(tasks))
 	for i, t := range tasks {
 		if len(t.Fields) == 0 || len(t.Fields) > MaxRecordFields || len(t.Bindings) > core.MaxBoundInputs || len(t.DependsOn) > workflow.MaxDependencies {
@@ -130,14 +129,10 @@ func ExecuteRecords(ctx context.Context, tasks []RecordProgram, policy workflow.
 		t.Fields = append([]Field(nil), t.Fields...)
 		t.Bindings = append([]FieldBinding(nil), t.Bindings...)
 		t.DependsOn = append([]string(nil), t.DependsOn...)
-		schema := make(map[string]string, len(t.Fields))
-		for _, f := range t.Fields {
-			if !fieldName(f.Name) || !typedType(f.Type) || schema[f.Name] != "" {
-				return RecordExecution{}, workflow.ErrInvalid
-			}
-			schema[f.Name] = f.Type
+		if !validRecordFields(t.Fields) {
+			return RecordExecution{}, workflow.ErrInvalid
 		}
-		b.programs[t.ID], b.schemas[t.ID], ps[i] = t, schema, t.Program
+		b.programs[t.ID], ps[i] = t, t.Program
 	}
 	for _, t := range b.programs {
 		deps, names := map[string]bool{}, map[string]bool{}
@@ -145,7 +140,7 @@ func ExecuteRecords(ctx context.Context, tasks []RecordProgram, policy workflow.
 			deps[d] = true
 		}
 		for _, v := range t.Bindings {
-			if !bindingName(v.Name) || names[v.Name] || !deps[v.From] || b.schemas[v.From][v.Field] == "" {
+			if !bindingName(v.Name) || names[v.Name] || !deps[v.From] || recordFieldType(b.programs[v.From].Fields, v.Field) == "" {
 				return RecordExecution{}, workflow.ErrInvalid
 			}
 			names[v.Name] = true
