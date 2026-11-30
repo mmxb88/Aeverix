@@ -217,3 +217,5 @@ Compact wave staging for typed and record flows: combine input and result slots,
 Record schema metadata reuse: remove duplicate field maps in ExecuteRecords; bounded exact lookup in copied declarations. Isolated validation plus lookup scenarios measured 0 B/op versus 336–1208 B/op. [Reproduction and scope](BENCHMARK-RECORD-SCHEMA.md). Full native validation pending.
 
 Bounded typed/record binding validation: reuse copied declarations instead of temporary name/dependency sets. Isolated 16-binding validation measured 2014 to 0 B/op; small cases already allocated zero. [Evidence and limitations](BENCHMARK-BINDING-CHECKS.md). Full validation pending.
+
+Typed integer list text assembly: remove intermediate joined strings; isolated 256-element formatting 9728 to 4864 B/op, 2 to 1 allocations/op. [Evidence and reproduction](BENCHMARK-TYPED-LIST-TEXT.md). Full integration validation pending.

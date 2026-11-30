@@ -2,7 +2,6 @@ package corebridge
 
 import (
 	"context"
-	"strings"
 	"unicode/utf8"
 
 	workflow "github.com/mmxb88/Aeverix/experimental/workflow-planner"
@@ -61,7 +60,7 @@ func typedText(v core.Value) (string, bool) {
 		}
 	case "ints":
 		if v.Ints != nil {
-			return "[" + strings.Join(*v.Ints, ", ") + "]\n", true
+			return typedIntsText(*v.Ints), true
 		}
 	}
 	return "", false
