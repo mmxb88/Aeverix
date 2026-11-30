@@ -181,3 +181,7 @@ Experimental 64-bit Linux v1 CPU/memory discovery when v2 mount discovery fails.
 ## Ordinary cache metadata reuse
 
 Reuse evicted LRU metadata without mutating compiled programs. Local eviction microbenchmarks: 88 to 8 B/op metadata-only; 2867 to 2787 B/op real compilation. [Evidence and limitations](BENCHMARK-CACHE-NODES.md). No peak RSS claim.
+
+## Typed cache metadata reuse
+
+Experimental BoundCache reuses evicted LRU metadata and clears evicted keys/program references. Synthetic stub-compiler benchmark: 256 to 144 B/op, 7 to 5 allocs/op. Actual native compiler and full branch validation pending. [Evidence and reproduction](BENCHMARK-BOUND-CACHE-NODES.md). No RSS claim.

@@ -18,7 +18,7 @@ func (c *BoundCache) SetMaxEntries(n int) error {
 	}
 	if n == 0 {
 		c.entries = nil
-		c.order.Init()
+		c.head, c.tail = nil, nil
 	}
 	return nil
 }
@@ -30,11 +30,13 @@ func (c *BoundCache) maxEntriesLocked() int {
 	return c.capacity - 1
 }
 
-func (c *BoundCache) evictLocked() {
-	old := c.order.Back()
-	v := old.Value.(boundCacheEntry)
-	delete(c.entries, v.key)
-	c.order.Remove(old)
-	c.keyBytes -= v.bytes
-	c.instructions -= v.instructions
+func (c *BoundCache) evictLocked() *boundCacheEntry {
+	old := c.tail
+	delete(c.entries, old.key)
+	c.unlinkLocked(old)
+	c.keyBytes -= old.bytes
+	c.instructions -= old.instructions
+	// The caller may reuse this node; do not retain evicted programs or keys.
+	*old = boundCacheEntry{}
+	return old
 }

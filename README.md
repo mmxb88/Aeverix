@@ -413,3 +413,5 @@ Experimental resource evaluation: [paired process RSS/CPU benchmark](experimenta
 Experimental resource evaluation: [direct historical sampler comparison](experimental/workflow-planner/BENCHMARK-SAMPLER-HISTORY.md).
 
 Experimental cache optimization: [ordinary cache metadata reuse](experimental/workflow-planner/BENCHMARK-CACHE-NODES.md).
+
+Experimental typed cache optimization: [typed cache metadata reuse (synthetic evidence only)](experimental/workflow-planner/BENCHMARK-BOUND-CACHE-NODES.md).

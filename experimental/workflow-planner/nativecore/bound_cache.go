@@ -1,7 +1,6 @@
 package core
 
 import (
-	"container/list"
 	"fmt"
 	"sort"
 	"strings"
@@ -15,8 +14,8 @@ import (
 // No runtime inputs, outputs or per-execution limits are cached.
 type BoundCache struct {
 	mu, compileMu          sync.Mutex
-	order                  list.List
-	entries                map[boundCacheKey]*list.Element
+	head, tail             *boundCacheEntry
+	entries                map[boundCacheKey]*boundCacheEntry
 	keyBytes, instructions int
 	capacity               int // zero means default; explicit limit is encoded as n+1
 }
@@ -29,6 +28,7 @@ type boundCacheEntry struct {
 	key                 boundCacheKey
 	program             *BoundProgram
 	bytes, instructions int
+	prev, next          *boundCacheEntry
 }
 type BoundCacheStats struct{ Entries, KeyBytes, Instructions int }
 
@@ -95,13 +95,19 @@ func (c *BoundCache) Get(src string, types map[string]string, policy Permissions
 	if limit == 0 {
 		return p, nil
 	}
+	var entry *boundCacheEntry
 	for len(c.entries) >= limit || c.keyBytes+bytes > MaxCacheSourceBytes || c.instructions+instructions > MaxCacheInstructions {
-		c.evictLocked()
+		entry = c.evictLocked()
 	}
 	if c.entries == nil {
-		c.entries = make(map[boundCacheKey]*list.Element)
+		c.entries = make(map[boundCacheKey]*boundCacheEntry)
 	}
-	c.entries[key] = c.order.PushFront(boundCacheEntry{key, p, bytes, instructions})
+	if entry == nil {
+		entry = new(boundCacheEntry)
+	}
+	*entry = boundCacheEntry{key: key, program: p, bytes: bytes, instructions: instructions}
+	c.pushFrontLocked(entry)
+	c.entries[key] = entry
 	c.keyBytes += bytes
 	c.instructions += instructions
 	return p, nil
@@ -111,8 +117,36 @@ func (c *BoundCache) lookup(key boundCacheKey) *BoundProgram {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if e := c.entries[key]; e != nil {
-		c.order.MoveToFront(e)
-		return e.Value.(boundCacheEntry).program
+		if e != c.head {
+			c.unlinkLocked(e)
+			c.pushFrontLocked(e)
+		}
+		return e.program
 	}
 	return nil
+}
+
+// List operations require mu. Only cache metadata is mutable.
+func (c *BoundCache) unlinkLocked(e *boundCacheEntry) {
+	if e.prev != nil {
+		e.prev.next = e.next
+	} else {
+		c.head = e.next
+	}
+	if e.next != nil {
+		e.next.prev = e.prev
+	} else {
+		c.tail = e.prev
+	}
+	e.prev, e.next = nil, nil
+}
+
+func (c *BoundCache) pushFrontLocked(e *boundCacheEntry) {
+	e.next = c.head
+	if c.head != nil {
+		c.head.prev = e
+	} else {
+		c.tail = e
+	}
+	c.head = e
 }
