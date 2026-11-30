@@ -1,11 +1,13 @@
 """Closed Live webhook-only listener for one isolated private Render service."""
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
+import fcntl
 from hashlib import sha256
 import ipaddress
 import os
 import re
 import stat
+import struct
 from pathlib import Path
 import socket
 import socketserver
@@ -69,6 +71,20 @@ def private_address(env):
     return str(ip)
 
 
+def local_render_address(env):
+    """Use the verified Render instance interface, not readiness-gated service DNS."""
+    if env.get('RENDER_DISCOVERY_SERVICE') != DISCOVERY:
+        raise ValueError('exact Render discovery name required')
+    if 'eth0' not in {name for _, name in socket.if_nameindex()}:
+        raise ValueError('expected private Render interface required')
+    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
+        raw=fcntl.ioctl(sock.fileno(),0x8915,struct.pack('256s',b'eth0'))
+    ip=ipaddress.IPv4Address(socket.inet_ntoa(raw[20:24]))
+    if not any(ip in net for net in PRIVATE):
+        raise ValueError('private instance address required')
+    return str(ip)
+
+
 def _read_render_mount(path):
     """Read a pinned file from Render's root-owned, read-only secret mount."""
     root=Path('/etc/secrets')
@@ -114,7 +130,7 @@ def make_server(env, *, source, state=STATE, report=lambda _stage: None):
     # Incomplete configuration must refuse before DNS resolution or bind.
     app=compose(env,source=source,state=state)
     report('production-state-ok')
-    ip=private_address(env)
+    ip=local_render_address(env) if state == STATE else private_address(env)
     report('private-address-ok')
     # The kernel must allow binding this local address. No wildcard fallback.
     fingerprint=env.get('AEVRIX_PRIVATE_TLS_DER_SHA256')
