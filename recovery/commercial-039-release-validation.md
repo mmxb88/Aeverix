@@ -1,5 +1,10 @@
 # Commercial 0.0.39 — fixed release validation and activation gates
 
+### Independent full regression — 2026-11-30 UTC
+
+The original verifier passed on PR #24 head `169838fd8a26a411f601f6b8031fe25bec6b8bb1` and runtime freeze `3c3c4697b4944532789ba52b20d4e1d26e55f14f`: **85/85 manifest files matched**, **321/321 tests passed** in 25.028 s, exit 0, no skips. Python 3.12.14, cryptography 46.0.4, SQLite 3.53.1. The pinned Sandbox archive matched SHA-256 `2c05a7bdd3a4a7e1605688a086105a2ade394c0cd22064033027611592ae8195`; private test log SHA-256 `24c9eac4158b8f99fed1492c32747486bce9d15844962b6abbdde160f938aab1`. Run: unchanged `recovery/verify-commercial-039.py`, verified reconstructed checkout, separate Linux network namespace, loopback only, no credentials. This supersedes the historical partial counts below, not the hosted acceptance gates. No hosted CI, real Stripe request, Render deployment, payment, or customer delivery in this run.
+
+
 
 Latest freeze: source 3c3c4697b4944532789ba52b20d4e1d26e55f14f, 85 runtime files, 321 expected tests. All 83 preceding runtime blobs unchanged, two added. Actual targeted local run: 61/61 passed (11.906s), seven new private operator handoff tests and 54 existing Live tests. Both new runtime hashes match tested bytes. Full regression remains pending; no complete private checkout mounted. Private handoff is saved locally, not delivered. No Stripe or Render changes, actual payment or additional cost.
 
