@@ -3,7 +3,6 @@ package corebridge
 import (
 	"context"
 	"strings"
-	"sync"
 
 	workflow "github.com/mmxb88/Aeverix/experimental/workflow-planner"
 	core "github.com/mmxb88/Aeverix/reconstruction/core"
@@ -75,36 +74,31 @@ func (b *recordBackend) RunWave(ctx context.Context, ps []workflow.Program, poli
 	}
 	out := make([]workflow.Outcome, len(ps))
 	records := make([]map[string]core.Value, len(ps))
-	var wg sync.WaitGroup
-	for i, p := range ps {
-		wg.Add(1)
-		go func(i int, p workflow.Program) {
-			defer wg.Done()
-			limits := core.DefaultLimits(p.Fuel)
-			limits.OutputBytes = policy.OutputBytes
-			r, err := b.prepared[p.ID].RunContext(ctx, inputs[i], limits)
-			fields := b.programs[p.ID].Fields
-			if err != nil || r.Values == nil || len(*r.Values) != len(fields) {
+	runWaveTasks(len(ps), func(i int) {
+		p := ps[i]
+		limits := core.DefaultLimits(p.Fuel)
+		limits.OutputBytes = policy.OutputBytes
+		r, err := b.prepared[p.ID].RunContext(ctx, inputs[i], limits)
+		fields := b.programs[p.ID].Fields
+		if err != nil || r.Values == nil || len(*r.Values) != len(fields) {
+			out[i].Err = workflow.ErrExecution
+			return
+		}
+		var text strings.Builder
+		record := make(map[string]core.Value, len(fields))
+		for k, f := range fields {
+			v := (*r.Values)[k]
+			s, ok := typedText(v)
+			if !ok || v.Type != f.Type || len(s) > policy.OutputBytes-text.Len() {
 				out[i].Err = workflow.ErrExecution
 				return
 			}
-			var text strings.Builder
-			record := make(map[string]core.Value, len(fields))
-			for k, f := range fields {
-				v := (*r.Values)[k]
-				s, ok := typedText(v)
-				if !ok || v.Type != f.Type || len(s) > policy.OutputBytes-text.Len() {
-					out[i].Err = workflow.ErrExecution
-					return
-				}
-				text.WriteString(s)
-				record[f.Name] = v
-			}
-			records[i] = record
-			out[i] = workflow.Outcome{Output: text.String(), Steps: r.Steps}
-		}(i, p)
-	}
-	wg.Wait()
+			text.WriteString(s)
+			record[f.Name] = v
+		}
+		records[i] = record
+		out[i] = workflow.Outcome{Output: text.String(), Steps: r.Steps}
+	})
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

@@ -3,7 +3,6 @@ package corebridge
 import (
 	"context"
 	"strings"
-	"sync"
 	"unicode/utf8"
 
 	workflow "github.com/mmxb88/Aeverix/experimental/workflow-planner"
@@ -85,29 +84,24 @@ func (b *typedBackend) RunWave(ctx context.Context, ps []workflow.Program, polic
 	}
 	out := make([]workflow.Outcome, len(ps))
 	values := make([]core.Value, len(ps))
-	var wg sync.WaitGroup
-	for i, p := range ps {
-		wg.Add(1)
-		go func(i int, p workflow.Program) {
-			defer wg.Done()
-			limits := core.DefaultLimits(p.Fuel)
-			limits.OutputBytes = policy.OutputBytes
-			r, err := b.prepared[p.ID].RunContext(ctx, inputs[i], limits)
-			if err != nil || r.Values == nil || len(*r.Values) != 1 {
-				out[i].Err = workflow.ErrExecution
-				return
-			}
-			v := (*r.Values)[0]
-			text, ok := typedText(v)
-			if !ok || v.Type != b.programs[p.ID].OutputType {
-				out[i].Err = workflow.ErrExecution
-				return
-			}
-			values[i] = v
-			out[i] = workflow.Outcome{Output: text, Steps: r.Steps}
-		}(i, p)
-	}
-	wg.Wait()
+	runWaveTasks(len(ps), func(i int) {
+		p := ps[i]
+		limits := core.DefaultLimits(p.Fuel)
+		limits.OutputBytes = policy.OutputBytes
+		r, err := b.prepared[p.ID].RunContext(ctx, inputs[i], limits)
+		if err != nil || r.Values == nil || len(*r.Values) != 1 {
+			out[i].Err = workflow.ErrExecution
+			return
+		}
+		v := (*r.Values)[0]
+		text, ok := typedText(v)
+		if !ok || v.Type != b.programs[p.ID].OutputType {
+			out[i].Err = workflow.ErrExecution
+			return
+		}
+		values[i] = v
+		out[i] = workflow.Outcome{Output: text, Steps: r.Steps}
+	})
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

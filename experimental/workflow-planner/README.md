@@ -108,3 +108,8 @@ Opt-in host-owned BoundCache keys immutable prepared programs by exact source, c
 ## Host-owned workflow cache integration
 
 Opt-in `--bound-cache` for local MCP sessions and `WithBoundWorkflowCache` for Go hosts enable bounded typed/record prepared-program reuse; default off. 243 core test events and 12 targeted bridge/MCP tests passed against partial reconstruction, including exact experimental typed-input implementation. Five alternating warm two-task benchmark trials: typed 53726 -> 30412 ns/op and 17196 -> 5673 B/op; record 57537 -> 36669 ns/op and 19212 -> 7681 B/op. 5000 real stdio calls matched responses with/without cache; four unauthorized calls denied. Full branch regression and peak RSS/cloud measurements pending. [Benchmark and reproducibility](BENCHMARK-WORKFLOW-BOUND-CACHE.md).
+
+
+## Inline task execution
+
+Typed and record waves now execute one task on the caller and join at most n-1 additional goroutines. Targeted race/vet and 5000 real local MCP smoke calls passed; full experimental regression pending. Eight-task warm-cache benchmarks at one worker: median typed 85348 -> 23921 ns/op, record 124553 -> 34290 ns/op. Four-worker timing overlaps. Five paired 1000-call MCP runs: peak RSS medians 8800 -> 9008 KiB; no physical RAM saving established. [Measurements and reproduction](BENCHMARK-INLINE-WAVE.md).
