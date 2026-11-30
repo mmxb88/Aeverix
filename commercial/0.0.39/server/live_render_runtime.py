@@ -27,12 +27,14 @@ from .stripe_checkout import API_VERSION, StripeLiveCheckoutRead
 
 STATE = Path('/var/data/aevrix-live-v1')
 SERVICE = 'srv-dc69lbh5efls73avjf50'
+OWNED_EDGE = 'https://aevrix-webhook-sandbox-preflight.onrender.com'
 PRICE = 'price_1UgicRLjwDmmb2WnfcZQZGiT'
 PRODUCT = 'prod_aevrix_professional'
 STORES = ('receipts.sqlite', 'buyers.sqlite', 'checkout.sqlite', 'delivery.sqlite')
 CFG = frozenset(('ORIGIN', 'GOOGLE_CLIENT', 'GOOGLE_SECRET', 'SANDBOX_GOOGLE_CLIENT',
     'STRIPE_READ_KEY', 'WEBHOOK_SECRET', 'SANDBOX_WEBHOOK_SHA256',
     'SIGNER_SEED_HEX', 'SANDBOX_SIGNER_PUBLIC_HEX', 'BUYERS_KEY_HEX'))
+REUSE = 'REUSE_CLOSED_PAID_EDGE'
 PREFIX = 'AEVRIX_LIVE_'
 
 
@@ -40,8 +42,10 @@ class CutoverNotReady(ValueError):
     """Unready without leaking environment values, paths or provider details."""
 
 
-def public_origin(value):
+def public_origin(value, *, reuse=False):
     result = origin(value)
+    if result == OWNED_EDGE and reuse is True:
+        return result
     net = urlsplit(result)
     if (net.netloc != net.hostname or net.port is not None
             or not valid(net.hostname, r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}')
@@ -62,12 +66,15 @@ def compose(env, *, source, state=STATE):
             or env.get('RENDER_SERVICE_ID') != SERVICE):
         raise CutoverNotReady('exact private Render service required')
     active = {k[len(PREFIX):] for k in env if k.startswith(PREFIX)}
-    if active != CFG or any(env.get(k) for k in env if k.startswith('AEVRIX_SANDBOX_')
-                           or k.startswith('STRIPE_') or k.startswith('GOOGLE_')):
+    reuse = env.get(PREFIX+REUSE)
+    if (reuse not in (None,'1') or active != (CFG | ({REUSE} if reuse=='1' else set())) or any(env.get(k) for k in env if k.startswith('AEVRIX_SANDBOX_')
+                           or k.startswith('STRIPE_') or k.startswith('GOOGLE_'))):
         raise CutoverNotReady('Live-only configuration required')
     e = {k: env[PREFIX+k] for k in CFG}
     try:
-        external = public_origin(e['ORIGIN'])
+        external = public_origin(e['ORIGIN'], reuse=reuse=='1')
+        if reuse=='1' and external!=OWNED_EDGE:
+            raise CutoverNotReady('reuse requires the exact paid edge origin')
         client = e['GOOGLE_CLIENT']
         pattern = r'[0-9]{6,20}-[a-z0-9]{16,64}\.apps\.googleusercontent\.com'
         if not (valid(client, pattern) and valid(e['SANDBOX_GOOGLE_CLIENT'], pattern)

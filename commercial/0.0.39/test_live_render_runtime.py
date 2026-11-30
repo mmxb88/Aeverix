@@ -12,7 +12,7 @@ from server.google_sandbox_login import ISSUER
 from server.live_buyer_identity import LiveBuyerDirectory
 from server.live_delivery import LiveDelivery
 from server.live_license import LiveIssuer, _public_hex
-from server.live_render_runtime import CutoverNotReady, PRICE, PRODUCT, SERVICE, compose
+from server.live_render_runtime import CutoverNotReady, OWNED_EDGE, PRICE, PRODUCT, SERVICE, compose
 from server.live_webhooks import LiveInbox
 from server.stripe_checkout import API_VERSION
 
@@ -99,3 +99,18 @@ class RenderLiveRuntimeTests(unittest.TestCase):
         path.unlink(); os.link(self.path/'checkout.sqlite',path)
         with self.assertRaisesRegex(CutoverNotReady,'separate stores'):
             compose(self.env,source=self.source,state=self.path)
+
+    def test_exact_reused_edge_requires_explicit_cutover_and_no_sandbox_configuration(self):
+        self.stores()
+        env=dict(self.env, AEVRIX_LIVE_ORIGIN=OWNED_EDGE)
+        with self.assertRaises(CutoverNotReady):
+            compose(env,source=self.source,state=self.path)
+        env["AEVRIX_LIVE_REUSE_CLOSED_PAID_EDGE"]="1"
+        app=compose(env,source=self.source,state=self.path)
+        self.assertEqual(app.host, OWNED_EDGE.split("://",1)[1])
+        self.assertEqual(app.browser.signin.flow.redirect_uri, OWNED_EDGE+"/v1/signin/callback")
+        for changed in ({"AEVRIX_LIVE_ORIGIN":"https://another-preflight.onrender.com"},
+                        {"AEVRIX_SANDBOX_OIDC_CLIENT_SECRET":"synthetic"},
+                        {"AEVRIX_LIVE_REUSE_CLOSED_PAID_EDGE":"yes"}):
+            with self.assertRaises(CutoverNotReady):
+                compose(dict(env,**changed),source=self.source,state=self.path)
