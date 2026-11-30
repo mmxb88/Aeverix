@@ -23,11 +23,11 @@ class RenderEdgeTests(unittest.TestCase):
         with QuietServer(('127.0.0.1',0),handler(app)) as server:
             t=threading.Thread(target=server.serve_forever,kwargs={'poll_interval':.02},daemon=True)
             t.start()
-            def post(path=ROUTE,host=PUBLIC):
+            def post(path=ROUTE,host=PUBLIC,media='application/json'):
                 c=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=2)
                 try:
                     c.request('POST',path,body=b'{ "synthetic": true }\n',headers={
-                        'Host':host,'Content-Type':'application/json','Stripe-Signature':'t=1,v1=dead',
+                        'Host':host,'Content-Type':media,'Stripe-Signature':'t=1,v1=dead',
                         'X-Forwarded-Proto':'http'})
                     resp=c.getresponse()
                     self.assertEqual(resp.read(),b'')
@@ -37,7 +37,8 @@ class RenderEdgeTests(unittest.TestCase):
                 finally:
                     c.close()
             try:
-                self.assertEqual(post(),204)
+                self.assertEqual(post(media='application/json; charset=UTF-8'),204)
+                self.assertEqual(post(media='application/json; charset=latin1'),400)
                 self.assertEqual(post(ROUTE+'?x=1'),404)
                 self.assertEqual(post(host='other.example'),400)
                 self.assertEqual(len(seen),1)
