@@ -166,3 +166,8 @@ The experimental sampler avoids two parsing allocations per consultation and rej
 ## Conservative legacy cgroup v1 fallback
 
 Experimental 64-bit Linux v1 CPU/memory discovery when v2 mount discovery fails. [Scope and synthetic test evidence](CGROUP-V1.md). Actual v1 and full branch validation pending.
+
+
+## Paired process resource benchmark
+
+[Offline RSS/CPU comparison, reproduction and limitations](BENCHMARK-PROCESS.md). Harness fixture tests passed; real AEVRIX binary comparison pending.

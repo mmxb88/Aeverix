@@ -407,3 +407,5 @@ Experimental resource sampling: [lower-allocation mount parser](experimental/wor
 Experimental resource detection: [CPU metric and unified membership parsing](experimental/workflow-planner/BENCHMARK-MEMBERSHIP.md).
 
 Experimental resource compatibility: [conservative cgroup v1 fallback](experimental/workflow-planner/CGROUP-V1.md), synthetic v1 evidence only.
+
+Experimental resource evaluation: [paired process RSS/CPU benchmark](experimental/workflow-planner/BENCHMARK-PROCESS.md).
