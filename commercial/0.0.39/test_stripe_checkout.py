@@ -6,6 +6,8 @@ from unittest.mock import MagicMock, patch
 
 from server.beta import Denied
 from server.checkout_binding import CreateIntent
+from server.stripe_money_policy import checkout_total
+from server.stripe_live_create import PRODUCT, PRICE, StripeLiveCheckoutCreate
 from server.stripe_checkout import CheckoutUnavailable, StripeLiveCheckoutRead, StripeSandboxCheckout
 
 
@@ -190,6 +192,69 @@ class AdapterTests(unittest.TestCase):
             self.listing=copy.deepcopy(old)
             self.listing['data'][0]['price'][k]=v
             with self.assertRaises(Denied): sandbox.line_items('cs_test_A')
+
+    def test_taxed_live_checkout_readback_reaches_money_policy(self):
+        session='cs_live_A'
+        self.session.update(id=session,livemode=True,status='complete',payment_status='paid',
+            currency='usd',amount_subtotal=1900,amount_total=2185,
+            automatic_tax={'enabled':True,'status':'complete','liability':'not-returned'},
+            total_details={'amount_discount':0,'amount_shipping':0,'amount_tax':285})
+        self.listing['url']='/v1/checkout/sessions/'+session+'/line_items'
+        self.item.update(amount_tax=285,amount_total=2185)
+        self.item['price'].update(livemode=True,tax_behavior='unspecified')
+        live=StripeLiveCheckoutRead(key='rk_live_fixture',price='price_A',product='prod_A')
+        payload=live.read(session)
+        item=live.line_items(session)['data'][0]
+        self.assertEqual(payload['automatic_tax'],{'enabled':True,'status':'complete'})
+        self.assertEqual(item['price']['tax_behavior'],'unspecified')
+        self.assertEqual(checkout_total(payload,item,1900,live=True),2185)
+        self.assertEqual([r.get_method() for r in self.calls],['GET','GET'])
+        self.session['automatic_tax']['status']='requires_location_inputs'
+        with self.assertRaises(Denied):
+            checkout_total(live.read(session),item,1900,live=True)
+        self.session['automatic_tax']['enabled']=1
+        with self.assertRaises(Denied): live.read(session)
+        self.item['amount_total']=2184
+        with self.assertRaises(Denied): live.line_items(session)
+
+    def test_explicit_gate_required_before_any_live_checkout_post(self):
+        kwargs=dict(key='rk_live_fixture',return_origin='https://app.example.invalid')
+        intent=CreateIntent('a'*64,'cus_A',PRICE,PRODUCT,2000003600)
+        for options in ({'permit':lambda i:True}, {'enabled':True,'permit':lambda i:False},
+                        {'enabled':True,'permit':lambda i:1}):
+            with self.assertRaises(Denied):
+                StripeLiveCheckoutCreate(**kwargs,**options).create(intent)
+        with self.assertRaises(Denied):
+            StripeLiveCheckoutCreate(**kwargs,enabled=True,permit=lambda i:True).create(self.intent)
+        self.assertEqual(self.calls,[])
+
+    def test_live_checkout_post_exact_and_retry_is_idempotent(self):
+        intent=CreateIntent('a'*64,'cus_A',PRICE,PRODUCT,2000003600)
+        self.session.update(id='cs_live_A',livemode=True,payment_status='unpaid',
+            currency='usd',amount_subtotal=1900,
+            url='https://checkout.stripe.com/c/pay/cs_live_A#Opaque',
+            automatic_tax={'enabled':True,'status':'requires_location_inputs'},
+            tax_id_collection={'enabled':True},billing_address_collection='required')
+        live=StripeLiveCheckoutCreate(key='rk_live_fixture',return_origin='https://app.example.invalid',
+            enabled=True,permit=lambda i:i==intent)
+        self.assertEqual(live.create(intent),live.create(intent))
+        self.assertEqual(len(self.calls),2)
+        req=self.calls[0]
+        self.assertEqual(req.get_method(),'POST')
+        self.assertEqual(req.full_url,'https://api.stripe.com/v1/checkout/sessions')
+        self.assertEqual(req.get_header('Idempotency-key'),'a'*64)
+        fields=urllib.parse.parse_qs(req.data.decode())
+        self.assertEqual(fields['line_items[0][price]'],[PRICE])
+        self.assertEqual(fields['automatic_tax[enabled]'],['true'])
+        self.assertEqual(fields['customer'],['cus_A'])
+        self.assertNotIn('shipping_address_collection[allowed_countries][0]',fields)
+        self.session['url']='https://checkout.stripe.com.example.invalid/c/pay/cs_live_A#Opaque'
+        with self.assertRaises(Denied): live.create(intent)
+
+    def test_taxed_sandbox_adapter_remains_refused(self):
+        self.item.update(amount_tax=285,amount_total=2185)
+        with self.assertRaises(Denied):
+            StripeSandboxCheckout(**self.kw).line_items('cs_test_A')
 
     def test_exact_aevrix_custom_product_ids_in_each_mode(self):
         for live, product in [(False,'prod_aevrix_professional_sandbox'),

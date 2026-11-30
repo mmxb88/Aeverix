@@ -9,6 +9,7 @@ from .beta import Denied
 from .checkout_binding import CreateIntent
 from .live_webhooks import unique, valid
 from .stripe_lookup import check, one
+from .stripe_money_policy import MAX_EXCLUSIVE_ADDON_MULTIPLE, cents
 
 API = 'https://api.stripe.com'
 PATH = '/v1/checkout/sessions'
@@ -49,6 +50,9 @@ class _ReadOnlyCheckout:
         elif (idempotency is not None
               or not valid(path, re.escape(PATH) + rf'/cs_{self._mode}_[A-Za-z0-9]{{1,120}}(?:/line_items\?limit=2)?')):
             raise Denied()
+        return self._perform(path, form=form, idempotency=idempotency)
+
+    def _perform(self, path, *, form, idempotency):
         headers={'Authorization':'Bearer '+self._key, 'Stripe-Version':self._version,
                  'Accept':'application/json'}
         method = 'GET'
@@ -104,6 +108,13 @@ class _ReadOnlyCheckout:
                                     if k in details}
             if any(type(v) is not int or not 0<=v<2**63 for v in value['total_details'].values()):
                 raise Denied()
+        if self._live and 'automatic_tax' in row and row['automatic_tax'] is not None:
+            auto = row['automatic_tax']
+            if (type(auto) is not dict or type(auto.get('enabled')) is not bool
+                    or auto.get('status') not in (None, 'complete', 'requires_location_inputs', 'failed')):
+                raise Denied()
+            # Only policy inputs survive, never tax liability or address data.
+            value['automatic_tax'] = {'enabled': auto['enabled'], 'status': auto.get('status')}
         return value
 
     def read(self, session):
@@ -117,8 +128,12 @@ class _ReadOnlyCheckout:
             check(raw,url=PATH+'/'+session+'/line_items')
             item=one(raw)
             price=item['price']
-            check(item,object='item', quantity=1, currency='usd', amount_subtotal=1900,amount_total=1900,
-                  amount_discount=0,amount_tax=0)
+            tax = cents(item['amount_tax'], 1900 * MAX_EXCLUSIVE_ADDON_MULTIPLE if self._live else 0)
+            check(item,object='item', quantity=1, currency='usd', amount_subtotal=1900,
+                  amount_total=1900+tax, amount_discount=0)
+            if self._live and 'tax_behavior' in price and price['tax_behavior'] not in (
+                    'exclusive', 'inclusive', 'unspecified'):
+                raise Denied()
             check(price,id=self._price,product=self._product,livemode=self._live,currency='usd',
                   unit_amount=1900,type='recurring')
             check(price['recurring'],interval='month',interval_count=1,usage_type='licensed')
@@ -130,7 +145,9 @@ class _ReadOnlyCheckout:
             amount_discount=item['amount_discount'],amount_tax=item['amount_tax'],
             price=dict(id=price['id'],product=price['product'],livemode=price['livemode'],
                        currency=price['currency'],unit_amount=price['unit_amount'],type=price['type'],
-                       recurring={k:price['recurring'][k] for k in ('interval','interval_count','usage_type')}))]}
+                       recurring={k:price['recurring'][k] for k in ('interval','interval_count','usage_type')},
+                       **({'tax_behavior':price['tax_behavior']}
+                          if self._live and 'tax_behavior' in price else {})))]}
 
 
 class StripeLiveCheckoutRead(_ReadOnlyCheckout):
