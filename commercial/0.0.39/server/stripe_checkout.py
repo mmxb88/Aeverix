@@ -33,7 +33,7 @@ class _ReadOnlyCheckout:
         if not valid(key, rf'rk_{self._mode}_[A-Za-z0-9_]{{1,240}}'):
             raise ValueError('wrong restricted Checkout credential')
         if (not valid(price,r'price_[A-Za-z0-9]{1,120}')
-                or not valid(product,r'prod_[A-Za-z0-9]{1,120}')
+                or not valid(product,r'prod_[A-Za-z0-9_]{1,123}')
                 or not valid(version,r'20[0-9]{2}-[0-9]{2}-[0-9]{2}\.[a-z]+')):
             raise ValueError('fixed Checkout configuration required')
         self._key = key
@@ -117,7 +117,8 @@ class _ReadOnlyCheckout:
             check(raw,url=PATH+'/'+session+'/line_items')
             item=one(raw)
             price=item['price']
-            check(item,object='item', quantity=1, currency='usd', amount_subtotal=1900,amount_total=1900)
+            check(item,object='item', quantity=1, currency='usd', amount_subtotal=1900,amount_total=1900,
+                  amount_discount=0,amount_tax=0)
             check(price,id=self._price,product=self._product,livemode=self._live,currency='usd',
                   unit_amount=1900,type='recurring')
             check(price['recurring'],interval='month',interval_count=1,usage_type='licensed')
@@ -126,6 +127,7 @@ class _ReadOnlyCheckout:
         return {'object':'list','has_more':False,'data':[dict(
             object='item',quantity=item['quantity'],currency=item['currency'],
             amount_subtotal=item['amount_subtotal'],amount_total=item['amount_total'],
+            amount_discount=item['amount_discount'],amount_tax=item['amount_tax'],
             price=dict(id=price['id'],product=price['product'],livemode=price['livemode'],
                        currency=price['currency'],unit_amount=price['unit_amount'],type=price['type'],
                        recurring={k:price['recurring'][k] for k in ('interval','interval_count','usage_type')}))]}
