@@ -86,7 +86,7 @@ class LiveGateway:
             delivery = LiveDelivery(self.delivery_path, issuer=self.issuer,
                                     authorize_buyer=checkout.authorize_delivery)
             invoice, customer, sub = checkout.verify_checkout(self.checkout_get,self.items_get)
-            order = dict(invoice=invoice, customer=customer, subscription=sub)
+            order = dict(invoice=invoice, customer=customer, subscription=sub, current_cycle=True)
             if path == '/v1/live/license':
                 bundle = delivery.issue_from_paid_receipt(self.inbox, **order)
                 # The client must receive pinned verification trust independently;
