@@ -2,6 +2,7 @@
 import hmac
 import json
 import os
+import time
 from contextlib import closing
 from pathlib import Path
 import sqlite3
@@ -84,13 +85,15 @@ class LiveDelivery:
                 != [self._policy(self._issuer)]):
             raise ValueError('wrong delivery store or policy')
 
-    def issue_from_paid_receipt(self, inbox, *, invoice, customer, subscription):
-        return self._process(inbox, invoice, customer, subscription, required_token=None)
+    def issue_from_paid_receipt(self, inbox, *, invoice, customer, subscription, current_cycle=False):
+        return self._process(inbox, invoice, customer, subscription, required_token=None,
+                             current_cycle=current_cycle)
 
-    def verify_committed(self, inbox, *, invoice, customer, subscription, token):
+    def verify_committed(self, inbox, *, invoice, customer, subscription, token, current_cycle=False):
         if not valid(token, r'[A-Za-z0-9_-]{1,1900}\.[A-Za-z0-9_-]{1,100}'):
             raise Denied()
-        return self._process(inbox, invoice, customer, subscription, required_token=token)
+        return self._process(inbox, invoice, customer, subscription, required_token=token,
+                             current_cycle=current_cycle)
 
     def revoke_subscription(self, subscription):
         """Trusted private operator only. Persists denial even before first issue."""
@@ -101,7 +104,7 @@ class LiveDelivery:
             self._schema(db)
             db.execute('INSERT OR IGNORE INTO revoked VALUES (?)', (subscription,))
 
-    def _process(self, inbox, invoice, customer, subscription, required_token):
+    def _process(self, inbox, invoice, customer, subscription, required_token, *, current_cycle):
         """Call from trusted operator execution only, after authenticating the buyer.
 
         authorize_buyer is operator-owned and must return a stable opaque 256-bit
@@ -109,13 +112,27 @@ class LiveDelivery:
         email, or browser redirect is used. Returns only after SQLite commits.
         """
         issuer = self._issuer
-        if (type(inbox) is not LiveInbox or inbox.price != issuer.price
+        if (type(current_cycle) is not bool or type(inbox) is not LiveInbox or inbox.price != issuer.price
                 or not valid(invoice, r'in_[A-Za-z0-9]{1,120}')
                 or not ref(customer, 'cus_') or not ref(subscription, 'sub_')):
             raise Denied()
         principal = self._authorize_buyer(invoice, customer, subscription, issuer.price)
         if not valid(principal, r'[0-9a-f]{64}'):
             raise Denied()
+        # Authenticate against the immutable initial Checkout invoice first.
+        # Renewals use only the current paid invoice of that same Stripe
+        # customer/subscription; a browser never supplies the new invoice.
+        origin_invoice = invoice
+        if current_cycle and required_token is not None:
+            with closing(self._connect()) as db:
+                self._schema(db)
+                if not db.execute("""SELECT 1 FROM delivery
+                     WHERE customer=? AND subscription=? AND principal=? AND token=?""",
+                                  (customer,subscription,principal,required_token)).fetchone():
+                    raise Denied()
+        current = issuer.check_current_invoice(customer, subscription) if current_cycle else None
+        if current is not None:
+            invoice = current[0].invoice_id
         with closing(inbox._connect()) as receipts:
             inbox._schema(receipts)
             if not receipts.execute('SELECT 1 FROM receipts WHERE kind=? AND object_id=?',
@@ -135,7 +152,18 @@ class LiveDelivery:
                 raise Denied()
             if required_token is not None and (row is None or not hmac.compare_digest(row[3], required_token)):
                 raise Denied()
-            evidence, now = issuer.check_invoice(customer, subscription, invoice)
+            if current is None:
+                evidence, now = issuer.check_invoice(customer, subscription, invoice)
+            else:
+                evidence, checked = current
+                now = int(time.time())
+                if not 0 <= now-checked <= 5 or not evidence.paid_from <= now < evidence.paid_through:
+                    raise Denied()
+                # The directory and permanent ownership are checked again before
+                # committing the record after the paid-invoice lookup.
+                confirmed = self._authorize_buyer(origin_invoice, customer, subscription, issuer.price)
+                if not valid(confirmed, r'[0-9a-f]{64}') or not hmac.compare_digest(confirmed,principal):
+                    raise Denied()
             trust = issuer.trust(customer, subscription)
             token = (issuer._sign(customer, subscription, evidence.paid_through, now)
                      if row is None else row[3])
