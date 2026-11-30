@@ -1,5 +1,6 @@
 """Bounded, reversible Render entry points for the identity-only pilot."""
 from http import HTTPStatus
+import io
 import os
 from pathlib import Path
 import re
@@ -8,6 +9,7 @@ import time
 
 from .google_sandbox_login import PRIVATE_ID, from_sandbox_environment
 from .google_sandbox_relay import AUTH, IdentityEdge, METHODS, PRIVATE_PORT, PUBLIC_HOST, protect_private
+from .live_oidc_http import FORM, MAX_FORM, RETURN
 from .sandbox_render_edge import QuietServer, ROUTE, handler, verify_env
 
 EXPIRY = 'AEVRIX_SANDBOX_OIDC_UNTIL'
@@ -26,7 +28,7 @@ def lease(value, clock=time.time):
     return end
 
 
-def mount(app, *, deadline, private=False, clock=time.time):
+def mount(app, *, deadline, private=False, clock=time.time, form_post=False):
     """Extend the disabled edge or construct a private TLS-only request handler."""
     base = handler(None)
     class Pilot(base):
@@ -41,7 +43,8 @@ def mount(app, *, deadline, private=False, clock=time.time):
             except UnicodeDecodeError:
                 return None
             path, sep, query=rawtarget.partition('?')
-            if path not in METHODS or method!=METHODS[path] or (sep and path!='/v1/signin/callback'):
+            posted=form_post and path==RETURN
+            if path not in METHODS or method!=('POST' if posted else METHODS[path]) or (sep and (posted or path!=RETURN)):
                 return None
             rows=list(self.headers.raw_items())
             names=[k.lower() for k,_ in rows]
@@ -49,7 +52,7 @@ def mount(app, *, deadline, private=False, clock=time.time):
                     or sum(len(k)+len(v) for k,v in rows)>8192
                     or any(not re.fullmatch(r'[\x20-\x7e]*',v) for _,v in rows)
                     or self.headers.get_all('Host')!=[PUBLIC_HOST]
-                    or self.headers.get('Content-Length','') not in ('','0')
+                    or (not posted and self.headers.get('Content-Length','') not in ('','0'))
                     or set(names).intersection({'authorization','transfer-encoding','expect','trailer',
                                                   'upgrade','content-encoding','range'})
                     or (not private and AUTH.lower() in names)):
@@ -59,6 +62,11 @@ def mount(app, *, deadline, private=False, clock=time.time):
             for field in ('Cookie','Origin') + ((AUTH,) if private else ()):
                 if field in self.headers:
                     env['HTTP_'+field.upper().replace('-','_')]=self.headers[field]
+            if posted:
+                n=self.headers.get('Content-Length','')
+                if self.headers.get('Content-Type')!=FORM or not re.fullmatch('[1-9][0-9]{0,3}',n) or int(n)>MAX_FORM:
+                    return None
+                env.update(CONTENT_LENGTH=n, CONTENT_TYPE=FORM)
             return env
 
         def _identity(self):
@@ -71,6 +79,20 @@ def mount(app, *, deadline, private=False, clock=time.time):
             def capture(status,headers):
                 result.append((int(status[:3]),headers))
             try:
+                if env.get('CONTENT_LENGTH'):
+                    n=int(env['CONTENT_LENGTH'])
+                    buffer=bytearray()
+                    stop=time.monotonic()+3
+                    while len(buffer)<n:
+                        budget=stop-time.monotonic()
+                        if budget<=0:
+                            return self.reply(400)
+                        self.request.settimeout(budget)
+                        part=self.rfile.read1(n-len(buffer))
+                        if not part:
+                            return self.reply(400)
+                        buffer.extend(part)
+                    env['wsgi.input']=io.BytesIO(buffer)
                 body=b''.join(app(env,capture))
                 if len(result)!=1 or body:
                     raise ValueError()
@@ -132,8 +154,8 @@ def run_public(env=os.environ):
     if any('STRIPE' in k and v for k,v in env.items()):
         raise ValueError('Stripe credentials forbidden')
     ca=(ROOT/'aevrix-google-sandbox-relay.pem').read_text()
-    app=IdentityEdge(grant=env.get(GRANT),certificate=ca)
-    with QuietServer(('0.0.0.0',int(env['PORT'])), mount(app,deadline=deadline)) as srv:
+    app=IdentityEdge(grant=env.get(GRANT),certificate=ca,form_post=True)
+    with QuietServer(('0.0.0.0',int(env['PORT'])), mount(app,deadline=deadline,form_post=True)) as srv:
         # Serving health after expiry prevents a Render restart rearming the pilot.
         srv.serve_forever()
 
@@ -142,11 +164,11 @@ def run_private(env=os.environ):
     if env.get('RENDER_SERVICE_ID')!=PRIVATE_ID:
         raise ValueError('wrong private service')
     deadline=lease(env.get(EXPIRY))
-    app=protect_private(from_sandbox_environment(env),env.get(GRANT))
+    app=protect_private(from_sandbox_environment(env,form_post=True),env.get(GRANT),form_post=True)
     ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version=ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(ROOT/'aevrix-google-sandbox-relay.pem',ROOT/'aevrix-google-sandbox-relay.key')
-    with PrivateTLS(('0.0.0.0',PRIVATE_PORT),mount(app,deadline=deadline,private=True),ctx) as srv:
+    with PrivateTLS(('0.0.0.0',PRIVATE_PORT),mount(app,deadline=deadline,private=True,form_post=True),ctx) as srv:
         srv.timeout=.5
         while time.time()<deadline:
             srv.handle_request()
