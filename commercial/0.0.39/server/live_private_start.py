@@ -102,20 +102,27 @@ def render_tls_files():
         yield cert_path,key_path
 
 
-def make_server(env, *, source, state=STATE):
+def make_server(env, *, source, state=STATE, report=lambda _stage: None):
     if (env.get('RENDER')!='true' or env.get('RENDER_SERVICE_TYPE')!='pserv'
             or env.get('RENDER_SERVICE_ID')!=SERVICE
             or env.get('RENDER_DISCOVERY_SERVICE')!=DISCOVERY
             or 'AEVRIX_PRIVATE_BIND_IPV4' in env):
         raise ValueError('exact production private service and dynamic discovery required')
+    report('identity-ok')
     grant=_grant(env.get('AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT'))
+    report('relay-grant-ok')
     # Incomplete configuration must refuse before DNS resolution or bind.
     app=compose(env,source=source,state=state)
+    report('production-state-ok')
     ip=private_address(env)
+    report('private-address-ok')
     # The kernel must allow binding this local address. No wildcard fallback.
     fingerprint=env.get('AEVRIX_PRIVATE_TLS_DER_SHA256')
     if state == STATE:
         with render_tls_files() as (certificate, key):
+            report('mount-staged')
+            pinned_server_context(certificate,key,fingerprint)
+            report('certificate-pin-ok')
             return PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
                 tls_identity=(certificate,key,fingerprint))
     return PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
@@ -124,13 +131,15 @@ def make_server(env, *, source, state=STATE):
 
 def main():
     try:
-        with make_server(os.environ,source=Path(__file__).resolve().parents[1]) as server:
+        with make_server(os.environ,source=Path(__file__).resolve().parents[1],
+                report=lambda stage: print('Live private preflight: '+stage,flush=True)) as server:
             print('Live private webhook listener ready; Checkout closed.',flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         return 0
-    except (OSError, ValueError, TypeError, RuntimeError):
-        print('Live private webhook startup refused; Checkout remains closed.')
+    except (OSError, ValueError, TypeError, RuntimeError) as exc:
+        print('Live private webhook startup refused; Checkout remains closed. '
+              +type(exc).__name__+' errno='+str(getattr(exc,'errno',None)),flush=True)
         return 3
 
 
