@@ -45,7 +45,13 @@ class LiveIssuer:
             raise Denied()
         return self._issue(customer, subscription, invoice)
 
-    def _issue(self, customer, subscription, invoice):
+    def check_invoice(self, customer, subscription, invoice):
+        """Return fresh evidence and time for an exact invoice without signing."""
+        if not ref(invoice, 'in_'):
+            raise Denied()
+        return self._validated(customer, subscription, invoice)
+
+    def _validated(self, customer, subscription, invoice):
         self.trust(customer, subscription)
         e = self._policy._evaluate(customer, subscription, live_mode=True)
         now = int(time.time())
@@ -56,7 +62,14 @@ class LiveIssuer:
                 or any(type(t) is not int for t in (now, e.paid_from, e.paid_through, e.observed_at))
                 or not (0 < e.paid_from <= now < e.paid_through <= 2**63-1 and 0 <= now-e.observed_at <= 300)):
             raise Denied()
+        return e, now
+
+    def _issue(self, customer, subscription, invoice):
+        e, now = self._validated(customer, subscription, invoice)
+        return self._sign(customer, subscription, e.paid_through, now)
+
+    def _sign(self, customer, subscription, paid_through, now):
         payload = json.dumps(dict(customer_id=customer, subscription_id=subscription,
                                   price_id=self.price, live_mode=True, issued_at=now,
-                                  expires_at=min(e.paid_through, now+MAX_LIFETIME)), separators=(',', ':')).encode()
+                                  expires_at=min(paid_through, now+MAX_LIFETIME)), separators=(',', ':')).encode()
         return b64(payload) + '.' + b64(self._key.sign(LIVE_DOMAIN + payload))
