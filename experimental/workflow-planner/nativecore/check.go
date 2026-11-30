@@ -21,6 +21,7 @@ type staticChecker struct {
 	info      Analysis
 	emit      bool
 	positions map[ast.Expr]sourcePosition
+	objectSchemas map[string]*nativeObjectSchema // nil in the public checker
 }
 
 // Check validates all branches and function bodies without evaluating any program
@@ -46,36 +47,7 @@ func checkModeProgram(src string, diagnostic bool, inputs map[string]string, com
 		return Analysis{}, err
 	}
 	c := staticChecker{functions: map[string]*function{}, positions: positions}
-	for _, s := range p {
-		if f := s.fn; f != nil {
-			if c.functions[f.name] != nil {
-				return Analysis{}, c.located(fmt.Errorf("duplicate function %s", f.name), s.pos)
-			}
-			c.functions[f.name] = f
-			c.info.Functions++
-		}
-	}
-	for _, s := range p {
-		if f := s.fn; f != nil {
-			env := map[string]string{}
-			for _, a := range f.params {
-				// Runtime parameter bindings may coincide with function names, but let bindings may not.
-				env[a.name] = a.typ
-				c.info.Variables++
-			}
-			returns, e := c.block(f.body, env, f.result)
-			if e != nil {
-				return Analysis{}, fmt.Errorf("function %s: %w", f.name, e)
-			}
-			if !returns {
-				return Analysis{}, c.located(fmt.Errorf("function %s: missing return on some path", f.name), s.pos)
-			}
-		}
-	}
-	for name := range inputs {
-		if c.functions[name] != nil { return Analysis{}, fmt.Errorf("input conflicts with function") }
-	}
-	if _, err = c.block(p, cloneTypes(inputs), ""); err != nil {
+	if _, err := c.checkTypes(p, inputs); err != nil {
 		return Analysis{}, err
 	}
 	// Count actual compiled opcodes, including ticks, branches and function bodies.
@@ -96,6 +68,43 @@ func checkModeProgram(src string, diagnostic bool, inputs map[string]string, com
 	return c.info, nil
 }
 
+func (c *staticChecker) checkTypes(p []stmt, inputs map[string]string) (map[string]string, error) {
+	for _, s := range p {
+		if f := s.fn; f != nil {
+			if c.functions[f.name] != nil {
+				return nil, c.located(fmt.Errorf("duplicate function %s", f.name), s.pos)
+			}
+			c.functions[f.name] = f
+			c.info.Functions++
+		}
+	}
+	for _, s := range p {
+		if f := s.fn; f != nil {
+			env := map[string]string{}
+			for _, a := range f.params {
+				// Runtime parameter bindings may coincide with function names, but let bindings may not.
+				env[a.name] = a.typ
+				c.info.Variables++
+			}
+			returns, e := c.block(f.body, env, f.result)
+			if e != nil {
+				return nil, fmt.Errorf("function %s: %w", f.name, e)
+			}
+			if !returns {
+				return nil, c.located(fmt.Errorf("function %s: missing return on some path", f.name), s.pos)
+			}
+		}
+	}
+	for name := range inputs {
+		if c.functions[name] != nil { return nil, fmt.Errorf("input conflicts with function") }
+	}
+	env := cloneTypes(inputs)
+	if _, err := c.block(p, env, ""); err != nil {
+		return nil, err
+	}
+	return env, nil
+}
+
 func (c *staticChecker) expr(x ast.Expr, env map[string]string, depth int) (typ string, err error) {
 	if c.positions != nil { defer func() { if err != nil { err = c.located(err, c.positions[x]) } }() }
 	if depth > 64 {
@@ -103,6 +112,16 @@ func (c *staticChecker) expr(x ast.Expr, env map[string]string, depth int) (typ 
 	}
 	bad := func() (string, error) { return "", fmt.Errorf("unsupported expression or type") }
 	switch v := x.(type) {
+	case *ast.CompositeLit:
+		if c.objectSchemas == nil {
+			return bad()
+		}
+		return c.objectLiteralType(v, env, depth)
+	case *ast.SelectorExpr:
+		if c.objectSchemas == nil {
+			return bad()
+		}
+		return c.objectSelectorType(v, env, depth)
 	case *ast.ParenExpr:
 		return c.expr(v.X, env, depth+1)
 	case *ast.Ident:
@@ -144,7 +163,7 @@ func (c *staticChecker) expr(x ast.Expr, env map[string]string, depth int) (typ 
 		}
 		switch v.Op {
 		case token.EQL, token.NEQ:
-			if a != "ints" {
+			if a != "ints" && c.objectSchemas[a] == nil {
 				return "bool", nil
 			}
 		case token.LAND, token.LOR:
@@ -248,6 +267,9 @@ func (c *staticChecker) block(p []stmt, env map[string]string, result string) (r
 			env[s.name] = typ
 			c.info.Variables++
 		case "emit":
+			if c.objectSchemas[typ] != nil {
+				return false, fmt.Errorf("object output not supported")
+			}
 			c.emit = true
 		case "assert":
 			if typ != "bool" {
