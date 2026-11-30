@@ -299,7 +299,10 @@ def mount(app, *, base=None, private=False, checkout=False):
                 self.send_response_only(status,HTTPStatus(status).phrase)
                 if preview:
                     self.send_header('Content-Type','text/html; charset=utf-8')
-                    policy = "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+                    # Browsers can apply form-action to the 303 destination too.
+                    # The relay only ever emits a validated Stripe Checkout URL.
+                    destination = " https://checkout.stripe.com" if checkout else ""
+                    policy = "default-src 'none'; form-action 'self'" + destination + "; frame-ancestors 'none'; base-uri 'none'"
                     if checkout:
                         policy += "; script-src 'sha256-" + _PILOT_SCRIPT_HASH + "'"
                     self.send_header('Content-Security-Policy',policy)
