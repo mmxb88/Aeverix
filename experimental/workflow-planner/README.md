@@ -98,3 +98,8 @@ The optional `corebridge.WithAdaptiveDispatchInterval` API reuses the last worke
 ## Compilation cache contention
 
 The experimental source-only cache now separates compilation from LRU metadata locking; hits and Stats can proceed during a miss, with one compilation active per cache and existing capacity limits. Targeted recovered core: 240 pass events with race/vet, including three new tests. Five alternating rounds: warm lookup median 4129 -> 57.18 ns under concurrent unique compilation; full-batch timings overlap. No whole-engine latency or RAM saving claimed. Full experimental regression and bound-program cache remain pending. [Reproducible evidence](BENCHMARK-CACHE-CONTENTION.md).
+
+
+## Bounded typed-program cache
+
+Opt-in host-owned BoundCache keys immutable prepared programs by exact source, canonical input schema and host permissions. Capacity is bounded by retained keys and instructions, not total RAM. Three new tests and 243 total pass events on a partial reconstructed core with race/vet; full branch and MCP not validated. Five alternating warm-hit trials: 10150 -> 1292 ns/op, 7153 -> 816 B/op, 67 -> 11 allocs/op. No overall speedup, RSS or cloud-cost claim. [Benchmark scope and reproduction](BENCHMARK-BOUND-CACHE.md). No MCP or commercial integration.

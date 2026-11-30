@@ -382,3 +382,5 @@ Experimental research: [live adaptive dispatch benchmark and validation limits](
 Experimental host-only bounded resource sample reuse: [benchmark and validation scope](experimental/workflow-planner/BENCHMARK-DISPATCH-INTERVAL.md). No public or Professional release.
 
 Experimental nativecore cache locking: [contention benchmark and validation limits](experimental/workflow-planner/BENCHMARK-CACHE-CONTENTION.md). Not a public or Professional release.
+
+Experimental typed-program cache: [local benchmark and validation limits](experimental/workflow-planner/BENCHMARK-BOUND-CACHE.md). Not a public or Professional release.
