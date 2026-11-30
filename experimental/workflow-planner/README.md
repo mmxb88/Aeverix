@@ -171,3 +171,8 @@ Experimental 64-bit Linux v1 CPU/memory discovery when v2 mount discovery fails.
 ## Paired process resource benchmark
 
 [Offline RSS/CPU comparison, reproduction and limitations](BENCHMARK-PROCESS.md). Harness fixture tests passed; real AEVRIX binary comparison pending.
+
+
+## Direct historical sampler comparison
+
+300000 verified real local resource calls, five paired trials: 10288 to 2480 B/op (-75.89%), 60 to 30 allocs/op (-50%). Peak RSS and timing ranges overlap; no reliable physical RAM or speed improvement. [Raw samples, source identities and reproduction](BENCHMARK-SAMPLER-HISTORY.md). Sampler-only comparison on a common reconstructed 0.0.29 module, not full engine or MCP validation.

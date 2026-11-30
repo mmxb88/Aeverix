@@ -1,0 +1,13 @@
+package main
+import (
+ "fmt"
+ "os"
+ "strconv"
+ core "github.com/mmxb88/Aeverix/reconstruction/core"
+)
+func main() {
+ if len(os.Args)!=2 {panic("count required")}
+ n,e:=strconv.Atoi(os.Args[1]); if e!=nil || n<1 {panic("invalid count")}
+ for i:=0;i<n;i++ {s:=core.SystemResources(); if !s.MemoryKnown || s.CPUs!=2 || core.AdaptiveWorkers(s)!=2 {panic(fmt.Sprintf("unexpected sample %+v",s))}}
+ fmt.Printf("verified=%d cpus=2 workers=2 memory_known=true\n",n)
+}

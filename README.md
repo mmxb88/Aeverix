@@ -409,3 +409,5 @@ Experimental resource detection: [CPU metric and unified membership parsing](exp
 Experimental resource compatibility: [conservative cgroup v1 fallback](experimental/workflow-planner/CGROUP-V1.md), synthetic v1 evidence only.
 
 Experimental resource evaluation: [paired process RSS/CPU benchmark](experimental/workflow-planner/BENCHMARK-PROCESS.md).
+
+Experimental resource evaluation: [direct historical sampler comparison](experimental/workflow-planner/BENCHMARK-SAMPLER-HISTORY.md).
