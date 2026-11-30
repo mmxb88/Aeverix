@@ -10,3 +10,9 @@ This is a **free, separate Oregon Render test service** with auto-deploy off, no
 - The existing private Render sandbox service and its validated renewal state were not modified.
 
 Next: pair a dedicated Sandbox signing secret with a narrowly scoped candidate, establish storage before accepting any commercial event, and verify delivery of the known test renewal event. No Live destination may point to this service. This does not validate provider delivery or authorize opening sales.
+
+## Real signed Stripe Sandbox delivery passed
+
+On 2026-11-30 UTC, Stripe Workbench manually resent the same existing `invoice.paid` event twice from the dedicated test account to the dedicated free Oregon HTTPS receiver. Stripe showed **HTTP 204** for both attempts. The independent Render application log recorded a verified test signature, `queued` at 02:11:58 UTC and `duplicate` at 02:12:18 UTC on the **same running instance**. The receiver was pinned to one exact test event and retained no raw event or secrets in its logs. Runtime commit `1370256d050e3e05c2197489e9b93b6d4c1b1f9a`, armed test deployment `dep-dc6dgh6c6qcc73bt9mag`. No new payment, no Live calls, and no change to the existing private renewal sandbox. After proving delivery, disabled the isolated Stripe test destination and submitted removal of its test credentials from the free Render service.
+
+This proves genuine Stripe signature verification over public HTTPS and same-process deduplication of one Sandbox event. It does not prove a persistent inbox across restart, automated buyer identity or customer fulfilment. The free rehearsal never processed a payment or issued a licence.
