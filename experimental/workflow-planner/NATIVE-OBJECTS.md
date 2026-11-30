@@ -23,3 +23,19 @@ go test -run '^$' -bench '^BenchmarkNativeObjectLookup$' -benchmem -benchtime=15
 ```
 
 Full engine validation of this commit is pending. Terminal DNS resolution for github.com remains unavailable. Next integration work: typed object schema and canonical encoding, cumulative runtime budgets, static checking and syntax, interpreter/bytecode parity, and versioned JSON/MCP support. Do not expose internal objects as host input until these checks are implemented. No commercial release or costs.
+
+## Typed recursive schema foundation
+
+Added private immutable schemas for int, bool, string and nested object fields. Canonical exact structural keys sort field names and encode nested types with unambiguous delimiters, e.g. `{approved:bool;invoice:{amount:int;};}`. These are internal keys, not accepted source syntax. Matching rejects missing, extra or differently typed fields without coercion. The schema constructor preserves the existing 16-field, 8-level and 256-node limits and charges shared schema children for each occurrence. Only constructor-created private values and schemas are supported. No lists inside objects yet. No parser, VM, cache, host input or wire integration in this step.
+
+Tested the two exact previous object files and the two new schema files together in an isolated Go 1.23 module (Go 1.23.2, Linux amd64, AMD EPYC 9V74, GOMAXPROCS=2, offline). Eight tests passed with race detection, including 32,000 concurrent schema checks and 32,000 concurrent object lookups; go vet passed. Canonical order, type differences, invalid schemas, exact recursive matching and resource ceilings tested. Five matching samples on a preconstructed two-level object with two scalar leaves: 22.12, 22.56, 23.00, 23.11, 25.48 ns/op; median 23.00 ns/op, 0 B/op and 0 allocs/op in every sample. Construction excluded. No comparative speedup, full engine or RSS claim.
+
+Exact schema blobs: 671fb38500a60678695e4376b7025c5a29926bf3 and 8a3da4e0fb7493b9027f9ce9a2cb9d32566e43b8. Reproduce using all four native_object*.go files in a fresh Go 1.23 module, or the complete nativecore module:
+
+```sh
+GOMAXPROCS=2 GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local go test -race -count=1 -v -run '^TestNativeObject'
+go vet ./...
+GOMAXPROCS=2 go test -run '^$' -bench '^BenchmarkNativeObjectSchemaMatch$' -benchmem -benchtime=150ms -count=5
+```
+
+Next: bounded cumulative execution accounting and static field-path resolution; then syntax/VM and reference parity. Full validation of the new commits remains pending.

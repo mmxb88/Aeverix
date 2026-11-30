@@ -205,3 +205,5 @@ Prepared execution avoids the duplicate schema map and validates against its imm
 ## Native object foundation
 
 Internal immutable bounded nested objects with exact path lookup. Four isolated race-enabled tests passed; five lookup samples displayed zero allocations. No language or MCP integration yet. [Design, evidence and remaining gates](NATIVE-OBJECTS.md).
+
+Recursive typed object schemas: canonical internal keys, exact recursive matching and bounded construction. Eight isolated race-enabled tests passed; matching benchmark median 23 ns, zero allocations. See [object research notes](NATIVE-OBJECTS.md). No syntax or VM integration yet.
