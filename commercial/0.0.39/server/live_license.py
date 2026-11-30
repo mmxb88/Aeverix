@@ -51,6 +51,10 @@ class LiveIssuer:
             raise Denied()
         return self._validated(customer, subscription, invoice)
 
+    def check_current_invoice(self, customer, subscription):
+        """Read the active subscription's latest paid invoice from Stripe."""
+        return self._validated(customer, subscription, None)
+
     def _validated(self, customer, subscription, invoice):
         self.trust(customer, subscription)
         e = self._policy._evaluate(customer, subscription, live_mode=True)
