@@ -1,5 +1,7 @@
 # Commercial 0.0.39 — fixed release validation and activation gates
 
+**Latest freeze:** runtime source 0f781e493eadcfdf3db306595640e24a50879bfc, 68 files, 260 expected tests. 88 local tests passed in 2.824s including eight Live offline diagnostic tests. Local check-only: matched 34, missing 34, changed 0, unexpected 0, status preflight_refused, exit 3. Require 68/68 files, 260/260 tests, exit 0 and passed status in an independently verified full checkout. All older freeze counts below are historical. Stripe Live remains disabled; see README-live-review.md.
+
 **Current freeze supersedes the historical validation below:** runtime source 065d9058fb9ac4e1f44b23828b20a2b23143d7d1, 66 files, 252 expected tests. 80/80 local tests passed in 2.780 s (nine new renewal tests). Updated checker and manifest hashes verified; local preflight matched 32 files, 34 missing, no changed or unexpected files, status preflight_refused. Full positive regression pending. Commands below remain unchanged; require matched 66, expected_tests and tests both 252, exit 0, status passed. The earlier 243-test freeze and its evidence below are historical, not the current acceptance target. Renewal is assisted, not automated delivery; see README-renewal.md.
 
 ## Freeze source and validate
