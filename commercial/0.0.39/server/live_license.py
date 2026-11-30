@@ -78,11 +78,21 @@ class LiveIssuer:
                     subscription_id=subscription, price_id=self.price, live_mode=True)
 
     def issue(self, customer, subscription):
+        return self._issue(customer, subscription, None)
+
+    def issue_for_invoice(self, customer, subscription, invoice):
+        """Require the current paid invoice to match an independently selected receipt."""
+        if not ref(invoice, 'in_'):
+            raise Denied()
+        return self._issue(customer, subscription, invoice)
+
+    def _issue(self, customer, subscription, invoice):
         self.trust(customer, subscription)
         e = self._policy._evaluate(customer, subscription, live_mode=True)
         now = int(time.time())
         if (not isinstance(e, Evidence) or (e.customer_id, e.subscription_id, e.price_id) != (customer, subscription, self.price)
-                or not ref(e.invoice_id, 'in_') or e.live_mode is not True or e.active is not True
+                or not ref(e.invoice_id, 'in_') or (invoice is not None and e.invoice_id != invoice)
+                or e.live_mode is not True or e.active is not True
                 or e.paid is not True or e.complete is not True or e.refunded is not False or e.disputed is not False
                 or any(type(t) is not int for t in (now, e.paid_from, e.paid_through, e.observed_at))
                 or not (0 < e.paid_from <= now < e.paid_through <= 2**63-1 and 0 <= now-e.observed_at <= 300)):
