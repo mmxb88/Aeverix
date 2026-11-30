@@ -30,3 +30,7 @@ References: [Stripe go-live checklist](https://docs.stripe.com/get-started/check
 - Two Sandbox SQLite databases are now encrypted, saved separately, and restored outside Render with verified integrity. This is not a full service/configuration backup. Keep the former deployment and all original Sandbox files in place until operational rollback and separate recovery-key custody are confirmed.
 - The readback-verified preflight `aevrix_render_disarmed.py` (SHA-256 `31c15115525cd815331fc1c2e3dae23d7e480221a5a7b36473d14fa252fa3b56`) passed four local tests. It also ran in the actual private Render shell, with an explicit allowlist of platform environment variables only. It wrote, flushed, read, and removed one temporary probe on the existing persistent disk. It refused a synthetic Sandbox variable. The new production directory was empty after the check.
 - No service cutover or standing listener, no Stripe operations, no change to the running Sandbox. This is a preflight for the production directory, not a deployed payment gateway.
+
+### Private HTTPS smoke test
+
+The exact smoke fixture (SHA-256 `5cec09fead3dfb758feea3e392de1f4675dfcf186a78448651fa79db85224cd8`) ran in the private Render service shell with only platform variables. Six checks passed over a real loopback TLS connection: pinned certificate and health OK, Checkout, Live webhook, licence and download unavailable, and an untrusted certificate rejected. The temporary key and listener retired after the test. Zero calls to Stripe. No production edge or service cutover tested in this run.
