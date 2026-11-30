@@ -1,0 +1,390 @@
+"""Production Google identity bridge, with no payment or entitlement routes."""
+import base64
+import hashlib
+import hmac
+import http.client
+import io
+import re
+import ssl
+import time
+from http import HTTPStatus
+from http.server import HTTPServer
+
+from .sandbox_render_edge import handler
+from urllib.parse import urlsplit
+
+from .live_webhook_relay import _grant as webhook_grant, _reply
+
+
+class Gateway:
+    reply = staticmethod(_reply)
+
+ISSUER = "https://accounts.google.com"
+AUTHORIZE = ISSUER + "/o/oauth2/v2/auth"
+EDGE = "https://aevrix-billing.onrender.com"
+COOKIE, SESSION = "__Host-aevrix-login", "__Host-aevrix-session"
+START, RETURN = "/v1/signin", "/v1/signin/callback"
+STATUS, LOGOUT = "/v1/signin/session", "/v1/signin/logout"
+FORM, MAX_FORM = "application/x-www-form-urlencoded", 4096
+from .live_webhooks import valid
+
+PUBLIC_HOST = urlsplit(EDGE).netloc
+PRIVATE_HOST = 'aevrix-sandbox-private-0vrm'
+PRIVATE_PORT = 10045
+AUTH = 'X-Aevrix-Production-Identity'
+AUTH_ENV = 'HTTP_X_AEVRIX_PRODUCTION_IDENTITY'
+METHODS = {START:'GET', RETURN:'GET', STATUS:'GET', LOGOUT:'POST'}
+STATUSES = {200,303,400,401,403,404,405,429,503}
+
+
+def _grant(value):
+    if not valid(value,r'[A-Za-z0-9_-]{43}'):
+        raise ValueError('independent relay grant required')
+    return value
+
+
+def identity_grant(secret):
+    material=hmac.new(webhook_grant(secret).encode("ascii"),b"aevrix.production.identity.relay.v1",hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(material).decode("ascii").rstrip("=")
+
+
+def _request(env, *, form_post=False):
+    p=env.get('PATH_INFO')
+    posted=form_post and p==RETURN
+    length=env.get('CONTENT_LENGTH','')
+    if (env.get('wsgi.url_scheme')!='https' or env.get('HTTP_HOST')!=PUBLIC_HOST
+            or env.get('SCRIPT_NAME') or (not posted and length not in ('','0'))
+            or any(k in env for k in ('HTTP_AUTHORIZATION','HTTP_TRANSFER_ENCODING',
+                                      'HTTP_CONTENT_LENGTH','HTTP_RANGE'))):
+        return None
+    if p not in METHODS or env.get('REQUEST_METHOD')!=('POST' if posted else METHODS[p]):
+        return None
+    query, cookies, origin = (env.get('QUERY_STRING',''),env.get('HTTP_COOKIE',''),
+                              env.get('HTTP_ORIGIN',''))
+    if (not valid(query,r'[\x21-\x7e]{0,4096}') or ('#' in query) or (query and p!=RETURN)
+            or not valid(cookies,r'[\x20-\x7e]{0,4096}')
+            or origin not in (('', 'null', ISSUER) if posted else ('', EDGE)) or (p==LOGOUT and origin!=EDGE) or (posted and query)):
+        return None
+    if not posted:
+        return p,query,cookies,origin,b''
+    if env.get('CONTENT_TYPE')!=FORM or not valid(length,r'[1-9][0-9]{0,3}') or int(length)>MAX_FORM:
+        return None
+    data=env['wsgi.input'].read(int(length))
+    if len(data)!=int(length):
+        return None
+    return p,query,cookies,origin,data
+
+
+def protect_private(app, grant, *, form_post=False):
+    grant = _grant(grant)
+    def protected(env, start):
+        presented=env.get(AUTH_ENV)
+        if (not valid(presented,r'[A-Za-z0-9_-]{43}')
+                or not hmac.compare_digest(grant,presented)):
+            return Gateway.reply(start,403)
+        parsed=_request(env,form_post=form_post)
+        if parsed is None:
+            return Gateway.reply(start,403)
+        env=dict(env)
+        env.pop(AUTH_ENV)
+        if parsed[4]:
+            env['wsgi.input']=io.BytesIO(parsed[4])
+        return app(env,start)
+    return protected
+
+
+def pinned_context(pem):
+    if type(pem) is not str or not 1<=len(pem)<=16384 or pem.count('-----BEGIN CERTIFICATE-----')!=1:
+        raise ValueError('one explicitly trusted private certificate required')
+    ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+    ctx.load_verify_locations(cadata=pem)
+    return ctx
+
+
+def _cookies_are_expected(values, form_post):
+    names=set()
+    for v in values:
+        site='None' if form_post and v.startswith(COOKIE+'=') else 'Lax'
+        prefix, sep, age=v.partition(f'; Path=/; Secure; HttpOnly; SameSite={site}; Max-Age=')
+        name, equal, data = prefix.partition('=')
+        if (not sep or not equal or name in names or name not in (COOKIE,SESSION)
+                or (not data and age!='0')
+                or (data and (not valid(data,r'[A-Za-z0-9_-]{43}')
+                              or age!=('300' if name==COOKIE else '600')))):
+            return False
+        names.add(name)
+    return len(names)<=2
+
+
+def _filtered(path, r, form_post=False):
+    if (r.status not in STATUSES or r.headers.get_all('Transfer-Encoding') or r.headers.get_all('Cache-Control')!=['no-store']
+            or r.headers.get_all('Content-Length')!=['0'] or r.read(1)):
+        raise ValueError()
+    location=r.headers.get_all('Location',[])
+    cookies=r.headers.get_all('Set-Cookie',[])
+    if r.status==303:
+        if len(location)!=1:
+            raise ValueError()
+        link=location[0]
+        if path==START and valid(link,r'[\x21-\x7e]{1,8192}') and link.startswith(AUTHORIZE+'?') and '#' not in link:
+            expected={COOKIE}
+        elif path==RETURN and link==STATUS:
+            expected={COOKIE,SESSION}
+        else:
+            raise ValueError()
+    else:
+        expected={SESSION} if path==LOGOUT and r.status==200 else set()
+        if location:
+            raise ValueError()
+    if (not _cookies_are_expected(cookies, form_post)
+            or {v.split('=',1)[0] for v in cookies}!=expected
+            or (path==RETURN and r.status==303 and not any(v.startswith(COOKIE+'=;') for v in cookies))
+            or (path==LOGOUT and cookies and not cookies[0].startswith(SESSION+'=;'))):
+        raise ValueError()
+    return tuple([('Location',x) for x in location]+[('Set-Cookie',x) for x in cookies])
+
+
+class IdentityEdge:
+    """Edge-to-private HTTPS only. No caller-supplied destination or credentials."""
+    def __init__(self, *, grant, certificate, form_post=False):
+        self.form_post=form_post
+        self.grant=_grant(grant)
+        self.ctx=pinned_context(certificate)
+
+    def _socket(self):
+        return http.client.HTTPSConnection(PRIVATE_HOST,PRIVATE_PORT,timeout=4,context=self.ctx)
+
+    def __call__(self, env, start):
+        if env.get('PATH_INFO') not in METHODS:
+            return Gateway.reply(start,404)
+        item=_request(env,form_post=self.form_post)
+        if item is None or AUTH_ENV in env:
+            return Gateway.reply(start,400)
+        path,query,cookies,origin,body=item
+        headers={'Host':PUBLIC_HOST,AUTH:self.grant,'Connection':'close'}
+        if cookies:
+            headers['Cookie']=cookies
+        if origin:
+            headers['Origin']=origin
+        con=self._socket()
+        try:
+            if body:
+                headers['Content-Type']=FORM
+            con.request('POST' if body else METHODS[path],path+('?' + query if query else ''),
+                        headers=headers,body=body if body else None)
+            r=con.getresponse()
+            return Gateway.reply(start,r.status,extra=_filtered(path,r,self.form_post))
+        except (ValueError,OSError,http.client.HTTPException):
+            return Gateway.reply(start,503)
+        finally:
+            con.close()
+
+
+def mount(app, *, base=None, private=False):
+    """Extend one existing edge, or handle identity alone on the private port."""
+    if base is None:
+        base = handler(None,host=PUBLIC_HOST)
+    form_post=True
+    class Pilot(base):
+        def _parse_identity(self):
+            raw=self.raw_requestline
+            match=re.fullmatch(rb'(GET|POST) (/[^\x00-\x20#]{0,4140}) HTTP/1\.[01]\r\n',raw)
+            if not match:
+                return None
+            method=match[1].decode('ascii')
+            try:
+                rawtarget=match[2].decode('ascii')
+            except UnicodeDecodeError:
+                return None
+            path, sep, query=rawtarget.partition('?')
+            posted=form_post and path==RETURN
+            if path not in METHODS or method!=('POST' if posted else METHODS[path]) or (sep and (posted or path!=RETURN)):
+                return None
+            rows=list(self.headers.raw_items())
+            names=[k.lower() for k,_ in rows]
+            if (len(names)>40 or len(set(names))!=len(names)
+                    or sum(len(k)+len(v) for k,v in rows)>8192
+                    or any(not re.fullmatch(r'[\x20-\x7e]*',v) for _,v in rows)
+                    or self.headers.get_all('Host')!=[PUBLIC_HOST]
+                    or (not posted and self.headers.get('Content-Length','') not in ('','0'))
+                    or set(names).intersection({'authorization','transfer-encoding','expect','trailer',
+                                                  'upgrade','content-encoding','range'})
+                    or 'x-aevrix-live-relay' in names
+                    or (not private and AUTH.lower() in names)):
+                return None
+            env={'PATH_INFO':path,'REQUEST_METHOD':method,'wsgi.url_scheme':'https',
+                 'HTTP_HOST':PUBLIC_HOST,'QUERY_STRING':query}
+            for field in ('Cookie','Origin') + ((AUTH,) if private else ()):
+                if field in self.headers:
+                    env['HTTP_'+field.upper().replace('-','_')]=self.headers[field]
+            if posted:
+                n=self.headers.get('Content-Length','')
+                if self.headers.get('Content-Type')!=FORM or not re.fullmatch('[1-9][0-9]{0,3}',n) or int(n)>MAX_FORM:
+                    return None
+                env.update(CONTENT_LENGTH=n, CONTENT_TYPE=FORM)
+            return env
+
+        def _identity(self):
+            env=self._parse_identity()
+            if env is None:
+                return self.reply(400)
+            result=[]
+            def capture(status,headers):
+                result.append((int(status[:3]),headers))
+            try:
+                if env.get('CONTENT_LENGTH'):
+                    n=int(env['CONTENT_LENGTH'])
+                    buffer=bytearray()
+                    stop=time.monotonic()+3
+                    while len(buffer)<n:
+                        budget=stop-time.monotonic()
+                        if budget<=0:
+                            return self.reply(400)
+                        self.request.settimeout(budget)
+                        part=self.rfile.read1(n-len(buffer))
+                        if not part:
+                            return self.reply(400)
+                        buffer.extend(part)
+                    env['wsgi.input']=io.BytesIO(buffer)
+                body=b''.join(app(env,capture))
+                if len(result)!=1 or body:
+                    raise ValueError()
+                status,headers=result[0]
+                selected=[(k,v) for k,v in headers if k in ('Location','Set-Cookie')]
+                preview=(not private and env['PATH_INFO']==STATUS and status==200)
+                page = (b'<!doctype html><html lang="fr"><meta charset="utf-8">'
+                        b'<title>AEVRIX Professional</title><h1>Connexion Google confirm&eacute;e</h1>'
+                        b'<p>Aper&ccedil;u de l&#39;espace client. Les ventes sont ferm&eacute;es.</p>'
+                        b'<form method="post" action="/v1/signin/logout"><button>Se d&eacute;connecter</button></form></html>'
+                        if preview else b'')
+                self.send_response_only(status,HTTPStatus(status).phrase)
+                if preview:
+                    self.send_header('Content-Type','text/html; charset=utf-8')
+                    self.send_header('Content-Security-Policy',"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+                for k,v in selected:
+                    self.send_header(k,v)
+                self.send_header('Cache-Control','no-store')
+                self.send_header('Referrer-Policy','no-referrer')
+                self.send_header('X-Content-Type-Options','nosniff')
+                self.send_header('Content-Length',str(len(page)))
+                self.send_header('Connection','close')
+                self.end_headers()
+                if page:
+                    self.wfile.write(page)
+                self.close_connection=True
+            except (OSError,ValueError,TypeError):
+                self.close_connection=True
+
+        def do_GET(self):
+            if self.path.partition('?')[0] in METHODS:
+                return self._identity()
+            if not private:
+                return super().do_GET()
+            return self.reply(404)
+
+        def do_HEAD(self):
+            if not private and self.path.partition('?')[0] not in METHODS:
+                return super().do_HEAD()
+            return self.reply(404)
+
+        def do_POST(self):
+            if self.path.partition('?')[0] in METHODS:
+                return self._identity()
+            if not private:
+                return super().do_POST()
+            return self.reply(404)
+    return Pilot
+
+
+class PrivateTLS(HTTPServer):
+    request_queue_size=8
+
+    def handle_error(self,*_):
+        pass
+
+    def __init__(self,address,request_handler,tls):
+        self.tls=tls
+        super().__init__(address,request_handler)
+    def get_request(self):
+        sock,address=super().get_request()
+        try:
+            sock.settimeout(3)
+            return self.tls.wrap_socket(sock,server_side=True),address
+        except OSError:
+            sock.close()
+            raise
+
+
+
+def preview_app(env):
+    from .beta import Denied
+    from .google_sandbox_login import GoogleKeyVerifier, TOKEN, PRIVATE_ID
+    from .live_buyer_identity import VerifiedSubject
+    from .live_oidc_exchange import OidcCodeExchange
+    from .live_oidc_flow import LiveOidcFlow, _digest
+    from .live_oidc_http import SignInHttp, SESSION_TTL, MAX_SESSIONS
+    from secrets import token_urlsafe
+    from threading import Lock
+
+    if (env.get('RENDER')!='true' or env.get('RENDER_SERVICE_TYPE')!='pserv'
+            or env.get('RENDER_SERVICE_ID')!=PRIVATE_ID or env.get('AEVRIX_LIVE_ORIGIN')!=EDGE):
+        raise ValueError('exact private Live identity service required')
+    client=env.get('AEVRIX_LIVE_GOOGLE_CLIENT')
+    if (not valid(client,r'[0-9]{6,20}-[a-z0-9]{16,64}\.apps\.googleusercontent\.com')
+            or client==env.get('AEVRIX_LIVE_SANDBOX_GOOGLE_CLIENT')):
+        raise ValueError('distinct Live Google client required')
+
+    class Preview:
+        issuer, audience=ISSUER,client
+        def resolve(self, identity):
+            if (type(identity) is not VerifiedSubject or (identity.issuer,identity.audience)!=(ISSUER,client)):
+                raise Denied()
+            # No Stripe customer, entitlement, or identity fields are kept.
+            return True
+
+    class PreviewSessions:
+        def __init__(self):
+            self.rows,self.lock={},Lock()
+
+        def issue(self, proof, previous=None):
+            if proof is not True:
+                raise Denied()
+            token=token_urlsafe(32)
+            key,now=_digest(token),time.monotonic()
+            with self.lock:
+                self.rows={k: end for k,end in self.rows.items() if end>now}
+                if valid(previous,r'[A-Za-z0-9_-]{43}'):
+                    self.rows.pop(_digest(previous),None)
+                if len(self.rows)>=MAX_SESSIONS or key in self.rows:
+                    raise Denied()
+                self.rows[key]=now+SESSION_TTL
+            return token
+
+        def resolve(self, token):
+            if not valid(token,r'[A-Za-z0-9_-]{43}'):
+                raise Denied()
+            key=_digest(token)
+            with self.lock:
+                if self.rows.get(key,0)<=time.monotonic():
+                    self.rows.pop(key,None)
+                    raise Denied()
+            return True
+
+        def drop(self, token):
+            if valid(token,r'[A-Za-z0-9_-]{43}'):
+                with self.lock:
+                    self.rows.pop(_digest(token),None)
+
+    redirect=EDGE+RETURN
+    verifier=GoogleKeyVerifier(client)
+    exchange=OidcCodeExchange(token_endpoint=TOKEN,client_id=client,
+                              client_secret=env.get('AEVRIX_LIVE_GOOGLE_SECRET'),redirect_uri=redirect)
+    flow=LiveOidcFlow(token_verifier=verifier,directory=Preview(),authorize_url=AUTHORIZE,
+                    redirect_uri=redirect,exchange_code=exchange,form_post=True)
+    return SignInHttp(external_origin=EDGE,flow=flow,sessions=PreviewSessions())
+
+
+def private_identity_listener(env, address, tls):
+    protected=protect_private(preview_app(env),identity_grant(env.get('AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT')),form_post=True)
+    return PrivateTLS((address,PRIVATE_PORT),mount(protected,private=True),tls)
