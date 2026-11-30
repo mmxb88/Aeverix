@@ -6,6 +6,11 @@ The original verifier passed on PR #24 head `169838fd8a26a411f601f6b8031fe25bec6
 
 
 
+
+### Render Sandbox follow-up — 2026-11-30 UTC
+
+On the existing private Render Sandbox, the deployed original probe returned `ready` with unauthenticated Stripe HTTPS `401`, `private_service: true`, and `stripe_writes: 0`. No previous saved proof was present on the sandbox disk. The full masked run returned `not_validated` in `sandbox_renewal` with authenticated request HTTP `401`, `stripe_writes: 0`. Separately, the Stripe connector verified that the exact existing sandbox subscription is active and its latest USD 19 invoice is paid with reason `subscription_cycle` and `livemode: false`. Connector authorization is not the hosted probe credential. A valid restricted Sandbox credential is still required. No payment, production operation, setting, or tax change.
+
 Latest freeze: source 3c3c4697b4944532789ba52b20d4e1d26e55f14f, 85 runtime files, 321 expected tests. All 83 preceding runtime blobs unchanged, two added. Actual targeted local run: 61/61 passed (11.906s), seven new private operator handoff tests and 54 existing Live tests. Both new runtime hashes match tested bytes. Full regression remains pending; no complete private checkout mounted. Private handoff is saved locally, not delivered. No Stripe or Render changes, actual payment or additional cost.
 
 
