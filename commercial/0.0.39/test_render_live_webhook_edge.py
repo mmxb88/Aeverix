@@ -7,7 +7,7 @@ import threading
 from unittest import TestCase
 
 from server.live_webhook_http import PATH, LiveWebhookEndpoint
-from server.render_live_webhook_edge import Closed, QuietBoundedServer, build
+from server.render_live_webhook_edge import Closed, HOST, SERVICE, QuietBoundedServer, build
 from server.sandbox_render_edge import PUBLIC
 from test_live_private_start import GRANT, LivePrivateStartTests
 from test_live_webhooks import NOW, SANDBOX, event, signed
@@ -17,10 +17,11 @@ from test_render_ingress_rehearsal import ENV
 class RenderLiveWebhookEdgeTests(TestCase):
     def test_only_signed_live_receipts_cross_to_private_disk(self):
         f=LivePrivateStartTests(); f.setUp(); self.addCleanup(f.doCleanups)
-        host='billing.example.invalid'
+        host=HOST
         f.receiver=LiveWebhookEndpoint(f.f.inbox,host,clock=lambda:NOW)
         f.server()
-        config=dict(ENV, AEVRIX_LIVE_EDGE_MODE='webhook-only',
+        config=dict(ENV, RENDER_SERVICE_ID=SERVICE, RENDER_EXTERNAL_HOSTNAME=host,
+                    RENDER_EXTERNAL_URL='https://'+host, AEVRIX_LIVE_EDGE_MODE='webhook-only',
                     AEVRIX_LIVE_EDGE_PUBLIC_ORIGIN='https://'+host,
                     AEVRIX_LIVE_EDGE_CERT_B64=b64encode(f.pem).decode(),
                     AEVRIX_LIVE_EDGE_CERT_SHA256=sha256(f.pem).hexdigest(),
@@ -29,6 +30,8 @@ class RenderLiveWebhookEdgeTests(TestCase):
         for origin in ('https://'+PUBLIC, 'https://sandbox.example.invalid', 'https://'+host+'/other',
                        'https://user@'+host, 'http://'+host):
             self.assertEqual(build(dict(config,AEVRIX_LIVE_EDGE_PUBLIC_ORIGIN=origin)),(10000,Closed,False))
+        with self.assertRaises(ValueError):
+            build(dict(config, RENDER_SERVICE_ID=ENV['RENDER_SERVICE_ID']))
         _,handler,armed=build(config)
         self.assertTrue(armed)
         with QuietBoundedServer(('127.0.0.1',0),handler) as edge:

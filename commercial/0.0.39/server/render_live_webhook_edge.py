@@ -3,13 +3,14 @@ from base64 import b64decode
 from binascii import Error as Base64Error
 import os
 import re
-from urllib.parse import urlsplit
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler
 
 from .live_ingress_rehearsal import _STATUSES
 from .live_webhook_http import PATH
 from .live_webhook_relay import AUTH, LiveWebhookRelay
-from .render_ingress_rehearsal import Closed, QuietBoundedServer
-from .sandbox_render_edge import handler, verify_env
+from .render_ingress_rehearsal import QuietBoundedServer
+from .sandbox_render_edge import handler
 
 _PREFIX = 'AEVRIX_LIVE_EDGE_'
 _FIELDS = frozenset(_PREFIX + n for n in ('MODE', 'PUBLIC_ORIGIN', 'CERT_B64', 'CERT_SHA256', 'GRANT'))
@@ -18,16 +19,45 @@ _CLOSED = frozenset(('/v1/live/checkout', '/v1/live/license', '/v1/live/download
     '/v1/signin/session', '/v1/signin/logout'))
 
 
+HOST = 'aevrix-billing.onrender.com'
+SERVICE = 'srv-dc6tl0d9fdbs7399i3gg'
+
+
+class Closed(BaseHTTPRequestHandler):
+    server_version = 'AEVRIX'
+    sys_version = ''
+    def log_message(self, *_):
+        pass
+    def route(self):
+        if self.headers.get_all('Host') != [HOST] or self.headers.get_all('Transfer-Encoding'):
+            status, body = 400, b''
+        elif self.path == '/healthz' and self.command in ('GET', 'HEAD'):
+            status, body = 200, b'aevrix production gateway: checkout closed\n'
+        else:
+            status, body = 503, b''
+        self.send_response_only(status, HTTPStatus(status).phrase)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Content-Type', 'text/plain; charset=utf-8')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        self.close_connection = True
+        if body and self.command != 'HEAD':
+            self.wfile.write(body)
+    do_GET = do_HEAD = do_POST = route
+
+
+def verify_env(env):
+    if (env.get('RENDER') != 'true' or env.get('RENDER_SERVICE_TYPE') != 'web'
+            or env.get('RENDER_SERVICE_ID') != SERVICE or env.get('RENDER_EXTERNAL_HOSTNAME') != HOST
+            or env.get('RENDER_EXTERNAL_URL') != 'https://'+HOST):
+        raise ValueError('the dedicated Live gateway is required')
+
+
 def production_host(origin):
-    """The Render identification URL is never the Live webhook origin."""
-    local = urlsplit(origin)
-    host = local.hostname or ''
-    pattern = r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}'
-    if (origin != 'https://'+host or len(host)>253 or not re.fullmatch(pattern, host)
-            or host.endswith('.onrender.com') or host == 'onrender.com'
-            or any(word in host.split('.')[0] for word in ('sandbox', 'preflight', 'staging', 'test'))):
+    if origin != 'https://'+HOST:
         raise ValueError('canonical dedicated production HTTPS origin required')
-    return host
+    return HOST
 
 
 def build(env):
