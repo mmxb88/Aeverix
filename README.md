@@ -399,3 +399,5 @@ Experimental shared resource observations: [local combined adaptive benchmark](e
 Experimental validation: see [the exact-commit local regression gate](experimental/workflow-planner/README.md#exact-commit-local-validation-gate). This is an opt-in development tool; it does not change public or Professional releases.
 
 Experimental resource detection: [bounded Linux mount-table compatibility](experimental/workflow-planner/BENCHMARK-MOUNTINFO.md), local tests only.
+
+Experimental resource compatibility: [alternate cgroup v2 mount discovery](experimental/workflow-planner/BENCHMARK-ALTERNATE-MOUNT.md).

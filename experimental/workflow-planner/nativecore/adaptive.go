@@ -130,16 +130,20 @@ func cpuLimit(raw string, current int) (int, error) {
 	return min(current, int(min(max(q/p, 1), uint64(MaxSchedulerWorkers)))), nil
 }
 
-// SystemResources supports a conventional cgroup v2 mount at /sys/fs/cgroup
-// rooted at / in the visible mount namespace. Hidden ancestor limits, cgroup v1,
-// and other mounts are not inferred. No host memory or CPU utilization claim.
+// SystemResources supports conventional and unambiguous alternate cgroup v2
+// mounts rooted at / in the visible namespace. Hidden ancestor limits and
+// cgroup v1 are not inferred. No host memory or CPU utilization claim.
 func SystemResources() ResourceSample {
 	fallback := ResourceSample{CPUs: 1}
 	if runtime.GOOS != "linux" {
 		return fallback
 	}
+	root := "/sys/fs/cgroup"
 	if !hasConventionalCgroupMount("/proc/self/mountinfo") {
-		return fallback
+		root = alternateCgroupMount("/proc/self/mountinfo")
+		if root == "" {
+			return fallback
+		}
 	}
 	cg, e := smallRead("/proc/self/cgroup")
 	if e != nil {
@@ -154,7 +158,7 @@ func SystemResources() ResourceSample {
 	if rel == "" || filepath.Clean(rel) != rel {
 		return fallback
 	}
-	return readResources("/sys/fs/cgroup", rel, runtime.GOMAXPROCS(0), smallRead)
+	return readResources(root, rel, runtime.GOMAXPROCS(0), smallRead)
 }
 func readResources(root, rel string, cpus int, read func(string) (string, error)) ResourceSample {
 	fallback := ResourceSample{CPUs: 1}

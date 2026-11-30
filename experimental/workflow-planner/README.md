@@ -146,3 +146,8 @@ The validator extracts only the exact committed experimental tree, verifies ever
 ## Bounded Linux mount-table compatibility
 
 The experimental sampler supports larger conventional cgroup v2 mount tables via a bounded fallback while preserving the existing small-file allocation median. See [local evidence and limitations](BENCHMARK-MOUNTINFO.md). Cloud and full-branch validation remain pending.
+
+
+## Alternate cgroup v2 mount discovery
+
+The conventional path is retained; a bounded fallback handles a single alternate full-root cgroup2 mount. [Synthetic compatibility tests and local benchmark](BENCHMARK-ALTERNATE-MOUNT.md). No cloud or RSS claim.
