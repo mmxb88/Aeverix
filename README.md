@@ -14,6 +14,10 @@ AEVRIX is a reconstructed, resource-aware language and local execution runtime f
 The private 0.0.29 archive independently installed offline with scripts disabled (SHA-256 `08f66c7fba41cfd778c9db3985bcee0f72b8ab9920cdfe4120b76b617c2efe71`). MCP SDK 1.32.2 initialized version 0.0.29, listed `aevrix_batch`, `aevrix_check`, `aevrix_run`, and verified that output is denied by default and `42` is returned with the host's explicit `--allow-emit` grant. The official publisher's `validate` command accepted the matching `server.json`. These checks were performed on the private, `UNLICENSED` distribution and do not publish or relicense it.
 
 
+## Professional 0.0.39 — hosted Stripe Sandbox renewal
+
+The original probe ran on private Render and [passed authenticated Sandbox renewal](recovery/commercial-039-release-validation.md#render-sandbox-renewal--authenticated-acceptance-passed-2026-11-30-utc): paid current cycle, signed licence, archive integrity and local revocation, with a receipt verified on disk. This is a loopback-hosted Sandbox check, not public webhook delivery or Live activation.
+
 ## Professional 0.0.39 — full local regression
 
 An independent run of the unchanged verifier matched **85/85** frozen files and passed **321/321** tests on PR #24 commit `169838fd8a26a411f601f6b8031fe25bec6b8bb1`. See [release validation evidence](recovery/commercial-039-release-validation.md#independent-full-regression--2026-11-30-utc). Linux, loopback only, no provider credentials. This does not verify automatic Live delivery or authorize opening Checkout.
