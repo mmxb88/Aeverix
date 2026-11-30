@@ -86,14 +86,27 @@ func smallRead(path string) (string, error) {
 		return "", e
 	}
 	defer f.Close()
-	b, e := io.ReadAll(io.LimitReader(f, 8193))
-	if e != nil {
-		return "", e
+	// A stack buffer avoids ReadAll's growing heap buffers and LimitReader.
+	// Read until EOF: procfs may report size zero and return short reads.
+	var buf [8193]byte
+	used := 0
+	for used < len(buf) {
+		n, err := f.Read(buf[used:])
+		used += n
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return "", err
+		}
+		if n == 0 {
+			return "", io.ErrNoProgress
+		}
 	}
-	if len(b) > 8192 {
+	if used > 8192 {
 		return "", errors.New("resource file too large")
 	}
-	return strings.TrimSpace(string(b)), nil
+	return strings.TrimSpace(string(buf[:used])), nil
 }
 func number(s string) (uint64, error) { return strconv.ParseUint(s, 10, 64) }
 func cpuLimit(raw string, current int) (int, error) {
