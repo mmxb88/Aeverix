@@ -45,8 +45,9 @@ class LiveOidcFlow:
     """In-memory state lost on restart, never accepted by a second worker."""
 
     def __init__(self, *, token_verifier, directory, authorize_url, redirect_uri,
-                 exchange_code, monotonic=time.monotonic, utc=time.time):
+                 exchange_code, monotonic=time.monotonic, utc=time.time, form_post=False):
         self.verifier, self.directory = token_verifier, directory
+        self.form_post = form_post is True
         if ((token_verifier.issuer, token_verifier.audience) !=
                 (directory.issuer, directory.audience)):
             raise ValueError('OIDC configuration must match the buyer directory')
@@ -68,12 +69,16 @@ class LiveOidcFlow:
             if len(self._pending) >= MAX_PENDING or key in self._pending:
                 raise Denied()
             self._pending[key] = _Pending(_digest(browser), nonce, pkce, now+TTL)
-        query = urlencode(dict(response_type='code', scope='openid',
+        params = dict(response_type='code', scope='openid',
                                client_id=self.verifier.audience,
                                redirect_uri=self.redirect_uri, state=state,
                                nonce=nonce, code_challenge=challenge,
-                               code_challenge_method='S256'))
-        cookie = f'{COOKIE}={browser}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age={TTL}'
+                               code_challenge_method='S256')
+        if self.form_post:
+            params['response_mode'] = 'form_post'
+        query = urlencode(params)
+        same_site = 'None' if self.form_post else 'Lax'
+        cookie = f'{COOKIE}={browser}; Path=/; Secure; HttpOnly; SameSite={same_site}; Max-Age={TTL}'
         return BeginLogin(self.authorize_url+'?'+query, cookie)
 
     def finish(self, *, state, browser_cookie, code):
