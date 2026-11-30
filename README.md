@@ -348,3 +348,5 @@ Latest release freeze: source 0f781e493eadcfdf3db306595640e24a50879bfc, 68 files
 
 
 Commercial 0.0.39 — isolated restricted Live GET diagnostic: no write routes, no automatic mode switching, no licence issuance. Nine new mocked transport/binding tests passed; expected total 269, full regression pending. [Scope and limitations](commercial/0.0.39/README-live-review.md). Existing Sandbox runtime and Render services remain untouched; USD 19/month remains the proposed price.
+
+Latest release freeze: source 4d1bff6725b403363281b0d071ddfa28c001b1be, 70 files, 269 expected tests. The 68 previous runtime blobs are unchanged and both new blobs match the isolated test run. Full regression remains pending; no deployment or Live activation.
