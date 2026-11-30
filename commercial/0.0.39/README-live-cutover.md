@@ -34,3 +34,9 @@ References: [Stripe go-live checklist](https://docs.stripe.com/get-started/check
 ### Private HTTPS smoke test
 
 The exact smoke fixture (SHA-256 `5cec09fead3dfb758feea3e392de1f4675dfcf186a78448651fa79db85224cd8`) ran in the private Render service shell with only platform variables. Six checks passed over a real loopback TLS connection: pinned certificate and health OK, Checkout, Live webhook, licence and download unavailable, and an untrusted certificate rejected. The temporary key and listener retired after the test. Zero calls to Stripe. No production edge or service cutover tested in this run.
+
+### Public HTTPS to private Render rehearsal — 30 November
+
+- Four isolated test groups passed (log SHA-256 `ff1c550d876c29f3932e427790f001da061a95a2c196f7b1539fdfb623428675`). The temporary edge route verifies TLS against a single pinned, ephemeral private certificate with exact hostname checks; no customer data, keys from Stripe, billing calls, or public app callbacks were involved.
+- Hosted candidate `bf0d2ddd16d0314bcc0225a3d8075ab53d7395cc`, with exact edge module SHA-256 `21f00ae76833a7d31441b842f9516320ecc48fec29d91e342bd895445298e4eb`. A request to the actual public HTTPS URL through the existing edge returned HTTP 200 and the expected response from the private service. Live Checkout and Live webhook each returned 404. The pre-existing Sandbox Stripe path remained disarmed at 503. The private deployment was unchanged.
+- Existing platforms and same disk only; final sales remain closed. Private listener stopped and verified absent. The exact old start command was restored before redeploying the standard Sandbox route adapter. This verifies connectivity, not commercial payments, launch eligibility, hosted Google sign-in or licence delivery in production.
