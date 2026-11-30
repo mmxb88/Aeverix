@@ -2,7 +2,6 @@ package corebridge
 
 import (
 	"context"
-	"strings"
 
 	workflow "github.com/mmxb88/Aeverix/experimental/workflow-planner"
 	core "github.com/mmxb88/Aeverix/reconstruction/core"
@@ -84,20 +83,17 @@ func (b *recordBackend) RunWave(ctx context.Context, ps []workflow.Program, poli
 			out[i].Err = workflow.ErrExecution
 			return
 		}
-		var text strings.Builder
+		text, ok := recordText(*r.Values, fields, policy.OutputBytes)
+		if !ok {
+			out[i].Err = workflow.ErrExecution
+			return
+		}
 		record := make(map[string]core.Value, len(fields))
 		for k, f := range fields {
-			v := (*r.Values)[k]
-			s, ok := typedText(v)
-			if !ok || v.Type != f.Type || len(s) > policy.OutputBytes-text.Len() {
-				out[i].Err = workflow.ErrExecution
-				return
-			}
-			text.WriteString(s)
-			record[f.Name] = v
+			record[f.Name] = (*r.Values)[k]
 		}
 		records[i] = record
-		out[i] = workflow.Outcome{Output: text.String(), Steps: r.Steps}
+		out[i] = workflow.Outcome{Output: text, Steps: r.Steps}
 	})
 	if err := ctx.Err(); err != nil {
 		return nil, err

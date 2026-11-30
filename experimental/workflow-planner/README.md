@@ -209,3 +209,5 @@ Internal immutable bounded nested objects with exact path lookup. Four isolated 
 Recursive typed object schemas: canonical internal keys, exact recursive matching and bounded construction. Eight isolated race-enabled tests passed; matching benchmark median 23 ns, zero allocations. See [object research notes](NATIVE-OBJECTS.md). No syntax or VM integration yet.
 
 Object research: cumulative logical accounting infrastructure and static schema path resolution. Twelve isolated race-enabled tests passed; static two-segment lookup median 35.90 ns with zero allocations. [Evidence](NATIVE-OBJECTS.md). Not yet integrated into VM or parser.
+
+Record result assembly: exact byte accounting and a single sized output buffer. Isolated component benchmark for 16 fields: 1128 to 288 B/op, 21 to 1 allocations/op. [Evidence and limitations](BENCHMARK-RECORD-TEXT.md). Full bridge and process validation pending.
