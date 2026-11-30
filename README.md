@@ -14,6 +14,10 @@ AEVRIX is a reconstructed, resource-aware language and local execution runtime f
 The private 0.0.29 archive independently installed offline with scripts disabled (SHA-256 `08f66c7fba41cfd778c9db3985bcee0f72b8ab9920cdfe4120b76b617c2efe71`). MCP SDK 1.32.2 initialized version 0.0.29, listed `aevrix_batch`, `aevrix_check`, `aevrix_run`, and verified that output is denied by default and `42` is returned with the host's explicit `--allow-emit` grant. The official publisher's `validate` command accepted the matching `server.json`. These checks were performed on the private, `UNLICENSED` distribution and do not publish or relicense it.
 
 
+## Professional 0.0.39 — isolated Live delivery review
+
+The private [Checkout binding review](commercial/0.0.39/README-live-checkout-review.md) passed **336 local tests** with simulated provider responses. It is a development candidate, not an online gateway or an activation of sales. The PR #24 release proof below remains independent.
+
 ## Professional 0.0.39 — full local regression
 
 An independent run of the unchanged verifier matched **85/85** frozen files and passed **321/321** tests on PR #24 commit `169838fd8a26a411f601f6b8031fe25bec6b8bb1`. See [release validation evidence](recovery/commercial-039-release-validation.md#independent-full-regression--2026-11-30-utc). Linux, loopback only, no provider credentials. This does not verify automatic Live delivery or authorize opening Checkout.
