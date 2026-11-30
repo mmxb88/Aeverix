@@ -1,0 +1,17 @@
+# Render: isolated HTTPS relay, restart and delivery rehearsal
+
+Executed 30 November 2026, around 17:09 UTC. Source baseline: `94780f47d313821af5728e03a13c5b2a44ca501d`. This supplements the Linux restart test at `c85cca482d3ea4ef9e799892f81e2e57db8b9cf8`.
+
+## Observed on existing Render instances
+
+- From the existing public-edge service **shell**, the production-candidate `LiveWebhookRelay` WSGI callable used a pinned certificate and the private Render DNS to connect to the exact `PrivateLiveListener` code in the existing private service **shell**. The private listener ran on a temporary internal port. The deployed public ingress and private service entry points were not changed or exercised by this fixture.
+- Initial edge statuses: **400** for a caller-supplied internal header, **403** for the wrong fixture relay credential, **400** for the signature from the other fixture environment, **204** for the valid synthetic renewal invoice. On the actual private host, the test then restarted only its temporary receiver (PID 274 → 276), reopened the same isolated SQLite inbox, and replayed the same event. Edge status: **204**. Exactly one receipt persisted.
+- The private host exercised signed fixture identity plus the synthetic paid-provider fixture against that inbox. Before the receipt, licence was denied; after replay, repeat issuance returned the same licence and one delivery row. The archive downloaded with SHA-256 `9cbc59d20c6fc1d12de343aac6c689738b75c67e836f1a8bd1ac274ce3568b88`; after revocation the download returned **401**.
+- Both capsules were SHA-256 verified before extraction and their per-file manifests passed. Capsule SHA-256: edge `08686c663f167e068802bff7404832a247b7f74670660f385934d1b81c31b74a`, private `ae14ec8fc1f2b1603c3848697042256297bbe88f93d2f7194985d41d162e67ab`. The private process exited 0 on Python 3.14.10 and both temporary capsule folders were removed and checked absent.
+- Checkout configuration, disk and deployments were untouched. Final checkout SHAs matched the initial running sources: edge `5a1e482f4d9fb9d5f2314f5202272f37f13f4b35`, private `3438ae43e81284bab6b89567c0143a93cba1be07`. Zero actual Stripe calls, Google sign-ins, payments or customer data.
+
+## Scope and reproduction
+
+Use the same candidate modules and the fixtures in `test_live_relay_restart_delivery.py`, `test_live_webhooks.py` and `test_live_browser_delivery.py`. Run without inherited application environment, real provider secrets, production disks or public test ports. Stage hash-verified sources in private temporary directories on each host. On the edge, use the exact webhook relay source and export only the unchanged `Gateway.reply` method as fixture glue (the existing preflight image does not contain cryptography); no other Gateway method is involved. On the private host, use OpenSSL to generate an ephemeral certificate for the exact private DNS name and share only the public certificate with the relay fixture. Start the actual `PrivateLiveListener` on an ephemeral port bound to the private IP; send the signed fixture four ways, restart only that process and repeat the valid fixture against the same SQLite. Verify one receipt, one licence, archive hash, revocation, and cleanup.
+
+This validates the hosted private-network path and the delivery code, not the deployed public webhook/checkout integration or a real Stripe renewal. Public sales remain closed pending those release checks.
