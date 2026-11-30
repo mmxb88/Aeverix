@@ -345,3 +345,6 @@ Current release freeze supersedes 243-test target: source 065d9058fb9ac4e1f44b23
 Commercial 0.0.39 — offline Live entitlement preparation: shared strict evaluator with fixed Sandbox public entry point and separate Live snapshot diagnostic. 8 new tests, 88/88 available tests passed (2.824s); mixed-mode data refused, Sandbox live-key and license guards unchanged. [Live review scope](commercial/0.0.39/README-live-review.md). Expected full suite 260; historical 172 not rerun. No live network transport, issuance, payment or deployment.
 
 Latest release freeze: source 0f781e493eadcfdf3db306595640e24a50879bfc, 68 files and 260 expected tests. 88/88 available local tests passed. Local preflight correctly refused 34 missing historical files; 34 matched, none changed. Full regression pending; no live activation.
+
+
+Commercial 0.0.39 — isolated restricted Live GET diagnostic: no write routes, no automatic mode switching, no licence issuance. Nine new mocked transport/binding tests passed; expected total 269, full regression pending. [Scope and limitations](commercial/0.0.39/README-live-review.md). Existing Sandbox runtime and Render services remain untouched; USD 19/month remains the proposed price.

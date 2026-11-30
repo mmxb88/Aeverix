@@ -14,3 +14,10 @@ Exact tested blobs:
 - server/stripe_lookup.py: 4ff31614355e03fe6b773868729c824ba580bb7c
 - server/live_review.py: e809eb98adf8c95284299fbaae6e959a61733104
 - test_live_review.py: ee0b524bcc0dfeec5c5cffbf9fb0e310ce915160
+
+
+## Separate restricted Live HTTPS diagnostic
+
+Added `server.live_transport` without changing or importing it into the Sandbox runtime. It accepts only an explicitly supplied `rk_live_` credential and pinned API version, uses the fixed HTTPS Stripe origin with no proxy or redirects, allows only five entitlement GET routes and exact queries, bounds responses to 1 MiB and returns redacted transport errors. `review_live` invokes the existing strict policy with `live_mode=True` and returns only a diagnostic status. It is not a licence issuer, Checkout integration or public endpoint. Configure read-only permissions in Stripe; a key prefix does not prove permissions or account ownership. Do not use actual credentials in tests or source. No production activation until tax, account/product/price identity, mode-specific durable state, signer, webhook, client trust and hosted acceptance are reviewed.
+
+Nine new isolated local unit tests passed (0.021s) using mocked HTTP and a mocked evaluator for the binding test. No live or Sandbox network calls. Existing 88 passing tests are prior evidence, not rerun here; expected full suite 269. New tested Git blobs: `6116f360dfccfdef4cc783e4120fb887cfdf4ed4` (transport) and `a77fd094b0547d04fc0d5ea3c97eaafca9e4bf36` (tests). The exact complete checkout still requires regression. No Render service or billing change.
