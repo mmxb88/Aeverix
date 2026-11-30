@@ -52,8 +52,9 @@ def _json(segment):
 class LiveIdTokenVerifier:
     """Verify RS256 with strictly configured issuer, client and signing keys."""
 
-    def __init__(self, *, issuer, audience, keys):
+    def __init__(self, *, issuer, audience, keys, pilot_email=False):
         self.issuer = _issuer(issuer)
+        self._pilot_email = pilot_email is True
         if not valid(audience, r'[A-Za-z0-9._-]{3,255}'):
             raise ValueError('invalid OIDC client')
         if type(keys) is not dict or not 1 <= len(keys) <= 8:
@@ -102,7 +103,14 @@ class LiveIdTokenVerifier:
                     or not max(now, iat) < exp <= iat + 3600
                     or not iat - 30 <= nbf <= min(now + 30, exp - 1)):
                 raise ValueError()
-            return VerifiedSubject(self.issuer, self.audience, subject)
+            email = None
+            if self._pilot_email:
+                email = claims.get('email')
+                if (claims.get('email_verified') is not True
+                        or not valid(email, r'[A-Za-z0-9.]{1,64}@gmail\.com')):
+                    raise ValueError()
+                email = email.lower()
+            return VerifiedSubject(self.issuer, self.audience, subject, email)
         except (ValueError, TypeError, UnicodeError, OverflowError, RecursionError,
                 binascii.Error, InvalidSignature):
             raise Denied() from None

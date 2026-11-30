@@ -33,6 +33,7 @@ PRIVATE_HOST = 'aevrix-sandbox-private-0vrm'
 PRIVATE_PORT = 10045
 AUTH = 'X-Aevrix-Production-Identity'
 AUTH_ENV = 'HTTP_X_AEVRIX_PRODUCTION_IDENTITY'
+CHECKOUT = "/v1/live/checkout"
 METHODS = {START:'GET', RETURN:'GET', STATUS:'GET', LOGOUT:'POST'}
 STATUSES = {200,303,400,401,403,404,405,429,503}
 
@@ -48,7 +49,12 @@ def identity_grant(secret):
     return base64.urlsafe_b64encode(material).decode("ascii").rstrip("=")
 
 
-def _request(env, *, form_post=False):
+def _methods(checkout):
+    return METHODS | ({CHECKOUT:"POST"} if checkout else {})
+
+
+def _request(env, *, form_post=False, checkout=False):
+    methods=_methods(checkout)
     p=env.get('PATH_INFO')
     posted=form_post and p==RETURN
     length=env.get('CONTENT_LENGTH','')
@@ -57,13 +63,13 @@ def _request(env, *, form_post=False):
             or any(k in env for k in ('HTTP_AUTHORIZATION','HTTP_TRANSFER_ENCODING',
                                       'HTTP_CONTENT_LENGTH','HTTP_RANGE'))):
         return None
-    if p not in METHODS or env.get('REQUEST_METHOD')!=('POST' if posted else METHODS[p]):
+    if p not in methods or env.get('REQUEST_METHOD')!=('POST' if posted else methods[p]):
         return None
     query, cookies, origin = (env.get('QUERY_STRING',''),env.get('HTTP_COOKIE',''),
                               env.get('HTTP_ORIGIN',''))
     if (not valid(query,r'[\x21-\x7e]{0,4096}') or ('#' in query) or (query and p!=RETURN)
             or not valid(cookies,r'[\x20-\x7e]{0,4096}')
-            or origin not in (('', 'null', ISSUER) if posted else ('', EDGE)) or (p==LOGOUT and origin!=EDGE) or (posted and query)):
+            or origin not in (('', 'null', ISSUER) if posted else ('', EDGE)) or (p in (LOGOUT,CHECKOUT) and origin!=EDGE) or (posted and query)):
         return None
     if not posted:
         return p,query,cookies,origin,b''
@@ -75,14 +81,14 @@ def _request(env, *, form_post=False):
     return p,query,cookies,origin,data
 
 
-def protect_private(app, grant, *, form_post=False):
+def protect_private(app, grant, *, form_post=False, checkout=False):
     grant = _grant(grant)
     def protected(env, start):
         presented=env.get(AUTH_ENV)
         if (not valid(presented,r'[A-Za-z0-9_-]{43}')
                 or not hmac.compare_digest(grant,presented)):
             return Gateway.reply(start,403)
-        parsed=_request(env,form_post=form_post)
+        parsed=_request(env,form_post=form_post,checkout=checkout)
         if parsed is None:
             return Gateway.reply(start,403)
         env=dict(env)
@@ -117,7 +123,7 @@ def _cookies_are_expected(values, form_post):
     return len(names)<=2
 
 
-def _filtered(path, r, form_post=False):
+def _filtered(path, r, form_post=False, checkout=False):
     if (r.status not in STATUSES or r.headers.get_all('Transfer-Encoding') or r.headers.get_all('Cache-Control')!=['no-store']
             or r.headers.get_all('Content-Length')!=['0'] or r.read(1)):
         raise ValueError()
@@ -131,6 +137,9 @@ def _filtered(path, r, form_post=False):
             expected={COOKIE}
         elif path==RETURN and link==STATUS:
             expected={COOKIE,SESSION}
+        elif checkout and path==CHECKOUT and valid(link,
+                r'https://checkout\.stripe\.com/(?:c|g)/pay/cs_live_[A-Za-z0-9]{1,120}#[A-Za-z0-9._~%+\-]{1,4096}'):
+            expected=set()
         else:
             raise ValueError()
     else:
@@ -147,7 +156,9 @@ def _filtered(path, r, form_post=False):
 
 class IdentityEdge:
     """Edge-to-private HTTPS only. No caller-supplied destination or credentials."""
-    def __init__(self, *, grant, certificate, form_post=False):
+    def __init__(self, *, grant, certificate, form_post=False, checkout=False):
+        self.checkout=checkout
+        self.methods=_methods(checkout)
         self.form_post=form_post
         self.grant=_grant(grant)
         self.ctx=pinned_context(certificate)
@@ -156,9 +167,9 @@ class IdentityEdge:
         return http.client.HTTPSConnection(PRIVATE_HOST,PRIVATE_PORT,timeout=4,context=self.ctx)
 
     def __call__(self, env, start):
-        if env.get('PATH_INFO') not in METHODS:
+        if env.get('PATH_INFO') not in self.methods:
             return Gateway.reply(start,404)
-        item=_request(env,form_post=self.form_post)
+        item=_request(env,form_post=self.form_post,checkout=self.checkout)
         if item is None or AUTH_ENV in env:
             return Gateway.reply(start,400)
         path,query,cookies,origin,body=item
@@ -171,21 +182,22 @@ class IdentityEdge:
         try:
             if body:
                 headers['Content-Type']=FORM
-            con.request('POST' if body else METHODS[path],path+('?' + query if query else ''),
+            con.request('POST' if body else self.methods[path],path+('?' + query if query else ''),
                         headers=headers,body=body if body else None)
             r=con.getresponse()
-            return Gateway.reply(start,r.status,extra=_filtered(path,r,self.form_post))
+            return Gateway.reply(start,r.status,extra=_filtered(path,r,self.form_post,self.checkout))
         except (ValueError,OSError,http.client.HTTPException):
             return Gateway.reply(start,503)
         finally:
             con.close()
 
 
-def mount(app, *, base=None, private=False):
+def mount(app, *, base=None, private=False, checkout=False):
     """Extend one existing edge, or handle identity alone on the private port."""
     if base is None:
         base = handler(None,host=PUBLIC_HOST)
     form_post=True
+    methods=_methods(checkout)
     class Pilot(base):
         def _parse_identity(self):
             raw=self.raw_requestline
@@ -199,7 +211,7 @@ def mount(app, *, base=None, private=False):
                 return None
             path, sep, query=rawtarget.partition('?')
             posted=form_post and path==RETURN
-            if path not in METHODS or method!=('POST' if posted else METHODS[path]) or (sep and (posted or path!=RETURN)):
+            if path not in methods or method!=('POST' if posted else methods[path]) or (sep and (posted or path!=RETURN)):
                 return None
             rows=list(self.headers.raw_items())
             names=[k.lower() for k,_ in rows]
@@ -258,6 +270,9 @@ def mount(app, *, base=None, private=False):
                         b'<p>Aper&ccedil;u de l&#39;espace client. Les ventes sont ferm&eacute;es.</p>'
                         b'<form method="post" action="/v1/signin/logout"><button>Se d&eacute;connecter</button></form></html>'
                         if preview else b'')
+                if preview and checkout:
+                    page=page.replace(b'<p>Aper&ccedil;u de l&#39;espace client. Les ventes sont ferm&eacute;es.</p>',
+                        b'<p>Essai priv&eacute;, sans paiement.</p><form method="post" action="/v1/live/checkout"><button>Ouvrir le Checkout de v&eacute;rification</button></form>')
                 self.send_response_only(status,HTTPStatus(status).phrase)
                 if preview:
                     self.send_header('Content-Type','text/html; charset=utf-8')
@@ -277,19 +292,19 @@ def mount(app, *, base=None, private=False):
                 self.close_connection=True
 
         def do_GET(self):
-            if self.path.partition('?')[0] in METHODS:
+            if self.path.partition('?')[0] in methods:
                 return self._identity()
             if not private:
                 return super().do_GET()
             return self.reply(404)
 
         def do_HEAD(self):
-            if not private and self.path.partition('?')[0] not in METHODS:
+            if not private and self.path.partition('?')[0] not in methods:
                 return super().do_HEAD()
             return self.reply(404)
 
         def do_POST(self):
-            if self.path.partition('?')[0] in METHODS:
+            if self.path.partition('?')[0] in methods:
                 return self._identity()
             if not private:
                 return super().do_POST()
@@ -317,7 +332,7 @@ class PrivateTLS(HTTPServer):
 
 
 
-def preview_app(env):
+def preview_app(env, *, pilot_identity=None):
     from .beta import Denied
     from .google_sandbox_login import GoogleKeyVerifier, TOKEN, PRIVATE_ID
     from .live_buyer_identity import VerifiedSubject
@@ -340,7 +355,9 @@ def preview_app(env):
         def resolve(self, identity):
             if (type(identity) is not VerifiedSubject or (identity.issuer,identity.audience)!=(ISSUER,client)):
                 raise Denied()
-            # No Stripe customer, entitlement, or identity fields are kept.
+            if pilot_identity is not None:
+                pilot_identity.pin(identity)
+            # No Stripe customer or entitlement is created by the preview.
             return True
 
     class PreviewSessions:
@@ -377,14 +394,38 @@ def preview_app(env):
                     self.rows.pop(_digest(token),None)
 
     redirect=EDGE+RETURN
-    verifier=GoogleKeyVerifier(client)
+    verifier=GoogleKeyVerifier(client,pilot_email=pilot_identity is not None)
     exchange=OidcCodeExchange(token_endpoint=TOKEN,client_id=client,
                               client_secret=env.get('AEVRIX_LIVE_GOOGLE_SECRET'),redirect_uri=redirect)
     flow=LiveOidcFlow(token_verifier=verifier,directory=Preview(),authorize_url=AUTHORIZE,
-                    redirect_uri=redirect,exchange_code=exchange,form_post=True)
+                    redirect_uri=redirect,exchange_code=exchange,form_post=True,pilot_email=pilot_identity is not None)
     return SignInHttp(external_origin=EDGE,flow=flow,sessions=PreviewSessions())
 
 
-def private_identity_listener(env, address, tls):
-    protected=protect_private(preview_app(env),identity_grant(env.get('AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT')),form_post=True)
-    return PrivateTLS((address,PRIVATE_PORT),mount(protected,private=True),tls)
+def _identity_only_pilot(env):
+    # The webhook startup validates the separate production state. Fail only
+    # this listener if the selected identity configuration is incomplete.
+    from .live_render_runtime import STATE, seed
+    from .live_buyer_identity import LiveBuyerDirectory
+    from .live_customer_enrollment import CustomerEnrollment, PilotGoogleIdentity
+    flag=env.get('AEVRIX_PRIVATE_PILOT_IDENTITY_ONLY')
+    email=env.get('AEVRIX_PRIVATE_PILOT_GMAIL')
+    if flag is None and email is None:
+        return None
+    if flag!='1' or not STATE.parent.is_mount():
+        raise ValueError('explicit identity-only pilot and mounted state required')
+    directory=LiveBuyerDirectory(STATE/'buyers.sqlite', issuer=ISSUER,
+        audience=env['AEVRIX_LIVE_GOOGLE_CLIENT'],key=seed(env['AEVRIX_LIVE_BUYERS_KEY_HEX']))
+    gate=PilotGoogleIdentity(directory,email)
+    # Explicit opt-in, additive transaction; no change to receipts or entitlements.
+    CustomerEnrollment(directory,permit=lambda _:False).initialize()
+    gate.verify_schema()
+    return gate
+
+
+def private_identity_listener(env, address, tls, *, pilot_app=None):
+    checkout=pilot_app is not None and pilot_app.checkout is not None
+    app=pilot_app if checkout else preview_app(env,pilot_identity=_identity_only_pilot(env))
+    protected=protect_private(app,identity_grant(env.get('AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT')),
+                              form_post=True,checkout=checkout)
+    return PrivateTLS((address,PRIVATE_PORT),mount(protected,private=True,checkout=checkout),tls)

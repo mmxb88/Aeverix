@@ -88,3 +88,16 @@ class LiveOidcTests(unittest.TestCase):
                 self.verify(bad)
         with self.assertRaises(Denied):
             self.verify(nonce='W'*43)
+
+    def test_pilot_email_requires_signed_verified_gmail_claim(self):
+        self.claims.update(email='Operator.Fixture@gmail.com',email_verified=True)
+        self.assertIsNone(self.verify().verified_pilot_email)
+        self.verifier=LiveIdTokenVerifier(issuer=ISS,audience=AUD,
+            keys={'k1':self.key.public_key()},pilot_email=True)
+        self.assertEqual(self.verify().verified_pilot_email,'operator.fixture@gmail.com')
+        for changes in (dict(email_verified=False),dict(email_verified='true'),
+                        dict(email='operator@elsewhere.com'),dict(email='operator@gmail.com.evil.test')):
+            with self.assertRaises(Denied):
+                self.verify(self.token(payload=json.dumps(self.claims|changes).encode()))
+        with self.assertRaises(Denied):
+            self.verify(self.token(key=self.other))

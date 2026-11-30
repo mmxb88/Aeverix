@@ -12,10 +12,12 @@ from urllib.parse import urlsplit
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from remote_client import origin
-from .checkout_binding import CheckoutBinding
+from .checkout_binding import AuthenticatedBuyer, CheckoutBinding
 from .google_sandbox_login import AUTHORIZE, ISSUER, TOKEN, GoogleKeyVerifier
+from .live_browser_checkout import BrowserCheckout
 from .live_browser_delivery import BrowserDelivery
 from .live_buyer_identity import LiveBuyerDirectory
+from .live_customer_enrollment import CustomerEnrollment, PilotGoogleIdentity, StripeLiveCustomerEnrollment
 from .live_cutover_router import ClosedCutover
 from .live_delivery import LiveDelivery
 from .live_license import LiveIssuer
@@ -25,6 +27,7 @@ from .live_oidc_http import BuyerSessions, RETURN
 from .live_webhook_http import LiveWebhookEndpoint
 from .live_webhooks import LiveInbox, valid
 from .stripe_checkout import API_VERSION, StripeLiveCheckoutRead
+from .stripe_live_create import StripeLiveCheckoutCreate
 
 STATE = Path('/var/data/aevrix-live-v1')
 SERVICE = 'srv-dc69lbh5efls73avjf50'
@@ -37,6 +40,43 @@ CFG = frozenset(('ORIGIN', 'GOOGLE_CLIENT', 'GOOGLE_SECRET', 'SANDBOX_GOOGLE_CLI
     'SIGNER_SEED_HEX', 'SANDBOX_SIGNER_PUBLIC_HEX', 'BUYERS_KEY_HEX'))
 REUSE = 'REUSE_CLOSED_PAID_EDGE'
 PREFIX = 'AEVRIX_LIVE_'
+PILOT_CORE = frozenset(('CHECKOUT_PILOT', 'STRIPE_CHECKOUT_WRITE_KEY'))
+PILOT_SELECTORS = frozenset(('CHECKOUT_PILOT_PRINCIPAL', 'CHECKOUT_PILOT_GOOGLE_EMAIL'))
+PILOT = PILOT_CORE | PILOT_SELECTORS
+PILOT_ORIGIN = 'https://aevrix-billing.onrender.com'
+
+def _checkout_pilot(env, external, directory):
+    principal = env.get(PREFIX+'CHECKOUT_PILOT_PRINCIPAL')
+    email = env.get(PREFIX+'CHECKOUT_PILOT_GOOGLE_EMAIL')
+    if (external != PILOT_ORIGIN or env.get(PREFIX+'CHECKOUT_PILOT') != '1'
+            or (email is None and not valid(principal, r'[0-9a-f]{64}'))):
+        raise CutoverNotReady('one explicitly admitted pilot buyer required')
+    provider = StripeLiveCustomerEnrollment(read_key=env[PREFIX+'STRIPE_READ_KEY'],
+        write_key=env[PREFIX+'STRIPE_CHECKOUT_WRITE_KEY'], enabled=True)
+    email_gate = PilotGoogleIdentity(directory, email) if email is not None else None
+    if email_gate:
+        email_gate.verify_schema()
+    allows = email_gate.allows if email_gate else lambda p: p == principal
+    enrollment = CustomerEnrollment(directory, permit=allows)
+    enrollment.verify_schema()
+
+    class PilotDirectory:
+        issuer, audience = directory.issuer, directory.audience
+        def resolve(self, identity):
+            if email_gate:
+                email_gate.pin(identity)
+            return enrollment.enroll(identity,create_customer=provider.create,
+                                     read_customer=provider.retrieve)
+
+    def checkout_permit(intent):
+        with directory._tx() as db:
+            row = db.execute("SELECT principal FROM buyers WHERE customer=? AND enabled=1", (intent.customer,)).fetchone()
+        return row is not None and allows(row[0]) and directory.recheck_buyer(AuthenticatedBuyer(row[0],intent.customer))
+
+    writer = StripeLiveCheckoutCreate(key=env[PREFIX+'STRIPE_CHECKOUT_WRITE_KEY'],
+        return_origin=external, enabled=True,
+        permit=checkout_permit)
+    return PilotDirectory(), writer, email_gate is not None
 
 
 class CutoverNotReady(ValueError):
@@ -68,7 +108,10 @@ def compose(env, *, source, state=STATE):
         raise CutoverNotReady('exact private Render service required')
     active = {k[len(PREFIX):] for k in env if k.startswith(PREFIX)}
     reuse = env.get(PREFIX+REUSE)
-    if (reuse not in (None,'1') or active != (CFG | ({REUSE} if reuse=='1' else set())) or any(env.get(k) for k in env if k.startswith('AEVRIX_SANDBOX_')
+    pilot = active & PILOT
+    if ((pilot and (pilot & PILOT_CORE != PILOT_CORE or len(pilot & PILOT_SELECTORS) != 1))
+            or reuse not in (None,'1')
+            or active != (CFG | pilot | ({REUSE} if reuse=='1' else set())) or any(env.get(k) for k in env if k.startswith('AEVRIX_SANDBOX_')
                            or k.startswith('STRIPE_') or k.startswith('GOOGLE_'))):
         raise CutoverNotReady('Live-only configuration required')
     e = {k: env[PREFIX+k] for k in CFG}
@@ -111,13 +154,16 @@ def compose(env, *, source, state=STATE):
         LiveDelivery(paths[3],issuer=issuer,authorize_buyer=lambda *args:None)
         exchange = OidcCodeExchange(token_endpoint=TOKEN,client_id=client,
             client_secret=e['GOOGLE_SECRET'],redirect_uri=external+RETURN)
-        flow = LiveOidcFlow(token_verifier=GoogleKeyVerifier(client), directory=directory,
-            authorize_url=AUTHORIZE,redirect_uri=external+RETURN,exchange_code=exchange,form_post=True)
+        flow_directory, writer, pilot_email = _checkout_pilot(env, external, directory) if pilot else (directory,None,False)
+        sessions = BuyerSessions(recheck=directory.recheck_buyer)
+        flow = LiveOidcFlow(token_verifier=GoogleKeyVerifier(client,pilot_email=pilot_email), directory=flow_directory,
+            authorize_url=AUTHORIZE,redirect_uri=external+RETURN,exchange_code=exchange,form_post=True,pilot_email=pilot_email)
         browser = BrowserDelivery(external_origin=external,flow=flow,
-            sessions=BuyerSessions(recheck=directory.recheck_buyer), source=source,
+            sessions=sessions, source=source,
             paths=(paths[2], paths[3]),issuer=issuer,inbox=inbox,
             checkout_get=checkout.read,items_get=checkout.line_items)
-        return ClosedCutover(browser,LiveWebhookEndpoint(inbox,browser.host))
+        route = BrowserCheckout(public_origin=external,sessions=sessions,path=paths[2],writer=writer) if writer else None
+        return ClosedCutover(browser,LiveWebhookEndpoint(inbox,browser.host),checkout=route)
     except CutoverNotReady:
         raise
     except (ValueError, TypeError, OSError, RuntimeError, sqlite3.Error):
