@@ -109,7 +109,7 @@ class _IdentityOnly:
         return type(buyer) is AuthenticatedBuyer and buyer.customer==IDENTITY_ONLY
 
 
-def from_sandbox_environment(env):
+def from_sandbox_environment(env, *, form_post=False):
     """Exact private service only. Merely importing this module does not arm it."""
     if (env.get(ENABLE)!='1' or env.get('RENDER')!='true'
             or env.get('RENDER_SERVICE_TYPE')!='pserv' or env.get('RENDER_SERVICE_ID')!=PRIVATE_ID
@@ -123,5 +123,5 @@ def from_sandbox_environment(env):
     exchange=OidcCodeExchange(token_endpoint=TOKEN,client_id=audience,
                               client_secret=env.get(SECRET),redirect_uri=EDGE+RETURN)
     flow=LiveOidcFlow(token_verifier=verifier,directory=directory,authorize_url=AUTHORIZE,
-                      redirect_uri=EDGE+RETURN,exchange_code=exchange)
+                      redirect_uri=EDGE+RETURN,exchange_code=exchange,form_post=form_post)
     return SignInHttp(external_origin=EDGE,flow=flow,sessions=BuyerSessions(recheck=directory.active))
