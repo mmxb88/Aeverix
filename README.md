@@ -16,7 +16,7 @@ The private 0.0.29 archive independently installed offline with scripts disabled
 
 ## Professional 0.0.39 — isolated Live delivery review
 
-The private [Checkout binding review](commercial/0.0.39/README-live-checkout-review.md) passed **336 local tests** with simulated provider responses. It is a development candidate, not an online gateway or an activation of sales. The PR #24 release proof below remains independent.
+The private [Checkout binding review](commercial/0.0.39/README-live-checkout-review.md) passed **336 local tests** with simulated provider responses. It is a development candidate, not an online gateway or an activation of sales. The PR #24 release proof below remains independent. See also the [Render ingress review](commercial/0.0.39/README-render-ingress-review.md) for verified staging constraints and launch gates.
 
 ## Professional 0.0.39 — full local regression
 
