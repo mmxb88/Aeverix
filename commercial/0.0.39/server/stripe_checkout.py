@@ -1,0 +1,177 @@
+"""Restricted provider adapter; no registration, public login, Live POST, or SDK side effects."""
+import json
+import re
+import urllib.parse
+import urllib.request
+
+from remote_client import origin
+from .beta import Denied
+from .checkout_binding import CreateIntent
+from .live_webhooks import unique, valid
+from .stripe_lookup import check, one
+
+API = 'https://api.stripe.com'
+PATH = '/v1/checkout/sessions'
+API_VERSION = '2026-11-18.endive'
+MAX_RESPONSE_BYTES = 256 * 1024
+
+
+class CheckoutUnavailable(Exception):
+    """Generic upstream error. May mean POST outcome is ambiguous."""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        raise CheckoutUnavailable('Checkout redirect refused')
+
+
+class _ReadOnlyCheckout:
+    _live = False
+    _mode = 'test'
+
+    def __init__(self, *, key, price, product, version=API_VERSION):
+        if not valid(key, rf'rk_{self._mode}_[A-Za-z0-9_]{{1,240}}'):
+            raise ValueError('wrong restricted Checkout credential')
+        if (not valid(price,r'price_[A-Za-z0-9]{1,120}')
+                or not valid(product,r'prod_[A-Za-z0-9]{1,120}')
+                or not valid(version,r'20[0-9]{2}-[0-9]{2}-[0-9]{2}\.[a-z]+')):
+            raise ValueError('fixed Checkout configuration required')
+        self._key = key
+        self._version = version
+        self._price, self._product = price, product
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+
+    def _request(self, path, *, form=None, idempotency=None):
+        if form is not None:
+            if (self._live or getattr(self,'_allow_create',False) is not True
+                    or path!=PATH or not valid(idempotency,r'[0-9a-f]{64}')):
+                raise Denied()
+        elif (idempotency is not None
+              or not valid(path, re.escape(PATH) + rf'/cs_{self._mode}_[A-Za-z0-9]{{1,120}}(?:/line_items\?limit=2)?')):
+            raise Denied()
+        headers={'Authorization':'Bearer '+self._key, 'Stripe-Version':self._version,
+                 'Accept':'application/json'}
+        method = 'GET'
+        body = None
+        if form is not None:
+            method = 'POST'
+            body = urllib.parse.urlencode(form).encode('ascii')
+            headers['Content-Type']='application/x-www-form-urlencoded'
+            headers['Idempotency-Key']=idempotency
+        try:
+            req=urllib.request.Request(API+path,data=body,headers=headers,method=method)
+            with self._opener.open(req,timeout=2) as resp:
+                # Fail closed even if a custom or incorrect opener followed a redirect.
+                if resp.status != 200 or resp.geturl()!=req.full_url:
+                    raise CheckoutUnavailable()
+                payload=resp.read(MAX_RESPONSE_BYTES+1)
+                if len(payload)>MAX_RESPONSE_BYTES:
+                    raise CheckoutUnavailable()
+                result=json.loads(payload,object_pairs_hook=unique)
+                if type(result) is not dict:
+                    raise CheckoutUnavailable()
+                return result
+        except Exception:
+            raise CheckoutUnavailable('Checkout provider request unsuccessful') from None
+
+    def _check_id(self, session):
+        if not valid(session,rf'cs_{self._mode}_[A-Za-z0-9]{{1,120}}'):
+            raise Denied()
+
+    def _projection(self, row, session):
+        self._check_id(session)
+        check(row, id=session, object='checkout.session', livemode=self._live, mode='subscription')
+        keys=('id','object','livemode','mode','status','payment_status','customer',
+              'client_reference_id','expires_at','subscription','invoice','currency',
+              'amount_subtotal','amount_total')
+        value={key:row[key] for key in keys if key in row}
+        for key,pattern in {'customer':r'cus_[A-Za-z0-9]{1,120}',
+                            'subscription':r'sub_[A-Za-z0-9]{1,120}',
+                            'invoice':r'in_[A-Za-z0-9]{1,120}',
+                            'client_reference_id':r'[0-9a-f]{64}',
+                            'status':r'open|complete|expired',
+                            'payment_status':r'paid|unpaid|no_payment_required',
+                            'currency':r'[a-z]{3}'}.items():
+            if key in value and value[key] is not None and not valid(value[key],pattern):
+                raise Denied()
+        if any(k in value and value[k] is not None and
+               (type(value[k]) is not int or not 0<=value[k]<2**63)
+               for k in ('expires_at','amount_subtotal','amount_total')):
+            raise Denied()
+        details=row.get('total_details')
+        if type(details) is dict:
+            value['total_details']={k:details[k] for k in ('amount_discount','amount_shipping','amount_tax')
+                                    if k in details}
+            if any(type(v) is not int or not 0<=v<2**63 for v in value['total_details'].values()):
+                raise Denied()
+        return value
+
+    def read(self, session):
+        self._check_id(session)
+        return self._projection(self._request(PATH+'/'+session),session)
+
+    def line_items(self, session):
+        self._check_id(session)
+        raw=self._request(PATH+'/'+session+'/line_items?limit=2')
+        try:
+            check(raw,url=PATH+'/'+session+'/line_items')
+            item=one(raw)
+            price=item['price']
+            check(item,object='item', quantity=1, currency='usd', amount_subtotal=1900,amount_total=1900)
+            check(price,id=self._price,product=self._product,livemode=self._live,currency='usd',
+                  unit_amount=1900,type='recurring')
+            check(price['recurring'],interval='month',interval_count=1,usage_type='licensed')
+        except (KeyError,IndexError,TypeError,ValueError):
+            raise Denied() from None
+        return {'object':'list','has_more':False,'data':[dict(
+            object='item',quantity=item['quantity'],currency=item['currency'],
+            amount_subtotal=item['amount_subtotal'],amount_total=item['amount_total'],
+            price=dict(id=price['id'],product=price['product'],livemode=price['livemode'],
+                       currency=price['currency'],unit_amount=price['unit_amount'],type=price['type'],
+                       recurring={k:price['recurring'][k] for k in ('interval','interval_count','usage_type')}))]}
+
+
+class StripeLiveCheckoutRead(_ReadOnlyCheckout):
+    """Live diagnostics only. No Checkout creation method exists."""
+    _live = True
+    _mode = 'live'
+
+
+class StripeSandboxCheckout(_ReadOnlyCheckout):
+    """Sandbox-only. Explicit operator opt-in required even for test creation."""
+
+    def __init__(self, *, key, price, product, return_origin, allow_create=False, version=API_VERSION):
+        if type(allow_create) is not bool:
+            raise ValueError('explicit operator create policy required')
+        self._base = origin(return_origin)
+        self._allow_create = allow_create
+        super().__init__(key=key,price=price,product=product,version=version)
+
+    def create(self, intent):
+        """Trusted server only: intent from durable binder, never HTTP input."""
+        if (not self._allow_create or type(intent) is not CreateIntent
+                or not valid(intent.nonce,r'[0-9a-f]{64}')
+                or not valid(intent.customer,r'cus_[A-Za-z0-9]{1,120}')
+                or (intent.price,intent.product) != (self._price,self._product)
+                or type(intent.expires_at) is not int or not 0 < intent.expires_at < 2**63):
+            raise Denied()
+        fields={'mode':'subscription','customer':intent.customer,
+                'client_reference_id':intent.nonce,'expires_at':intent.expires_at,
+                'line_items[0][price]':self._price,'line_items[0][quantity]':'1',
+                'success_url':self._base+'/billing/checkout/complete',
+                'cancel_url':self._base+'/billing/checkout/canceled',
+                'metadata[project]':'aevrix','metadata[price_id]':self._price,
+                'subscription_data[metadata][project]':'aevrix',
+                'subscription_data[metadata][price_id]':self._price}
+        result=self._request(PATH,form=fields,idempotency=intent.nonce)
+        session=result.get('id')
+        projection=self._projection(result,session)
+        check(projection,status='open',customer=intent.customer,
+              client_reference_id=intent.nonce,expires_at=intent.expires_at)
+        # Checkout URL is an opaque provider handoff, not evidence. It is never
+        # returned from authoritative payment readback.
+        if not valid(result.get('url'),
+                     r'https://checkout\.stripe\.com/c/pay/'+session+r'#[A-Za-z0-9._~%+-]{1,4096}'):
+            raise Denied()
+        projection['handoff_url']=result['url']
+        return projection
