@@ -54,6 +54,10 @@ class StripeLookup:
         if not callable(get) or not ref(price,'price_') or not ref(product,'prod_') or type(amount) is not int or amount<=0 or not re.fullmatch('[a-z]{3}',currency): raise ValueError('invalid policy')
         self.get=get;self.price=price;self.product=product;self.amount=amount;self.currency=currency;self.clock=clock or (lambda:int(time.time()))
     def __call__(self,customer,subscription):
+        return self._evaluate(customer, subscription, live_mode=False)
+
+    def _evaluate(self, customer, subscription, *, live_mode):
+        if type(live_mode) is not bool: raise Denied()
         ident(customer,'cus_');ident(subscription,'sub_');start=time.monotonic(); observed=self.clock()
         def get(path,query=None):
             remaining=5-(time.monotonic()-start)
@@ -64,26 +68,26 @@ class StripeLookup:
         a=self.amount;cur=self.currency
         try:
             s=get('/v1/subscriptions/'+subscription)
-            check(s,object='subscription',id=subscription,customer=customer,livemode=False,status='active',pause_collection=None,collection_method='charge_automatically',currency=cur)
+            check(s,object='subscription',id=subscription,customer=customer,livemode=live_mode,status='active',pause_collection=None,collection_method='charge_automatically',currency=cur)
             item=one(s['items']); sid=ident(item['id'],'si_')
             check(item,object='subscription_item',subscription=subscription,quantity=1)
-            check(item['price'],id=self.price,product=self.product,livemode=False,unit_amount=a,currency=cur,type='recurring')
+            check(item['price'],id=self.price,product=self.product,livemode=live_mode,unit_amount=a,currency=cur,type='recurring')
             check(item['price']['recurring'],interval='month',interval_count=1,usage_type='licensed')
             begin,end=item['current_period_start'],item['current_period_end']
             if type(begin) is not int or type(end) is not int or not 0<begin<=observed<end<=2**63-1: raise Denied()
             iid=ident(s['latest_invoice'],'in_');i=get('/v1/invoices/'+iid)
-            check(i,object='invoice',id=iid,customer=customer,livemode=False,status='paid',currency=cur,amount_paid=a,amount_due=a,amount_remaining=0,total=a,post_payment_credit_notes_amount=0,pre_payment_credit_notes_amount=0)
+            check(i,object='invoice',id=iid,customer=customer,livemode=live_mode,status='paid',currency=cur,amount_paid=a,amount_due=a,amount_remaining=0,total=a,post_payment_credit_notes_amount=0,pre_payment_credit_notes_amount=0)
             check(i['parent'],type='subscription_details');check(i['parent']['subscription_details'],subscription=subscription)
-            line=one(i['lines']);check(line,object='line_item',invoice=iid,livemode=False,amount=a,currency=cur,quantity=1,discount_amounts=[],pretax_credit_amounts=[],taxes=[])
+            line=one(i['lines']);check(line,object='line_item',invoice=iid,livemode=live_mode,amount=a,currency=cur,quantity=1,discount_amounts=[],pretax_credit_amounts=[],taxes=[])
             check(line['parent'],type='subscription_item_details');check(line['parent']['subscription_item_details'],subscription=subscription,subscription_item=sid,proration=False)
             check(line['pricing'],type='price_details');check(line['pricing']['price_details'],price=self.price,product=self.product)
             check(line['period'],start=begin,end=end)
             p=one(get('/v1/invoice_payments',{'invoice':iid,'limit':2}))
-            check(p,object='invoice_payment',invoice=iid,livemode=False,status='paid',currency=cur,amount_paid=a,amount_requested=a)
+            check(p,object='invoice_payment',invoice=iid,livemode=live_mode,status='paid',currency=cur,amount_paid=a,amount_requested=a)
             check(p['payment'],type='payment_intent');pid=ident(p['payment']['payment_intent'],'pi_')
-            pi=get('/v1/payment_intents/'+pid);check(pi,object='payment_intent',id=pid,customer=customer,livemode=False,status='succeeded',amount=a,amount_received=a,currency=cur)
+            pi=get('/v1/payment_intents/'+pid);check(pi,object='payment_intent',id=pid,customer=customer,livemode=live_mode,status='succeeded',amount=a,amount_received=a,currency=cur)
             cid=ident(pi['latest_charge'],'ch_');ch=get('/v1/charges/'+cid)
-            check(ch,object='charge',id=cid,customer=customer,payment_intent=pid,livemode=False,status='succeeded',paid=True,captured=True,amount=a,amount_captured=a,currency=cur,amount_refunded=0,refunded=False,disputed=False,dispute=None)
+            check(ch,object='charge',id=cid,customer=customer,payment_intent=pid,livemode=live_mode,status='succeeded',paid=True,captured=True,amount=a,amount_captured=a,currency=cur,amount_refunded=0,refunded=False,disputed=False,dispute=None)
             check(ch['payment_method_details'],type='card')
-            return Evidence(customer,subscription,iid,self.price,False,True,True,True,False,False,begin,end,observed)
+            return Evidence(customer,subscription,iid,self.price,live_mode,True,True,True,False,False,begin,end,observed)
         except (KeyError,TypeError,ValueError,IndexError): raise Denied() from None
