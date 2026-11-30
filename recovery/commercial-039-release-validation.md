@@ -1,6 +1,9 @@
 # Commercial 0.0.39 — fixed release validation and activation gates
 
 
+Latest freeze: source cb730db9d8bde5f4f565be0b5d2f7c55759f3db1, 83 runtime files, 314 expected tests. All 81 preceding runtime blobs unchanged, two added. Actual local targeted execution: 54/54 passed (12.946s), five new package tests and 49 existing Live tests. Both new runtime hashes match tested bytes. Private candidate archive built locally, 17,941 bytes, SHA-256 9cbc59d20c6fc1d12de343aac6c689738b75c67e836f1a8bd1ac274ce3568b88. Original pinned Sandbox archive unchanged. Full regression and hosted acceptance remain pending. No Stripe or Render changes, payments or additional cost.
+
+
 Latest freeze: source 2e61ad2aeed2f79c46fe66c6f31bf03d2f1bb0d4, 81 runtime files, 309 expected tests. 76 preceding runtime blobs unchanged, two intentionally refactored, three added. Actual local targeted execution: 49/49 passed (9.483s), six new client-only tests and 43 existing Live tests. Five changed/new runtime hashes match tested bytes. The original pinned Sandbox archive remains unchanged; Live distribution package and full regression remain pending. No Stripe or Render changes, payments or additional cost.
 
 
