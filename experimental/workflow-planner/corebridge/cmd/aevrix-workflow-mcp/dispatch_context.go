@@ -7,8 +7,11 @@ import (
 )
 
 func (s *session) dispatchContext(ctx context.Context) context.Context {
-	if !s.adaptiveDispatch || s.policy.Workers <= 1 {
-		return ctx
+	if s.adaptiveDispatch && s.policy.Workers > 1 {
+		ctx = corebridge.WithAdaptiveDispatch(ctx, s.resourceSample)
 	}
-	return corebridge.WithAdaptiveDispatch(ctx, s.resourceSample)
+	if s.boundCache != nil {
+		ctx = corebridge.WithBoundWorkflowCache(ctx, s.boundCache)
+	}
+	return ctx
 }

@@ -18,6 +18,7 @@ type TypedExecution struct {
 }
 
 type typedBackend struct {
+	cache    *core.BoundCache
 	prepared map[string]*core.BoundProgram
 	programs map[string]DataProgram
 	values   map[string]core.Value
@@ -32,7 +33,7 @@ func (b *typedBackend) Check(p workflow.Program, policy workflow.Policy) error {
 	for _, binding := range b.programs[p.ID].Bindings {
 		types[binding.Name] = b.programs[binding.From].OutputType
 	}
-	prepared, err := core.PrepareBound(p.Code, types, core.Permissions{AllowEmit: policy.AllowEmit})
+	prepared, err := prepareWorkflowBound(b.cache, p.Code, types, core.Permissions{AllowEmit: policy.AllowEmit})
 	if err != nil {
 		return err
 	}
@@ -129,7 +130,7 @@ func ExecuteTyped(ctx context.Context, tasks []DataProgram, policy workflow.Poli
 	if len(tasks) == 0 || len(tasks) > workflow.MaxTasks || !policy.AllowEmit {
 		return TypedExecution{}, workflow.ErrInvalid
 	}
-	b := &typedBackend{prepared: map[string]*core.BoundProgram{}, programs: map[string]DataProgram{}, values: map[string]core.Value{}}
+	b := &typedBackend{cache: boundWorkflowCache(ctx), prepared: map[string]*core.BoundProgram{}, programs: map[string]DataProgram{}, values: map[string]core.Value{}}
 	ps := make([]workflow.Program, len(tasks))
 	for i, t := range tasks {
 		if !typedType(t.OutputType) || len(t.Bindings) > core.MaxBoundInputs || len(t.DependsOn) > workflow.MaxDependencies {

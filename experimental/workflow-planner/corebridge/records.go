@@ -26,6 +26,7 @@ type RecordExecution struct {
 }
 
 type recordBackend struct {
+	cache    *core.BoundCache
 	prepared map[string]*core.BoundProgram
 	programs map[string]RecordProgram
 	schemas  map[string]map[string]string
@@ -49,7 +50,7 @@ func (b *recordBackend) Check(p workflow.Program, policy workflow.Policy) error 
 	for _, binding := range b.programs[p.ID].Bindings {
 		types[binding.Name] = b.schemas[binding.From][binding.Field]
 	}
-	prepared, err := core.PrepareBound(p.Code, types, core.Permissions{AllowEmit: policy.AllowEmit})
+	prepared, err := prepareWorkflowBound(b.cache, p.Code, types, core.Permissions{AllowEmit: policy.AllowEmit})
 	if err != nil {
 		return err
 	}
@@ -127,7 +128,7 @@ func ExecuteRecords(ctx context.Context, tasks []RecordProgram, policy workflow.
 	if len(tasks) == 0 || len(tasks) > workflow.MaxTasks || !policy.AllowEmit {
 		return RecordExecution{}, workflow.ErrInvalid
 	}
-	b := &recordBackend{prepared: map[string]*core.BoundProgram{}, programs: map[string]RecordProgram{}, schemas: map[string]map[string]string{}, records: map[string]map[string]core.Value{}}
+	b := &recordBackend{cache: boundWorkflowCache(ctx), prepared: map[string]*core.BoundProgram{}, programs: map[string]RecordProgram{}, schemas: map[string]map[string]string{}, records: map[string]map[string]core.Value{}}
 	ps := make([]workflow.Program, len(tasks))
 	for i, t := range tasks {
 		if len(t.Fields) == 0 || len(t.Fields) > MaxRecordFields || len(t.Bindings) > core.MaxBoundInputs || len(t.DependsOn) > workflow.MaxDependencies {

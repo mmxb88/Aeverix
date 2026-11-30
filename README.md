@@ -384,3 +384,5 @@ Experimental host-only bounded resource sample reuse: [benchmark and validation 
 Experimental nativecore cache locking: [contention benchmark and validation limits](experimental/workflow-planner/BENCHMARK-CACHE-CONTENTION.md). Not a public or Professional release.
 
 Experimental typed-program cache: [local benchmark and validation limits](experimental/workflow-planner/BENCHMARK-BOUND-CACHE.md). Not a public or Professional release.
+
+Experimental workflow cache integration: [typed/record benchmark and MCP smoke](experimental/workflow-planner/BENCHMARK-WORKFLOW-BOUND-CACHE.md). Host opt-in only; not a public or Professional release.

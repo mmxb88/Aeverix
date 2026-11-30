@@ -40,6 +40,7 @@ type session struct {
 	policy             workflow.Policy
 	resourceSample     func() core.ResourceSample
 	adaptiveDispatch   bool
+	boundCache         *core.BoundCache
 	initialized, ready bool
 }
 
@@ -192,10 +193,17 @@ func serveWithResources(in io.Reader, out io.Writer, policy workflow.Policy, sam
 }
 
 func serveWithDispatch(in io.Reader, out io.Writer, policy workflow.Policy, sample func() core.ResourceSample, adaptiveDispatch bool) error {
+	return serveWithOptions(in, out, policy, sample, adaptiveDispatch, false)
+}
+
+func serveWithOptions(in io.Reader, out io.Writer, policy workflow.Policy, sample func() core.ResourceSample, adaptiveDispatch, boundCache bool) error {
 	if policy.Workers < 1 || policy.Workers > workflow.MaxWorkers || policy.Fuel < 1 || policy.Fuel > workflow.MaxTasks*workflow.CoreMaxFuel || policy.OutputBytes < 0 || policy.OutputBytes > workflow.MaxProgramBytes {
 		return fmt.Errorf("invalid host policy")
 	}
 	s := &session{policy: policy, resourceSample: sample, adaptiveDispatch: adaptiveDispatch}
+	if boundCache {
+		s.boundCache = &core.BoundCache{}
+	}
 	scan := bufio.NewScanner(in)
 	scan.Buffer(make([]byte, 4096), maxMessage)
 	for scan.Scan() {
@@ -224,6 +232,7 @@ func main() {
 	workers := flag.Int("workers", 1, "trusted host worker ceiling")
 	adaptive := flag.Bool("adaptive-workers", false, "sample visible CPU/memory before each workflow; never exceed workers")
 	dispatch := flag.Bool("adaptive-dispatch", false, "also resample at dispatch boundaries; experimental overhead")
+	cache := flag.Bool("bound-cache", false, "reuse compiled typed/record programs within this trusted local session")
 	fuel := flag.Int("fuel", workflow.CoreMaxFuel, "trusted host aggregate logical fuel ceiling")
 	output := flag.Int("output-bytes", workflow.MaxProgramBytes, "trusted host aggregate output ceiling")
 	emit := flag.Bool("allow-emit", false, "trusted host authorization for output")
@@ -232,7 +241,7 @@ func main() {
 	if *adaptive || *dispatch {
 		sample = core.SystemResources
 	}
-	if flag.NArg() != 0 || serveWithDispatch(os.Stdin, os.Stdout, workflow.Policy{Workers: *workers, Fuel: *fuel, OutputBytes: *output, AllowEmit: *emit}, sample, *dispatch) != nil {
+	if flag.NArg() != 0 || serveWithOptions(os.Stdin, os.Stdout, workflow.Policy{Workers: *workers, Fuel: *fuel, OutputBytes: *output, AllowEmit: *emit}, sample, *dispatch, *cache) != nil {
 		fmt.Fprintln(os.Stderr, "Workflow MCP transport failed")
 		os.Exit(1)
 	}
