@@ -14,6 +14,7 @@ from .sandbox_render_edge import handler
 from urllib.parse import urlsplit
 
 from .live_webhook_relay import _grant as webhook_grant, _reply
+from . import live_delivery_response as delivery_wire
 
 
 class Gateway:
@@ -71,12 +72,12 @@ def identity_grant(secret):
     return base64.urlsafe_b64encode(material).decode("ascii").rstrip("=")
 
 
-def _methods(checkout):
-    return METHODS | ({CHECKOUT:"POST"} if checkout else {})
+def _methods(checkout, delivery=False):
+    return METHODS | ({CHECKOUT:"POST"} if checkout else {}) | (delivery_wire.PATHS if delivery else {})
 
 
-def _request(env, *, form_post=False, checkout=False):
-    methods=_methods(checkout)
+def _request(env, *, form_post=False, checkout=False, delivery=False):
+    methods=_methods(checkout,delivery)
     p=env.get('PATH_INFO')
     posted=form_post and p==RETURN
     length=env.get('CONTENT_LENGTH','')
@@ -91,7 +92,10 @@ def _request(env, *, form_post=False, checkout=False):
                               env.get('HTTP_ORIGIN',''))
     if (not valid(query,r'[\x21-\x7e]{0,4096}') or ('#' in query) or (query and p!=RETURN)
             or not valid(cookies,r'[\x20-\x7e]{0,4096}')
-            or origin not in (('', 'null', ISSUER) if posted else ('', EDGE)) or (p in (LOGOUT,CHECKOUT) and origin!=EDGE) or (posted and query)):
+            or origin not in (('', 'null', ISSUER) if posted else ('', EDGE)) or (p in (LOGOUT,CHECKOUT,delivery_wire.LICENSE) and origin!=EDGE) or (posted and query)):
+        return None
+    token=env.get('HTTP_X_AEVRIX_LICENSE')
+    if token is not None and (p!=delivery_wire.DOWNLOAD or not valid(token,r'[A-Za-z0-9_-]{1,1900}\.[A-Za-z0-9_-]{1,100}')):
         return None
     if not posted:
         return p,query,cookies,origin,b''
@@ -103,14 +107,14 @@ def _request(env, *, form_post=False, checkout=False):
     return p,query,cookies,origin,data
 
 
-def protect_private(app, grant, *, form_post=False, checkout=False):
+def protect_private(app, grant, *, form_post=False, checkout=False, delivery=False):
     grant = _grant(grant)
     def protected(env, start):
         presented=env.get(AUTH_ENV)
         if (not valid(presented,r'[A-Za-z0-9_-]{43}')
                 or not hmac.compare_digest(grant,presented)):
             return Gateway.reply(start,403)
-        parsed=_request(env,form_post=form_post,checkout=checkout)
+        parsed=_request(env,form_post=form_post,checkout=checkout,delivery=delivery)
         if parsed is None:
             return Gateway.reply(start,403)
         env=dict(env)
@@ -178,9 +182,10 @@ def _filtered(path, r, form_post=False, checkout=False):
 
 class IdentityEdge:
     """Edge-to-private HTTPS only. No caller-supplied destination or credentials."""
-    def __init__(self, *, grant, certificate, form_post=False, checkout=False):
+    def __init__(self, *, grant, certificate, form_post=False, checkout=False, delivery=False):
         self.checkout=checkout
-        self.methods=_methods(checkout)
+        self.methods=_methods(checkout,delivery)
+        self.delivery=delivery
         self.form_post=form_post
         self.grant=_grant(grant)
         self.ctx=pinned_context(certificate)
@@ -191,7 +196,7 @@ class IdentityEdge:
     def __call__(self, env, start):
         if env.get('PATH_INFO') not in self.methods:
             return Gateway.reply(start,404)
-        item=_request(env,form_post=self.form_post,checkout=self.checkout)
+        item=_request(env,form_post=self.form_post,checkout=self.checkout,delivery=self.delivery)
         if item is None or AUTH_ENV in env:
             return Gateway.reply(start,400)
         path,query,cookies,origin,body=item
@@ -200,6 +205,8 @@ class IdentityEdge:
             headers['Cookie']=cookies
         if origin:
             headers['Origin']=origin
+        if path==delivery_wire.DOWNLOAD and 'HTTP_X_AEVRIX_LICENSE' in env:
+            headers[delivery_wire.LICENSE_HEADER]=env['HTTP_X_AEVRIX_LICENSE']
         con=self._socket()
         try:
             if body:
@@ -207,6 +214,9 @@ class IdentityEdge:
             con.request('POST' if body else self.methods[path],path+('?' + query if query else ''),
                         headers=headers,body=body if body else None)
             r=con.getresponse()
+            if path in delivery_wire.PATHS:
+                fields,data=delivery_wire.validate(path,r.status,r.getheaders(),r.read)
+                return delivery_wire.reply(start,r.status,fields,data)
             return Gateway.reply(start,r.status,extra=_filtered(path,r,self.form_post,self.checkout))
         except (ValueError,OSError,http.client.HTTPException):
             return Gateway.reply(start,503)
@@ -214,12 +224,12 @@ class IdentityEdge:
             con.close()
 
 
-def mount(app, *, base=None, private=False, checkout=False):
+def mount(app, *, base=None, private=False, checkout=False, delivery=False):
     """Extend one existing edge, or handle identity alone on the private port."""
     if base is None:
         base = handler(None,host=PUBLIC_HOST)
     form_post=True
-    methods=_methods(checkout)
+    methods=_methods(checkout,delivery)
     class Pilot(base):
         def _parse_identity(self):
             raw=self.raw_requestline
@@ -252,6 +262,10 @@ def mount(app, *, base=None, private=False, checkout=False):
             for field in ('Cookie','Origin') + ((AUTH,) if private else ()):
                 if field in self.headers:
                     env['HTTP_'+field.upper().replace('-','_')]=self.headers[field]
+            if delivery_wire.LICENSE_HEADER in self.headers:
+                if path!=delivery_wire.DOWNLOAD:
+                    return None
+                env['HTTP_X_AEVRIX_LICENSE']=self.headers[delivery_wire.LICENSE_HEADER]
             if posted:
                 n=self.headers.get('Content-Length','')
                 if self.headers.get('Content-Type')!=FORM or not re.fullmatch('[1-9][0-9]{0,3}',n) or int(n)>MAX_FORM:
@@ -281,8 +295,31 @@ def mount(app, *, base=None, private=False, checkout=False):
                             return self.reply(400)
                         buffer.extend(part)
                     env['wsgi.input']=io.BytesIO(buffer)
-                body=b''.join(app(env,capture))
-                if len(result)!=1 or body:
+                if env['PATH_INFO'] in delivery_wire.PATHS:
+                    cap=delivery_wire.LIMITS[env['PATH_INFO']]
+                    buffer=bytearray()
+                    for chunk in app(env,capture):
+                        if type(chunk) is not bytes or len(chunk)>cap-len(buffer):
+                            raise ValueError('oversized delivery response')
+                        buffer.extend(chunk)
+                    body=bytes(buffer)
+                else:
+                    body=b''.join(app(env,capture))
+                if len(result)!=1:
+                    raise ValueError()
+                if env['PATH_INFO'] in delivery_wire.PATHS:
+                    status,headers=result[0]
+                    fields,data=delivery_wire.validate(env['PATH_INFO'],status,headers,io.BytesIO(body).read)
+                    self.send_response_only(status,HTTPStatus(status).phrase)
+                    for k,v in fields:
+                        self.send_header(k,v)
+                    self.send_header('Connection','close')
+                    self.end_headers()
+                    self.close_connection=True
+                    if data:
+                        self.wfile.write(data)
+                    return
+                if body:
                     raise ValueError()
                 status,headers=result[0]
                 selected=[(k,v) for k,v in headers if k in ('Location','Set-Cookie')]
@@ -319,7 +356,11 @@ def mount(app, *, base=None, private=False, checkout=False):
                 if page:
                     self.wfile.write(page)
                 self.close_connection=True
-            except (OSError,ValueError,TypeError):
+            except (ValueError,TypeError):
+                if env['PATH_INFO'] in delivery_wire.PATHS:
+                    return self.reply(503)
+                self.close_connection=True
+            except OSError:
                 self.close_connection=True
 
         def do_GET(self):
