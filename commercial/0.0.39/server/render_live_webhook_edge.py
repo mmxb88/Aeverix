@@ -3,18 +3,31 @@ from base64 import b64decode
 from binascii import Error as Base64Error
 import os
 import re
+from urllib.parse import urlsplit
 
 from .live_ingress_rehearsal import _STATUSES
 from .live_webhook_http import PATH
 from .live_webhook_relay import AUTH, LiveWebhookRelay
 from .render_ingress_rehearsal import Closed, QuietBoundedServer
-from .sandbox_render_edge import PUBLIC, handler, verify_env
+from .sandbox_render_edge import handler, verify_env
 
 _PREFIX = 'AEVRIX_LIVE_EDGE_'
-_FIELDS = frozenset(_PREFIX + n for n in ('MODE', 'CERT_B64', 'CERT_SHA256', 'GRANT'))
+_FIELDS = frozenset(_PREFIX + n for n in ('MODE', 'PUBLIC_ORIGIN', 'CERT_B64', 'CERT_SHA256', 'GRANT'))
 _CLOSED = frozenset(('/v1/live/checkout', '/v1/live/license', '/v1/live/download',
     '/v1/stripe/sandbox/webhook', '/v1/signin', '/v1/signin/callback',
     '/v1/signin/session', '/v1/signin/logout'))
+
+
+def production_host(origin):
+    """The Render identification URL is never the Live webhook origin."""
+    local = urlsplit(origin)
+    host = local.hostname or ''
+    pattern = r'(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}'
+    if (origin != 'https://'+host or len(host)>253 or not re.fullmatch(pattern, host)
+            or host.endswith('.onrender.com') or host == 'onrender.com'
+            or any(word in host.split('.')[0] for word in ('sandbox', 'preflight', 'staging', 'test'))):
+        raise ValueError('canonical dedicated production HTTPS origin required')
+    return host
 
 
 def build(env):
@@ -28,10 +41,11 @@ def build(env):
     if names != _FIELDS or env[_PREFIX+'MODE'] != 'webhook-only':
         return port, Closed, False
     try:
+        host = production_host(env[_PREFIX+'PUBLIC_ORIGIN'])
         encoded = env[_PREFIX+'CERT_B64']
         if not 1 <= len(encoded) <= 21848:
             return port, Closed, False
-        relay = LiveWebhookRelay(public_host=PUBLIC, grant=env[_PREFIX+'GRANT'],
+        relay = LiveWebhookRelay(public_host=host, grant=env[_PREFIX+'GRANT'],
             certificate=b64decode(encoded, validate=True), certificate_sha256=env[_PREFIX+'CERT_SHA256'])
     except (ValueError, OSError, TypeError, Base64Error):
         return port, Closed, False
@@ -46,7 +60,7 @@ def build(env):
             return 503
         return responses[0][0]
 
-    base = handler(forward, route=PATH, extra_forbidden=(AUTH.lower(),), label='LIVE')
+    base = handler(forward, host=host, route=PATH, extra_forbidden=(AUTH.lower(),), label='LIVE')
     class LiveWebhookOnly(base):
         server_version = 'AEVRIX'
 

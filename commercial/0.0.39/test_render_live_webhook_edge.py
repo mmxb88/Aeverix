@@ -7,7 +7,8 @@ import threading
 from unittest import TestCase
 
 from server.live_webhook_http import PATH, LiveWebhookEndpoint
-from server.render_live_webhook_edge import Closed, PUBLIC, QuietBoundedServer, build
+from server.render_live_webhook_edge import Closed, QuietBoundedServer, build
+from server.sandbox_render_edge import PUBLIC
 from test_live_private_start import GRANT, LivePrivateStartTests
 from test_live_webhooks import NOW, SANDBOX, event, signed
 from test_render_ingress_rehearsal import ENV
@@ -16,13 +17,18 @@ from test_render_ingress_rehearsal import ENV
 class RenderLiveWebhookEdgeTests(TestCase):
     def test_only_signed_live_receipts_cross_to_private_disk(self):
         f=LivePrivateStartTests(); f.setUp(); self.addCleanup(f.doCleanups)
-        f.receiver=LiveWebhookEndpoint(f.f.inbox,PUBLIC,clock=lambda:NOW)
+        host='billing.example.invalid'
+        f.receiver=LiveWebhookEndpoint(f.f.inbox,host,clock=lambda:NOW)
         f.server()
         config=dict(ENV, AEVRIX_LIVE_EDGE_MODE='webhook-only',
+                    AEVRIX_LIVE_EDGE_PUBLIC_ORIGIN='https://'+host,
                     AEVRIX_LIVE_EDGE_CERT_B64=b64encode(f.pem).decode(),
                     AEVRIX_LIVE_EDGE_CERT_SHA256=sha256(f.pem).hexdigest(),
                     AEVRIX_LIVE_EDGE_GRANT=GRANT)
         self.assertEqual(build(dict(config,AEVRIX_LIVE_STRIPE_READ_KEY='fixture-only')),(10000,Closed,False))
+        for origin in ('https://'+PUBLIC, 'https://sandbox.example.invalid', 'https://'+host+'/other',
+                       'https://user@'+host, 'http://'+host):
+            self.assertEqual(build(dict(config,AEVRIX_LIVE_EDGE_PUBLIC_ORIGIN=origin)),(10000,Closed,False))
         _,handler,armed=build(config)
         self.assertTrue(armed)
         with QuietBoundedServer(('127.0.0.1',0),handler) as edge:
@@ -31,12 +37,13 @@ class RenderLiveWebhookEdgeTests(TestCase):
             try:
                 def call(method,path,body=None,**headers):
                     with closing(HTTPConnection('127.0.0.1',edge.server_port,timeout=3)) as c:
-                        c.request(method,path,body=body,headers={'Host':PUBLIC}|headers)
+                        c.request(method,path,body=body,headers={'Host':host}|headers)
                         with c.getresponse() as r:
                             r.read()
                             return r.status
                 good={'Content-Type':'application/json','Stripe-Signature':f.signature}
                 self.assertEqual(call('GET','/healthz'),200)
+                self.assertEqual(call('POST',PATH,f.raw,**(good|{'Host':PUBLIC})),400)
                 self.assertEqual(call('POST','/v1/live/checkout'),503)
                 self.assertEqual(call('GET','/v1/live/download'),503)
                 self.assertEqual(call('POST',PATH,f.raw,**(good|{'X-Aevrix-Live-Relay':GRANT})),400)
