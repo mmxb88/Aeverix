@@ -151,3 +151,8 @@ The experimental sampler supports larger conventional cgroup v2 mount tables via
 ## Alternate cgroup v2 mount discovery
 
 The conventional path is retained; a bounded fallback handles a single alternate full-root cgroup2 mount. [Synthetic compatibility tests and local benchmark](BENCHMARK-ALTERNATE-MOUNT.md). No cloud or RSS claim.
+
+
+## Lower-allocation conventional mount parser
+
+The conventional cgroup mount parser rejects nested mounts and avoids per-line field slices. Local reconstructed benchmark: 4768 to 2528 B/op, 46 to 32 allocs/op; latency ranges overlap. [Evidence and limitations](BENCHMARK-MOUNT-PARSER.md). Full branch and RSS validation pending.

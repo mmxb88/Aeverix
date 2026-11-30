@@ -51,16 +51,37 @@ func scanConventionalMount(r io.Reader) bool {
 	return found && scanner.Err() == nil && limited.N > 0
 }
 
-// The separator precedes exactly three fields: filesystem, source, options.
+// Mountinfo uses space-separated fields; whitespace in paths is escaped by
+// the kernel. Keep only the fields needed for the decision, without a slice
+// allocation per line. Reject nested mounts even when they precede the root.
 func checkMountLine(line string, found *bool) bool {
-	f := strings.Fields(line)
-	if len(f) < 10 || f[len(f)-4] != "-" {
+	var root, point string
+	var tail [4]string
+	n := 0
+	for line != "" {
+		var field string
+		field, line, _ = strings.Cut(line, " ")
+		if field == "" {
+			continue
+		}
+		if n == 3 {
+			root = field
+		} else if n == 4 {
+			point = field
+		}
+		tail[n%4] = field
+		n++
+	}
+	if n < 10 || tail[n%4] != "-" {
 		return false
 	}
-	if f[4] != "/sys/fs/cgroup" {
+	if strings.HasPrefix(point, "/sys/fs/cgroup/") {
+		return false
+	}
+	if point != "/sys/fs/cgroup" {
 		return true
 	}
-	if *found || f[3] != "/" || f[len(f)-3] != "cgroup2" {
+	if *found || root != "/" || tail[(n+1)%4] != "cgroup2" {
 		return false
 	}
 	*found = true

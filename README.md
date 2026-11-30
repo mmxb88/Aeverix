@@ -401,3 +401,5 @@ Experimental validation: see [the exact-commit local regression gate](experiment
 Experimental resource detection: [bounded Linux mount-table compatibility](experimental/workflow-planner/BENCHMARK-MOUNTINFO.md), local tests only.
 
 Experimental resource compatibility: [alternate cgroup v2 mount discovery](experimental/workflow-planner/BENCHMARK-ALTERNATE-MOUNT.md).
+
+Experimental resource sampling: [lower-allocation mount parser](experimental/workflow-planner/BENCHMARK-MOUNT-PARSER.md), local evidence only.
