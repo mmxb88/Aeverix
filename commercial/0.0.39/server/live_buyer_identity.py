@@ -130,3 +130,14 @@ class LiveBuyerDirectory:
         principal=self.principal(identity)
         with self._tx(write=True) as db:
             return db.execute('UPDATE buyers SET enabled=0 WHERE principal=? AND enabled=1',(principal,)).rowcount==1
+
+    def recheck_buyer(self, buyer):
+        """Revalidate the exact principal/customer pair from a server session."""
+        if (type(buyer) is not AuthenticatedBuyer
+                or not valid(buyer.principal,r'[0-9a-f]{64}')
+                or not valid(buyer.customer,r'cus_[A-Za-z0-9]{1,120}')):
+            return False
+        with self._tx() as db:
+            row=db.execute('SELECT customer,enabled FROM buyers WHERE principal=?',
+                           (buyer.principal,)).fetchone()
+        return row==(buyer.customer,1)
