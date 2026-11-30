@@ -419,3 +419,8 @@ Latest freeze: source cb730db9d8bde5f4f565be0b5d2f7c55759f3db1, 83 runtime files
 
 
 Latest freeze: source 3c3c4697b4944532789ba52b20d4e1d26e55f14f, 85 runtime files, 321 expected tests. All 83 preceding runtime blobs unchanged, two added. Actual targeted local run: 61/61 passed (11.906s), seven new private operator handoff tests and 54 existing Live tests. Both new runtime hashes match tested bytes. Full regression remains pending; no complete private checkout mounted. Private handoff is saved locally, not delivered. No Stripe or Render changes, actual payment or additional cost.
+
+
+## Expanded regression checkpoint — Live and Sandbox client
+
+At commit `07b2038499a6c483c2a26e6ab8b78645d44899c5`, the local subset was expanded by three exact historical files (`test_advisor.py`, `test_license_guard.py`, `example.synthetic.json`). All 25 available runtime/fixture blobs independently match the 85-file release manifest. Executed `python -B -W error::ResourceWarning -m unittest discover -v` with a minimal environment: 96/96 passed in 16.392s (61 prior Live tests rerun, 35 historical Advisor/Sandbox licence tests). Log SHA-256 `f3ba4b0f91290f34ebfef0507055808a6f8f0d394e9691933b633249d56cc138`. Cryptography 46.0.4. The 60 remaining manifest files were not locally mounted; 225 expected tests have not been executed in this run. Full 321-test acceptance remains pending. GitHub connector returned the original archive in base64 but no complete checkout was transferred; no PR workflow run reported and runner status could not be verified. No runtime changes, no deployment, no Stripe modifications or payment. Preserve the frozen manifest/source and keep purchases disabled pending acceptance.
