@@ -114,3 +114,47 @@ class RenderLiveRuntimeTests(unittest.TestCase):
                         {"AEVRIX_LIVE_REUSE_CLOSED_PAID_EDGE":"yes"}):
             with self.assertRaises(CutoverNotReady):
                 compose(dict(env,**changed),source=self.source,state=self.path)
+
+    def test_checkout_pilot_is_private_opt_in_and_admits_only_one_verified_principal(self):
+        from unittest.mock import patch
+        from server.beta import Denied
+        from server.live_buyer_identity import VerifiedSubject
+        from server.live_customer_enrollment import CustomerEnrollment, StripeLiveCustomerEnrollment
+
+        self.stores()
+        directory=LiveBuyerDirectory(self.path/'buyers.sqlite',issuer=ISSUER,
+            audience=self.values['GOOGLE_CLIENT'], key=bytes.fromhex(self.values['BUYERS_KEY_HEX']))
+        subject=VerifiedSubject(ISSUER,directory.audience,'verified-operator')
+        principal=directory.principal(subject)
+        env=dict(self.env,AEVRIX_LIVE_ORIGIN='https://aevrix-billing.onrender.com',
+                 AEVRIX_LIVE_CHECKOUT_PILOT='1',AEVRIX_LIVE_CHECKOUT_PILOT_PRINCIPAL=principal,
+                 AEVRIX_LIVE_STRIPE_CHECKOUT_WRITE_KEY='rk_live_synthetic_pilot')
+        with self.assertRaises(CutoverNotReady):
+            compose(env,source=self.source,state=self.path)
+        CustomerEnrollment(directory,permit=lambda _:False).initialize()
+        for field in ('AEVRIX_LIVE_STRIPE_CHECKOUT_WRITE_KEY','AEVRIX_LIVE_CHECKOUT_PILOT_PRINCIPAL'):
+            with self.assertRaises(CutoverNotReady):
+                compose({k:v for k,v in env.items() if k!=field},source=self.source,state=self.path)
+        with self.assertRaises(CutoverNotReady):
+            compose(dict(env,AEVRIX_LIVE_STRIPE_CHECKOUT_WRITE_KEY=self.values['STRIPE_READ_KEY']),
+                    source=self.source,state=self.path)
+
+        proof=dict(id='cus_Operator',object='customer',livemode=True,
+                   metadata={'aevrix_principal':principal,'project':'aevrix'})
+        with patch.object(StripeLiveCustomerEnrollment,'create',return_value=proof) as create, \
+                patch.object(StripeLiveCustomerEnrollment,'retrieve',return_value=proof):
+            app=compose(env,source=self.source,state=self.path)
+            self.assertIs(app.checkout.sessions,app.browser.signin.sessions)
+            resolve=app.browser.signin.flow.directory.resolve
+            with self.assertRaises(Denied):
+                resolve(VerifiedSubject(ISSUER,directory.audience,'other-account'))
+            create.assert_not_called()
+            buyer=resolve(subject)
+            self.assertEqual(buyer.customer,'cus_Operator')
+            self.assertEqual(resolve(subject),buyer)
+            self.assertEqual(create.call_count,1)
+            token=app.checkout.sessions.issue(buyer)
+            self.assertEqual(app.checkout.sessions.resolve(token),buyer)
+            directory.disable(subject)
+            with self.assertRaises(Denied):
+                app.checkout.sessions.resolve(token)

@@ -5,7 +5,7 @@ VerifiedSubject. This module is not a token verifier, HTTP endpoint, or Stripe
 transport. Never construct a VerifiedSubject from client JSON, email or headers.
 """
 from contextlib import closing, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import hmac
 import json
@@ -28,6 +28,7 @@ class VerifiedSubject:
     issuer: str
     audience: str
     subject: str
+    verified_pilot_email: str | None = field(default=None, repr=False)
 
 def _issuer(value):
     if not valid(value,r'https://[A-Za-z0-9.-]+(?::[1-9][0-9]{0,4})?(?:/[A-Za-z0-9._~/-]*)?'):

@@ -45,9 +45,10 @@ class LiveOidcFlow:
     """In-memory state lost on restart, never accepted by a second worker."""
 
     def __init__(self, *, token_verifier, directory, authorize_url, redirect_uri,
-                 exchange_code, monotonic=time.monotonic, utc=time.time, form_post=False):
+                 exchange_code, monotonic=time.monotonic, utc=time.time, form_post=False, pilot_email=False):
         self.verifier, self.directory = token_verifier, directory
         self.form_post = form_post is True
+        self._pilot_email = pilot_email is True
         if ((token_verifier.issuer, token_verifier.audience) !=
                 (directory.issuer, directory.audience)):
             raise ValueError('OIDC configuration must match the buyer directory')
@@ -69,7 +70,7 @@ class LiveOidcFlow:
             if len(self._pending) >= MAX_PENDING or key in self._pending:
                 raise Denied()
             self._pending[key] = _Pending(_digest(browser), nonce, pkce, now+TTL)
-        params = dict(response_type='code', scope='openid',
+        params = dict(response_type='code', scope='openid email' if self._pilot_email else 'openid',
                                client_id=self.verifier.audience,
                                redirect_uri=self.redirect_uri, state=state,
                                nonce=nonce, code_challenge=challenge,

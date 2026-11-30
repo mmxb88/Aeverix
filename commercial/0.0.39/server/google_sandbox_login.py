@@ -53,8 +53,9 @@ def fetch_google_keys():
 class GoogleKeyVerifier:
     issuer = ISSUER
 
-    def __init__(self, audience, *, fetch=fetch_google_keys, clock=time.monotonic):
+    def __init__(self, audience, *, fetch=fetch_google_keys, clock=time.monotonic, pilot_email=False):
         self.audience, self._fetch, self._clock = audience, fetch, clock
+        self._pilot_email = pilot_email is True
         self._lock = threading.Lock()
         self._verified = None
         self._usable_until = self._next_attempt = 0
@@ -77,7 +78,7 @@ class GoogleKeyVerifier:
                         self._next_attempt = current + 20
                         try:
                             keys = decode_rs256_keys(self._fetch())
-                            candidate = LiveIdTokenVerifier(issuer=self.issuer,audience=self.audience,keys=keys)
+                            candidate = LiveIdTokenVerifier(issuer=self.issuer,audience=self.audience,keys=keys,pilot_email=self._pilot_email)
                             self._verified = candidate
                             # Hard local cap. Do not use previously loaded keys after expiry.
                             self._usable_until = self._clock() + 120

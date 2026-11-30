@@ -11,6 +11,7 @@ import struct
 from pathlib import Path
 import socket
 import socketserver
+import sqlite3
 from tempfile import TemporaryDirectory
 import threading
 
@@ -140,8 +141,10 @@ def make_server(env, *, source, state=STATE, report=lambda _stage: None):
             report('mount-staged')
             pinned_server_context(certificate,key,fingerprint)
             report('certificate-pin-ok')
-            return PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
+            listener=PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
                 tls_identity=(certificate,key,fingerprint))
+            listener._pilot_app=app if app.checkout is not None else None
+            return listener
     return PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
         tls_identity=(CERTIFICATE,CERT_KEY,fingerprint))
 
@@ -152,8 +155,9 @@ def main():
                 report=lambda stage: print('Live private preflight: '+stage,flush=True)) as server:
             print('Live private webhook listener ready; Checkout closed.',flush=True)
             try:
-                identity=private_identity_listener(os.environ,server.server_address[0],server._tls)
-            except (OSError,ValueError,TypeError,RuntimeError) as exc:
+                identity=private_identity_listener(os.environ,server.server_address[0],server._tls,
+                                                   pilot_app=server._pilot_app)
+            except (OSError,ValueError,TypeError,RuntimeError,sqlite3.Error,KeyError) as exc:
                 print('Live Google identity listener refused; Stripe receiver remains active. '
                       +type(exc).__name__,flush=True)
                 return server.serve_forever()

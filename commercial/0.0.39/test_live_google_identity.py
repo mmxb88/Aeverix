@@ -50,6 +50,7 @@ class ProductionIdentityTests(unittest.TestCase):
         env={'RENDER':'true','RENDER_SERVICE_TYPE':'pserv','RENDER_SERVICE_ID':PRIVATE_ID,
              'AEVRIX_LIVE_ORIGIN':EDGE, 'AEVRIX_LIVE_GOOGLE_CLIENT':CLIENT,
              'AEVRIX_LIVE_GOOGLE_SECRET':'mock-secret-1234567890'}
+        self.env=env
         app=preview_app(env)
         app.flow.verifier=LiveIdTokenVerifier(issuer=ISSUER,audience=CLIENT,
                                                 keys={'k1':signer.key.public_key()})
@@ -126,3 +127,66 @@ class ProductionIdentityTests(unittest.TestCase):
         self.assertEqual(self.req(START,**{'X-Aevrix-Production-Identity':identity_grant(GRANT)})[0],400)
         self.exchange.assert_not_called()
         self.assertEqual(self.post(form,cookie,'null')[0],303)
+
+    def test_operator_route_denies_other_origins_and_filters_checkout_redirect(self):
+        from server.live_google_identity import CHECKOUT, Gateway
+        from unittest.mock import Mock
+        good='https://checkout.stripe.com/c/pay/cs_live_Example#Synthetic'
+        responder=Mock()
+        def route(env,start):
+            responder(env)
+            loc=good if env.get('HTTP_COOKIE')=='fixture=allowed' else 'https://example.invalid/cs_live_Leak'
+            return Gateway.reply(start,303,extra=(('Location',loc),))
+        private=self.start_tls(mount(protect_private(route,identity_grant(GRANT),form_post=True,
+                                                    checkout=True),private=True,checkout=True))
+        edge=IdentityEdge(grant=identity_grant(GRANT),certificate=self.ca,form_post=True,checkout=True)
+        edge._socket=lambda:http.client.HTTPSConnection('127.0.0.1',private.server_port,
+                                                     context=edge.ctx,timeout=3)
+        self.edge=self.start_tls(mount(edge,checkout=True))
+        self.assertEqual(self.req(CHECKOUT,'POST',Origin='https://other.invalid')[0],400)
+        self.assertEqual(self.req(CHECKOUT+'?a=2','POST',Origin=EDGE)[0],400)
+        self.assertEqual(self.req(CHECKOUT,'POST',body='x',Origin=EDGE)[0],400)
+        responder.assert_not_called()
+        status,h=self.req(CHECKOUT,'POST',Origin=EDGE,Cookie='fixture=allowed')
+        self.assertEqual(status,303)
+        self.assertEqual(h['Location'],good)
+        status,h=self.req(CHECKOUT,'POST',Origin=EDGE,Cookie='fixture=denied')
+        self.assertEqual(status,503)
+        self.assertNotIn('Location',h)
+
+    def test_identity_only_pilot_pins_account_through_tls_without_checkout(self):
+        from server.live_buyer_identity import LiveBuyerDirectory, VerifiedSubject
+        from server.live_customer_enrollment import CustomerEnrollment, PilotGoogleIdentity
+        from server.live_google_identity import CHECKOUT
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        email='operator.fixture@gmail.com'
+        directory=LiveBuyerDirectory.create(Path(tmp.name)/'buyers.sqlite',
+                             issuer=ISSUER,audience=CLIENT,key=b'A'*32)
+        CustomerEnrollment(directory,permit=lambda _:False).initialize()
+        selector=PilotGoogleIdentity(directory,email)
+        app=preview_app(self.env,pilot_identity=selector)
+        app.flow.verifier=LiveIdTokenVerifier(issuer=ISSUER,audience=CLIENT,
+                         keys={'k1':self.signer.key.public_key()},pilot_email=True)
+        app.flow._utc=lambda:test_live_oidc.NOW
+        app.flow._exchange=self.exchange
+        private=self.start_tls(mount(protect_private(app,identity_grant(GRANT),form_post=True),private=True))
+        edge=IdentityEdge(grant=identity_grant(GRANT),certificate=self.ca,form_post=True)
+        edge._socket=lambda:http.client.HTTPSConnection('127.0.0.1',private.server_port,
+                                                     context=edge.ctx,timeout=3)
+        self.edge=self.start_tls(mount(edge))
+        self.signer.claims.update(email='wrong@gmail.com',email_verified=True)
+        cookie,form=self.begin()
+        self.assertEqual(self.post(form,cookie)[0],401)
+        self.signer.claims.update(email=email,email_verified=True)
+        cookie,form=self.begin()
+        status,h=self.post(form,cookie)
+        self.assertEqual(status,303)
+        self.assertEqual(h['Location'],STATUS)
+        signed=next(c for c in h.get_all('Set-Cookie') if c.startswith(SESSION+'='))
+        self.assertEqual(self.req(STATUS,Cookie=signed.split(';')[0])[0],200)
+        self.assertNotEqual(self.req(CHECKOUT,'POST',Cookie=signed.split(';')[0],Origin=EDGE)[0],303)
+        identity=VerifiedSubject(ISSUER,CLIENT,self.signer.claims['sub'],email)
+        self.assertTrue(selector.allows(directory.principal(identity)))
+        with directory._tx() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM buyers").fetchone()[0],0)
