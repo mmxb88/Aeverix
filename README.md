@@ -378,3 +378,5 @@ The experimental bounded system reader now uses a fixed local buffer while prese
 Experimental workflow research: [host-only adaptive dispatch and evidence](experimental/workflow-planner/BENCHMARK-DISPATCH.md). Not a public or Professional release.
 
 Experimental research: [live adaptive dispatch benchmark and validation limits](experimental/workflow-planner/BENCHMARK-DISPATCH-LIVE.md). Opt-in candidate, not a public or Professional release.
+
+Experimental host-only bounded resource sample reuse: [benchmark and validation scope](experimental/workflow-planner/BENCHMARK-DISPATCH-INTERVAL.md). No public or Professional release.

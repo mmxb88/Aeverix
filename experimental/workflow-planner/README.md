@@ -88,3 +88,8 @@ The planner supports opt-in `WithWorkerLimit(ctx, callback)` to reduce dispatch 
 ## Opt-in live resource dispatch
 
 New host adapter `corebridge.WithAdaptiveDispatch` passed three targeted tests against the recovered real 0.0.29 engine and exact experimental sampler, including changing simulated headroom and a real Linux sample. Proposed separate `--adaptive-dispatch` flag wires all four experimental MCP tools to the adapter; existing fixed and admission-only modes remain unchanged. Full nativecore/bridge/MCP regression and the new MCP transport test remain unexecuted. Short-workflow live sampling is materially slower in the targeted benchmark; no speed or physical-memory saving claimed. See [raw evidence and limitations](BENCHMARK-DISPATCH-LIVE.md). Do not release before full validation.
+
+
+## Bounded sample reuse (host API only)
+
+The optional `corebridge.WithAdaptiveDispatchInterval` API reuses the last worker recommendation for 0–100 ms in a fresh workflow context (zero retains fresh sampling). Tested 10 ms: five alternating rounds of 32 short tasks, cached vs fresh median latency -36.24%, samples -87.5%, allocated bytes -5.11%; cached still +15.03% latency vs fixed. Five new and three prior targeted tests passed with race/vet against the reconstructed 0.0.29 engine. Actual pressure was not imposed; the bounded stale observation can miss new pressure. No new MCP flag or production defaults. See [raw samples and limits](BENCHMARK-DISPATCH-INTERVAL.md). Full nativecore/MCP validation pending.
