@@ -388,3 +388,5 @@ Experimental typed-program cache: [local benchmark and validation limits](experi
 Experimental workflow cache integration: [typed/record benchmark and MCP smoke](experimental/workflow-planner/BENCHMARK-WORKFLOW-BOUND-CACHE.md). Host opt-in only; not a public or Professional release.
 
 Experimental inline task execution: [benchmark and RSS measurement](experimental/workflow-planner/BENCHMARK-INLINE-WAVE.md). No public or Professional release.
+
+Experimental cache retention controls: [capacity and physical memory measurements](experimental/workflow-planner/BENCHMARK-CACHE-CAPACITY.md). No public or Professional release.

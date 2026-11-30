@@ -18,6 +18,7 @@ type BoundCache struct {
 	order                  list.List
 	entries                map[boundCacheKey]*list.Element
 	keyBytes, instructions int
+	capacity               int // zero means default; explicit limit is encoded as n+1
 }
 
 type boundCacheKey struct {
@@ -90,13 +91,12 @@ func (c *BoundCache) Get(src string, types map[string]string, policy Permissions
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for len(c.entries) >= MaxCacheEntries || c.keyBytes+bytes > MaxCacheSourceBytes || c.instructions+instructions > MaxCacheInstructions {
-		old := c.order.Back()
-		v := old.Value.(boundCacheEntry)
-		delete(c.entries, v.key)
-		c.order.Remove(old)
-		c.keyBytes -= v.bytes
-		c.instructions -= v.instructions
+	limit := c.maxEntriesLocked()
+	if limit == 0 {
+		return p, nil
+	}
+	for len(c.entries) >= limit || c.keyBytes+bytes > MaxCacheSourceBytes || c.instructions+instructions > MaxCacheInstructions {
+		c.evictLocked()
 	}
 	if c.entries == nil {
 		c.entries = make(map[boundCacheKey]*list.Element)

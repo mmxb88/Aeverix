@@ -113,3 +113,8 @@ Opt-in `--bound-cache` for local MCP sessions and `WithBoundWorkflowCache` for G
 ## Inline task execution
 
 Typed and record waves now execute one task on the caller and join at most n-1 additional goroutines. Targeted race/vet and 5000 real local MCP smoke calls passed; full experimental regression pending. Eight-task warm-cache benchmarks at one worker: median typed 85348 -> 23921 ns/op, record 124553 -> 34290 ns/op. Four-worker timing overlaps. Five paired 1000-call MCP runs: peak RSS medians 8800 -> 9008 KiB; no physical RAM saving established. [Measurements and reproduction](BENCHMARK-INLINE-WAVE.md).
+
+
+## Host-configurable cache capacity
+
+BoundCache.SetMaxEntries changes retention from 0–16 at runtime; MCP `--bound-cache-entries` sets initial capacity with `--bound-cache`. Default unchanged. Two new core tests, targeted race/vet and MCP build passed on partial reconstruction. 1800 real MCP calls across capacities 0/4/16: identical output; median RSS 8688/8760/8504 KiB and elapsed 0.10/0.10/0.06 s on a 12-source corpus. Smaller retention did not reduce peak RSS. [Measurements and limits](BENCHMARK-CACHE-CAPACITY.md). Full branch validation pending.
