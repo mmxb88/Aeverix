@@ -1,12 +1,18 @@
 """Closed Live webhook-only listener for one isolated private Render service."""
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import ipaddress
 import os
+import re
+import stat
 from pathlib import Path
 import socket
 import socketserver
+from tempfile import TemporaryDirectory
 import threading
+
+from .audit_ops import write_new
 
 from .live_render_runtime import STATE, SERVICE, compose
 from .live_webhook_http import PATH, LiveWebhookEndpoint
@@ -63,6 +69,39 @@ def private_address(env):
     return str(ip)
 
 
+def _read_render_mount(path):
+    """Read a pinned file from Render's root-owned, read-only secret mount."""
+    root=Path('/etc/secrets')
+    real=path.resolve(strict=True)
+    if (not path.is_symlink() or real.parent.parent!=root or real.name!=path.name
+            or not re.fullmatch(r'\.\.\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}\.\d+',real.parent.name)
+            or not (os.statvfs(real.parent).f_flag & os.ST_RDONLY)):
+        raise ValueError('unexpected Render secret mount')
+    with os.fdopen(os.open(real,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),'rb') as stream:
+        info=os.fstat(stream.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid!=0
+                or stat.S_IMODE(info.st_mode)!=0o640):
+            raise ValueError('unexpected Render secret file permissions')
+        data=stream.read(65537)
+        if not 0<len(data)<=65536:
+            raise ValueError('invalid Render secret file length')
+    return real.parent,data
+
+
+@contextmanager
+def render_tls_files():
+    """Stage both TLS files for the existing owner-only loader; never store them on disk volume."""
+    generation,certificate=_read_render_mount(CERTIFICATE)
+    key_generation,key=_read_render_mount(CERT_KEY)
+    if generation!=key_generation:
+        raise ValueError('Render secret mount changed during startup')
+    with TemporaryDirectory(prefix='aevrix-live-tls-',dir='/tmp') as temp:
+        cert_path,key_path=Path(temp)/'relay.pem',Path(temp)/'relay.key'
+        write_new(cert_path,certificate)
+        write_new(key_path,key)
+        yield cert_path,key_path
+
+
 def make_server(env, *, source, state=STATE):
     if (env.get('RENDER')!='true' or env.get('RENDER_SERVICE_TYPE')!='pserv'
             or env.get('RENDER_SERVICE_ID')!=SERVICE
@@ -74,8 +113,13 @@ def make_server(env, *, source, state=STATE):
     app=compose(env,source=source,state=state)
     ip=private_address(env)
     # The kernel must allow binding this local address. No wildcard fallback.
+    fingerprint=env.get('AEVRIX_PRIVATE_TLS_DER_SHA256')
+    if state == STATE:
+        with render_tls_files() as (certificate, key):
+            return PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
+                tls_identity=(certificate,key,fingerprint))
     return PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
-        tls_identity=(CERTIFICATE,CERT_KEY,env.get('AEVRIX_PRIVATE_TLS_DER_SHA256')))
+        tls_identity=(CERTIFICATE,CERT_KEY,fingerprint))
 
 
 def main():
