@@ -149,6 +149,10 @@ class ProductionIdentityTests(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertEqual(h['Referrer-Policy'],'same-origin')
         self.assertIn("form-action 'self'",h['Content-Security-Policy'])
+        from server.live_google_identity import _PILOT_SCRIPT_HASH
+        self.assertIn("script-src 'sha256-"+_PILOT_SCRIPT_HASH+"'",h['Content-Security-Policy'])
+        self.assertNotIn("'unsafe-inline'",h['Content-Security-Policy'])
+
         self.assertEqual(self.req(CHECKOUT,'POST',Origin='null')[0],400)
         self.assertEqual(self.req(CHECKOUT,'POST',Origin='https://other.invalid')[0],400)
         self.assertEqual(self.req(CHECKOUT+'?a=2','POST',Origin=EDGE)[0],400)
