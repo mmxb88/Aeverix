@@ -128,3 +128,16 @@ Host flag `--adaptive-cache` requires `--bound-cache`; starts at zero, lowers re
 ## Optional shared resource observation window
 
 Host flag `--resource-sample-interval=10ms` enables bounded reuse across adaptive worker, dispatch and cache decisions (0–100 ms, default 0). Cache recovery counts distinct observations only. Four new tests, 20 targeted test passes and 5000 MCP calls with identical paired output on partial reconstruction; median 500-call elapsed 148.965 -> 99.409 ms. New pressure may be detected later; no RSS saving established. [Evidence and reproduction](BENCHMARK-RESOURCE-WINDOW.md). Full branch regression pending.
+
+
+## Exact-commit local validation gate
+
+Run from a local complete Git clone on Linux/WSL2 with Go 1.23+, Python 3, GCC, Clang and GNU time. No hosted runner, dependency downloads, release or billing action is required.
+
+```sh
+python3 experimental/workflow-planner/validate_branch.py --repo . \
+  --commit 08ed3c79cc63831527455302dfcb0b71da1cb04b \
+  --output /tmp/aevrix-validation-08ed3c79
+```
+
+The validator extracts only the exact committed experimental tree, verifies every Git blob, runs all three Go modules with race detection and vet, builds three binaries, and runs the experimental C99 parity and MCP cache/resource regression harnesses. It fails closed on missing tools, source mismatch, failed tests or timeout, and records per-step logs and SHA-256 manifests. The output must be a new directory outside the clone. A successful report is a local regression result for this scope, not cloud validation, full release acceptance, official SDK compatibility, or a physical RAM saving. Full experimental branch execution is still pending; do not merge or release on the basis of the validator alone.
