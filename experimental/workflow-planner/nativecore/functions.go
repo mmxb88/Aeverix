@@ -171,7 +171,11 @@ func (m *machine) call(x *ast.CallExpr, env map[string]any, depth int) (any, err
 			}
 			args[i] = v
 		}
-		return applyBuiltin(id.Name, args, &m.listElements, m.limits.ListElements)
+		return applyBuiltin(id.Name, args, &m.listElements, m.limits.ListElements, func() error {
+			var pos sourcePosition
+			if m.trace != nil { pos = m.trace.positions[x] }
+			return m.tick("list_element", pos)
+		})
 	}
 	f := m.functions[id.Name]
 	if f == nil {

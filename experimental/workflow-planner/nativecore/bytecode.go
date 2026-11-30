@@ -163,7 +163,9 @@ func (c *compiler) expr(x ast.Expr, d int) {
 				c.expr(a, d+1)
 				c.add(instruction{op: opBuiltinArg, name: id.Name, n: i})
 			}
-			c.add(instruction{op: opBuiltin, name: id.Name, n: len(v.Args)})
+			i := instruction{op: opBuiltin, name: id.Name, n: len(v.Args)}
+			if c.positions != nil { i.value = c.positions[x] }
+			c.add(i)
 			return
 		}
 		c.add(instruction{op: opCallBegin, name: id.Name, n: len(v.Args)})
@@ -518,7 +520,13 @@ func (v *vm) exec(code []instruction, env map[string]any) (any, bool, error) {
 				return bad()
 			}
 			n := len(stack) - i.n
-			a, e := applyBuiltin(i.name, stack[n:], &v.listElements, v.limits.ListElements)
+			a, e := applyBuiltin(i.name, stack[n:], &v.listElements, v.limits.ListElements, func() error {
+				if err := executionErr(v.ctx); err != nil { return err }
+				if v.left == 0 { return fmt.Errorf("instruction budget exhausted") }
+				v.left--; v.used++
+				if v.trace != nil { pos, _ := i.value.(sourcePosition); v.trace.record("list_element", pos) }
+				return nil
+			})
 			if e != nil {
 				return nil, false, e
 			}

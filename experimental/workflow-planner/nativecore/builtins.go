@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"go/token"
 	"math"
 )
 
@@ -13,7 +14,7 @@ func builtinArity(name string) int {
 		return -1
 	case "min", "max", "at":
 		return 2
-	case "abs", "len", "count":
+	case "abs", "len", "count", "list_sum", "list_min", "list_max":
 		return 1
 	case "clamp", "choose":
 		return 3
@@ -21,7 +22,7 @@ func builtinArity(name string) int {
 	return 0
 }
 func builtinType(name string, index int) string {
-	if name == "count" || (name == "at" && index == 0) {
+	if name == "count" || listReduction(name) || (name == "at" && index == 0) {
 		return "ints"
 	}
 	if name == "len" {
@@ -35,7 +36,7 @@ func validBuiltinArity(name string, n int) bool {
 	}
 	return builtinArity(name) > 0 && builtinArity(name) == n
 }
-func applyBuiltin(name string, args []any, used *int, limit int) (any, error) {
+func applyBuiltin(name string, args []any, used *int, limit int, charge func() error) (any, error) {
 	if !validBuiltinArity(name, len(args)) || name == "choose" {
 		return nil, fmt.Errorf("argument count mismatch")
 	}
@@ -54,6 +55,9 @@ func applyBuiltin(name string, args []any, used *int, limit int) (any, error) {
 		}
 		*used += len(xs)
 		return xs, nil
+	}
+	if listReduction(name) {
+		return reduceList(name, args[0].(intList), charge)
 	}
 	if name == "count" {
 		return int64(len(args[0].(intList))), nil
@@ -91,4 +95,27 @@ func applyBuiltin(name string, args []any, used *int, limit int) (any, error) {
 		return min(max(x, lo), hi), nil
 	}
 	return nil, fmt.Errorf("unknown builtin")
+}
+
+// Each visited list element consumes one additional logical instruction.
+func listReduction(name string) bool {
+ return name == "list_sum" || name == "list_min" || name == "list_max"
+}
+func reduceList(name string, xs intList, charge func() error) (any, error) {
+ if len(xs) == 0 && name != "list_sum" { return nil, fmt.Errorf("empty list reduction") }
+ var result int64
+ for i, x := range xs {
+  if err := charge(); err != nil { return nil, err }
+  switch name {
+  case "list_sum":
+   next, err := fastBinary(token.ADD, result, x)
+   if err != nil { return nil, err }
+   result = next.(int64)
+  case "list_min":
+   if i == 0 || x < result { result = x }
+  case "list_max":
+   if i == 0 || x > result { result = x }
+  }
+ }
+ return result, nil
 }
