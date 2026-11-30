@@ -39,3 +39,20 @@ GOMAXPROCS=2 go test -run '^$' -bench '^BenchmarkNativeObjectSchemaMatch$' -benc
 ```
 
 Next: bounded cumulative execution accounting and static field-path resolution; then syntax/VM and reference parity. Full validation of the new commits remains pending.
+
+## Cumulative object accounting and static paths
+
+Baseline 32d61e2fb96d6705b15d3580edf7796be3041874. Add private per-execution accounting infrastructure with configurable ceilings up to 4096 logical nodes and 1 MiB of logical payload and field-name bytes. Existing per-object ceilings remain unchanged. Every constructed or imported tree occurrence consumes its full logical cost, including aliased children; no refunds. Construction validates in a bounded temporary array and reserves the cumulative budget before copying owned field names, strings and retained fields. Invalid input or a denied reservation does not decrement either counter. The unmetered constructor remains private for existing internal tests; future execution integration must use the metered builder and charge imports. This does not yet enforce limits in the VM, nor does it replace fuel or measure physical heap. Static schema resolution returns exact scalar type or child schema for a sequence of literal field names and rejects missing properties, non-object traversal, wildcard and invalid paths.
+
+Local isolated validation used the exact prior object/schema source and test files, with only native_object.go modified and three new files. Go 1.23.2, Linux amd64, AMD EPYC 9V74, GOMAXPROCS=2, offline. All 12 tests passed with race detection, including four new tests for cumulative cost, atomic rejection, imports/limit rejection and static paths; go vet passed. Five 150ms samples for resolution of two literal path segments on an existing schema: 35.10, 35.90, 35.94, 34.98, 36.12 ns/op (median 35.90). All displayed 0 B/op and 0 allocs/op. No before/after speedup claimed. Test log SHA-256 493ea968889a5333199073385f7f599c20f1c28d72010d0b326d3bf81a7aa487; benchmark log SHA-256 e1703d40d2b81b78f085b079342e6f32c63bec89921fbf0f47679f93f7d625c2.
+
+Exact tested blobs: native_object.go d88d1351a00beb9ff813831bf8874db28cbf1131; native_object_budget.go 1255233f1fee19be43b04c2cc72a7c5a611803a3; native_object_path.go 369f221fca14a7d3f784b324c4a7def918130037; native_object_budget_test.go 0a36be1ce9981db6df92ca6c7e84759e2d86d92c.
+
+Reproduce with all seven native_object*.go files in an isolated Go 1.23 module or the complete nativecore module:
+```sh
+GOMAXPROCS=2 GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local go test -race -count=1 -v -run '^TestNativeObject'
+go vet ./...
+GOMAXPROCS=2 go test -run '^$' -bench '^BenchmarkNativeObjectStaticPath$' -benchmem -benchtime=150ms -count=5
+```
+
+Next: source syntax and checker integration, then metered reference/bytecode execution and versioned host/JSON/MCP integration. Full engine verification is still pending for these new internal components. No public or commercial changes.

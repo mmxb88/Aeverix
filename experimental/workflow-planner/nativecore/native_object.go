@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -45,43 +46,57 @@ func objectFieldName(s string) bool {
 // objects. Callers must not mutate fields concurrently with construction.
 // Construction never publishes a partial object on failure.
 func newNativeObject(fields []nativeObjectField) (*nativeObject, error) {
+	return buildNativeObject(fields, nil)
+}
+
+// Only the internal unmetered constructor may pass a nil budget.
+func buildNativeObject(fields []nativeObjectField, budget *nativeObjectBudget) (*nativeObject, error) {
 	if len(fields) > maxObjectFields {
 		return nil, fmt.Errorf("object field limit")
 	}
-	o := &nativeObject{depth: 1, nodes: 1, fields: append([]nativeObjectField(nil), fields...)}
-	sort.Slice(o.fields, func(i, j int) bool { return o.fields[i].name < o.fields[j].name })
-	for i, f := range o.fields {
-		if !objectFieldName(f.name) || i > 0 && o.fields[i-1].name == f.name {
+	var scratch [maxObjectFields]nativeObjectField
+	sorted := scratch[:len(fields)]
+	copy(sorted, fields)
+	slices.SortFunc(sorted, func(a, b nativeObjectField) int { return strings.Compare(a.name, b.name) })
+	depth, nodes, bytes := 1, 1, 0
+	for i, f := range sorted {
+		if !objectFieldName(f.name) || i > 0 && sorted[i-1].name == f.name {
 			return nil, fmt.Errorf("invalid or duplicate object field")
 		}
-		o.bytes += len(f.name)
+		bytes += len(f.name)
 		switch v := f.value.(type) {
 		case int64:
-			o.nodes++
-			o.bytes += 8
+			nodes++
+			bytes += 8
 		case bool:
-			o.nodes++
-			o.bytes++
+			nodes++
+			bytes++
 		case string:
 			if len(v) > maxObjectBytes || !utf8.ValidString(v) {
 				return nil, fmt.Errorf("invalid object string")
 			}
-			o.nodes++
-			o.bytes += len(v)
+			nodes++
+			bytes += len(v)
 		case *nativeObject:
 			if v == nil || v.depth < 1 || v.depth > maxObjectDepth || v.nodes < 1 || v.nodes > maxObjectNodes || v.bytes < 0 || v.bytes > maxObjectBytes {
 				return nil, fmt.Errorf("invalid child object")
 			}
-			o.depth = max(o.depth, v.depth+1)
-			o.nodes += v.nodes
-			o.bytes += v.bytes
+			depth = max(depth, v.depth+1)
+			nodes += v.nodes
+			bytes += v.bytes
 		default:
 			return nil, fmt.Errorf("unsupported object value")
 		}
-		if o.depth > maxObjectDepth || o.nodes > maxObjectNodes || o.bytes > maxObjectBytes {
+		if depth > maxObjectDepth || nodes > maxObjectNodes || bytes > maxObjectBytes {
 			return nil, fmt.Errorf("object budget exceeded")
 		}
 	}
+	if budget != nil {
+		if err := budget.charge(nodes, bytes); err != nil {
+			return nil, err
+		}
+	}
+	o := &nativeObject{depth: depth, nodes: nodes, bytes: bytes, fields: append([]nativeObjectField(nil), sorted...)}
 	// Copy strings only after validation; do not pin caller-owned backing data.
 	for i := range o.fields {
 		o.fields[i].name = strings.Clone(o.fields[i].name)

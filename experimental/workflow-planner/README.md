@@ -207,3 +207,5 @@ Prepared execution avoids the duplicate schema map and validates against its imm
 Internal immutable bounded nested objects with exact path lookup. Four isolated race-enabled tests passed; five lookup samples displayed zero allocations. No language or MCP integration yet. [Design, evidence and remaining gates](NATIVE-OBJECTS.md).
 
 Recursive typed object schemas: canonical internal keys, exact recursive matching and bounded construction. Eight isolated race-enabled tests passed; matching benchmark median 23 ns, zero allocations. See [object research notes](NATIVE-OBJECTS.md). No syntax or VM integration yet.
+
+Object research: cumulative logical accounting infrastructure and static schema path resolution. Twelve isolated race-enabled tests passed; static two-segment lookup median 35.90 ns with zero allocations. [Evidence](NATIVE-OBJECTS.md). Not yet integrated into VM or parser.
