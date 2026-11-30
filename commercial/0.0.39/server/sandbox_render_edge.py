@@ -113,11 +113,14 @@ def handler(app, host=PUBLIC):
             names=[k.lower() for k,_ in rows]
             if (len(names)>40 or len(set(names))!=len(names)
                     or sum(len(k)+len(v) for k,v in rows)>8192
-                    or any(not re.fullmatch(r'[\x20-\x7e]*',v) for _,v in rows)
-                    or self.headers.get_all('Host')!=[host]):
-                return False
-            return not set(names).intersection({'transfer-encoding','content-encoding','expect',
-                'trailer','upgrade','authorization','cookie','origin','range','x-aevrix-edge-proof'})
+                    or any(not re.fullmatch(r'[\x20-\x7e]*',v) for _,v in rows)):
+                return 'header-shape'
+            if self.headers.get_all('Host')!=[host]:
+                return 'host'
+            if set(names).intersection({'transfer-encoding','content-encoding','expect',
+                'trailer','upgrade','authorization','cookie','origin','range','x-aevrix-edge-proof'}):
+                return 'unsupported-header'
+            return None
         def do_GET(self):
             if self.path!='/healthz':
                 return self.reply(404)
@@ -132,9 +135,16 @@ def handler(app, host=PUBLIC):
                 return self.reply(503)
             length=self.headers.get('Content-Length','')
             signature=self.headers.get('Stripe-Signature','')
-            if (not self.valid_metadata() or self.headers.get('Content-Type')!='application/json'
-                    or not re.fullmatch(r'[1-9][0-9]{0,5}',length)
-                    or int(length)>MAX_BODY or not re.fullmatch(r'[A-Za-z0-9=,]{1,2048}',signature)):
+            issue=self.valid_metadata()
+            if issue is None and not re.fullmatch(r'application/json(?:; *charset=utf-8)?',
+                                                   self.headers.get('Content-Type',''),re.I):
+                issue='media-type'
+            if issue is None and (not re.fullmatch(r'[1-9][0-9]{0,5}',length) or int(length)>MAX_BODY):
+                issue='length'
+            if issue is None and not re.fullmatch(r'[A-Za-z0-9=,]{1,2048}',signature):
+                issue='signature-format'
+            if issue is not None:
+                print('AEVRIX_SANDBOX_EDGE_REJECT '+issue,flush=True)
                 return self.reply(400)
             try:
                 end=time.monotonic()+4
@@ -154,7 +164,9 @@ def handler(app, host=PUBLIC):
                 # Only this explicit platform adapter supplies the scheme. Nothing
                 # from Forwarded/X-Forwarded-* enters the application.
                 result=app(env)
-                return self.reply(result if result in SAFE_STATUS else 503)
+                status=result if result in SAFE_STATUS else 503
+                print('AEVRIX_SANDBOX_EDGE_RESULT '+str(status),flush=True)
+                return self.reply(status)
             except (TimeoutError,OSError):
                 self.close_connection=True
             except Exception:
