@@ -85,6 +85,7 @@ func Execute(ctx context.Context, programs []Program, policy Policy, backend Bac
 	}
 	results := make(map[string]Outcome, len(tasks))
 	remainingOutput := policy.OutputBytes
+	workerLimit, _ := ctx.Value(workerLimitKey{}).(func() int)
 	for _, wave := range plan.Waves {
 		if err := ctx.Err(); err != nil {
 			return Execution{}, err
@@ -97,19 +98,37 @@ func Execute(ctx context.Context, programs []Program, policy Policy, backend Bac
 		// wave from exceeding the remaining aggregate cap even before validation.
 		wavePolicy := policy
 		wavePolicy.OutputBytes = remainingOutput / len(batch)
-		out, err := backend.RunWave(ctx, batch, wavePolicy)
-		if ctx.Err() != nil {
-			return Execution{}, ctx.Err()
-		}
-		if err != nil || len(out) != len(batch) {
-			return Execution{}, ErrExecution
-		}
-		for i, o := range out {
-			if o.Err != nil || o.Steps < 0 || o.Steps > batch[i].Fuel || len(o.Output) > wavePolicy.OutputBytes || (!policy.AllowEmit && o.Output != "") {
-				return Execution{}, fmt.Errorf("%w: %s", ErrExecution, wave[i])
+		for offset := 0; offset < len(batch); {
+			if err := ctx.Err(); err != nil {
+				return Execution{}, err
 			}
-			remainingOutput -= len(o.Output)
-			results[wave[i]] = o
+			width := len(batch) - offset
+			if workerLimit != nil && width > 1 {
+				width = min(width, max(1, workerLimit()))
+			}
+			if err := ctx.Err(); err != nil {
+				return Execution{}, err
+			}
+			part := batch[offset : offset+width]
+			partPolicy := wavePolicy
+			if workerLimit != nil {
+				partPolicy.Workers = width
+			}
+			out, err := backend.RunWave(ctx, part, partPolicy)
+			if ctx.Err() != nil {
+				return Execution{}, ctx.Err()
+			}
+			if err != nil || len(out) != len(part) {
+				return Execution{}, ErrExecution
+			}
+			for i, o := range out {
+				if o.Err != nil || o.Steps < 0 || o.Steps > part[i].Fuel || len(o.Output) > wavePolicy.OutputBytes || (!policy.AllowEmit && o.Output != "") {
+					return Execution{}, fmt.Errorf("%w: %s", ErrExecution, wave[offset+i])
+				}
+				remainingOutput -= len(o.Output)
+				results[wave[offset+i]] = o
+			}
+			offset += width
 		}
 	}
 	return Execution{Plan: plan, Results: results}, nil

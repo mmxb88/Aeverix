@@ -78,3 +78,8 @@ Host opt-in `--adaptive-workers --workers 4` samples existing `core.SystemResour
 ## Lower-allocation resource sampling and real MCP peak RSS
 
 The experimental bounded system reader now uses a fixed local buffer while preserving fresh reads, the 8192-byte bound and worker policy. Five alternating trials show 10288 -> 4768 B/op (-53.65%) and 60 -> 46 allocs/op (-23.33%); median latency 40963 -> 41548 ns/op (no demonstrated speedup). Fifteen real MCP subprocess runs, 7500 recordflow requests and 60000 verified task results; adaptive stdout identical before/after. Median maximum process RSS 8888 -> 8816 KiB; fixed candidate 8848 KiB; overlapping ranges, no reliable physical RAM saving. See [raw samples and reproduction](BENCHMARK-RESOURCES.md). 286 core test/subtest passes, 35 bridge/MCP and 12 planner; race/vet/build passed. Public core unchanged; no separate C99/WASM rerun, mid-workflow adaptation, cloud validation, commercial deployment or new expense.
+
+
+## Experimental host-only adaptive dispatch
+
+The planner supports opt-in `WithWorkerLimit(ctx, callback)` to reduce dispatch width between batches while retaining logical wave barriers and the original per-task output allowance. Default fixed policy unchanged. The host callback is not wired to MCP or live system sampling yet. Five targeted tests and two subtests passed under race detection in an isolated planner module; 32 ceiling combinations checked. Existing regression and real-core/MCP tests remain required. See [adaptive dispatch evidence](BENCHMARK-DISPATCH.md) for raw samples, limitations and reproduction. No RAM, latency, token or cost savings claimed; no public release or billing/infrastructure changes.
