@@ -125,3 +125,12 @@ All four returned `livemode=false`, draft status, a USD 19.00 subtotal, and `aut
 | United Kingdom | Review separate UK treatment, customer status and location evidence: [HMRC](https://www.gov.uk/guidance/the-vat-rules-if-you-supply-digital-services-to-private-consumers). |
 | Other markets | Verify each jurisdiction and tax type; for example, [Australian Taxation Office](https://www.ato.gov.au/businesses-and-organisations/international-tax-for-business/gst-for-non-resident-businesses/gst-on-imported-services-and-digital-products) and [Singapore IRAS](https://www.iras.gov.sg/taxes/goods-services-tax-%28gst%29/gst-and-digital-economy/overseas-businesses). Unreviewed markets remain closed to payment, not assumed tax-free. |
 | Restricted markets and counterparties | Exclude cases prohibited by [Stripe](https://stripe.com/legal/restricted-businesses) or the [applicable Canadian rules](https://www.international.gc.ca/world-monde/international_relations-relations_internationales/sanctions/index.aspx?lang=eng). Stripe Tax [coverage](https://docs.stripe.com/tax/supported-countries) is not a payment eligibility list. |
+
+
+### Checkout tax wiring rehearsal (2026-11-30)
+
+The Sandbox adapter now has an explicit `test_tax_checkout=True` option. The separate `allow_create=True` gate is still required. The rehearsal requests automatic tax, mandatory billing address, and optional business tax ID collection. It refuses to return or recover a handoff unless the test-mode response confirms the flags. The existing Sandbox default and the read-only Live adapter are unchanged. Use a dedicated synthetic customer without a saved shipping address.
+
+The Stripe Checkout schema limits only **shipping** address countries, not billing countries. Requiring a billing address or checking after payment is not a pre-payment market gate. Do not repurpose shipping addresses for this digital product. Rehearse a separately verified market gate before opening a public checkout. [Stripe Checkout parameters](https://docs.stripe.com/api/checkout/sessions/create) · [Tax address precedence](https://docs.stripe.com/tax/checkout/page)
+
+Validation on Python 3.12 with pinned dependencies and mock Stripe transport: 428/428 commercial tests in 48.059 seconds, including 11 adapter tests. Test-log SHA-256: `d1788c9ce12db3a4d657ed311fad05dd73ed2ab5c38e1cf1364e3841ec71b4c7`. No hosted checkout opened or completed in this validation, no payment, no deployment, and no Stripe settings changed.

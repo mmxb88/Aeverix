@@ -142,11 +142,13 @@ class StripeLiveCheckoutRead(_ReadOnlyCheckout):
 class StripeSandboxCheckout(_ReadOnlyCheckout):
     """Sandbox-only. Explicit operator opt-in required even for test creation."""
 
-    def __init__(self, *, key, price, product, return_origin, allow_create=False, version=API_VERSION):
-        if type(allow_create) is not bool:
+    def __init__(self, *, key, price, product, return_origin, allow_create=False,
+                 test_tax_checkout=False, version=API_VERSION):
+        if type(allow_create) is not bool or type(test_tax_checkout) is not bool:
             raise ValueError('explicit operator create policy required')
         self._base = origin(return_origin)
         self._allow_create = allow_create
+        self._test_tax_checkout = test_tax_checkout
         super().__init__(key=key,price=price,product=product,version=version)
 
     def handoff(self, session):
@@ -155,7 +157,16 @@ class StripeSandboxCheckout(_ReadOnlyCheckout):
         row=self._request(PATH+'/'+session)
         projection=self._projection(row,session)
         check(projection,status='open')
+        self._check_test_tax(row)
         return self._with_handoff(row,projection,session)
+
+    def _check_test_tax(self, row):
+        if self._test_tax_checkout:
+            tax, ids = row.get('automatic_tax'), row.get('tax_id_collection')
+            if (type(tax) is not dict or tax.get('enabled') is not True
+                    or type(ids) is not dict or ids.get('enabled') is not True
+                    or row.get('billing_address_collection') != 'required'):
+                raise Denied()
 
     @staticmethod
     def _with_handoff(row, projection, session):
@@ -180,7 +191,20 @@ class StripeSandboxCheckout(_ReadOnlyCheckout):
                 'metadata[project]':'aevrix','metadata[price_id]':self._price,
                 'subscription_data[metadata][project]':'aevrix',
                 'subscription_data[metadata][price_id]':self._price}
+        if self._test_tax_checkout:
+            # Rehearsal only. Use a dedicated test customer without a shipping
+            # address. Billing collection is not a country restriction.
+            fields.update({
+                'automatic_tax[enabled]':'true',
+                'billing_address_collection':'required',
+                'customer_update[address]':'auto',
+                'tax_id_collection[enabled]':'true',
+                'tax_id_collection[required]':'never',
+                'customer_update[name]':'auto',
+                'integration_identifier':'aevrix-sandbox-tax-qmrkpdvw',
+            })
         result=self._request(PATH,form=fields,idempotency=intent.nonce)
+        self._check_test_tax(result)
         session=result.get('id')
         projection=self._projection(result,session)
         check(projection,status='open',customer=intent.customer,

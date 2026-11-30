@@ -54,6 +54,47 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError): StripeLiveCheckoutRead(key='rk_test_fixture',price='price_A',product='prod_A')
         self.assertEqual(self.calls,[])
 
+    def test_test_tax_checkout_explicit_wire_and_no_sensitive_projection(self):
+        with self.assertRaises(ValueError):
+            StripeSandboxCheckout(**self.kw,test_tax_checkout='true')
+        with self.assertRaises(TypeError):
+            StripeLiveCheckoutRead(key='rk_live_fixture',price='price_A',
+                                   product='prod_A',test_tax_checkout=True)
+        restricted=StripeSandboxCheckout(**self.kw,test_tax_checkout=True)
+        with self.assertRaises(Denied):
+            restricted.create(self.intent)
+        self.assertEqual(self.calls,[])
+        sandbox=StripeSandboxCheckout(**self.kw,allow_create=True,test_tax_checkout=True)
+        self.session.update(automatic_tax={'enabled':True},tax_id_collection={'enabled':True},
+                            billing_address_collection='required')
+        result=sandbox.create(self.intent)
+        self.assertEqual(result,sandbox.handoff('cs_test_A'))
+        self.assertNotIn('customer_details',result)
+        params=dict(urllib.parse.parse_qsl(self.calls[0].data.decode('ascii')))
+        for key,value in {
+            'automatic_tax[enabled]':'true','billing_address_collection':'required',
+            'customer_update[address]':'auto','tax_id_collection[enabled]':'true',
+            'tax_id_collection[required]':'never','customer_update[name]':'auto',
+        }.items():
+            self.assertEqual(params[key],value)
+        self.assertRegex(params['integration_identifier'], r'^aevrix-sandbox-tax-[a-z]{8}$')
+        self.assertNotIn('shipping_address_collection',params)
+        self.assertNotIn('payment_method_types',params)
+
+    def test_test_tax_checkout_refuses_handoff_if_provider_drops_settings(self):
+        sandbox=StripeSandboxCheckout(**self.kw,allow_create=True,test_tax_checkout=True)
+        expected=dict(automatic_tax={'enabled':True},tax_id_collection={'enabled':True},
+                      billing_address_collection='required')
+        for key,value in [('automatic_tax',{'enabled':1}),('tax_id_collection',None),
+                          ('billing_address_collection','auto')]:
+            with self.subTest(key=key):
+                self.session.update(expected)
+                self.session[key]=value
+                with self.assertRaises(Denied):
+                    sandbox.create(self.intent)
+                with self.assertRaises(Denied):
+                    sandbox.handoff('cs_test_A')
+
     def test_fixed_wire_and_stable_retry(self):
         sandbox=StripeSandboxCheckout(**self.kw,allow_create=True)
         a,b=sandbox.create(self.intent),sandbox.create(self.intent)
