@@ -149,6 +149,21 @@ class StripeSandboxCheckout(_ReadOnlyCheckout):
         self._allow_create = allow_create
         super().__init__(key=key,price=price,product=product,version=version)
 
+    def handoff(self, session):
+        """Trusted operator only; return an open Checkout target, never payment evidence."""
+        self._check_id(session)
+        row=self._request(PATH+'/'+session)
+        projection=self._projection(row,session)
+        check(projection,status='open')
+        return self._with_handoff(row,projection,session)
+
+    @staticmethod
+    def _with_handoff(row, projection, session):
+        if not valid(row.get('url'),
+                     r'https://checkout\.stripe\.com/c/pay/'+session+r'#[A-Za-z0-9._~%+-]{1,4096}'):
+            raise Denied()
+        return dict(projection,handoff_url=row['url'])
+
     def create(self, intent):
         """Trusted server only: intent from durable binder, never HTTP input."""
         if (not self._allow_create or type(intent) is not CreateIntent
@@ -172,8 +187,4 @@ class StripeSandboxCheckout(_ReadOnlyCheckout):
               client_reference_id=intent.nonce,expires_at=intent.expires_at)
         # Checkout URL is an opaque provider handoff, not evidence. It is never
         # returned from authoritative payment readback.
-        if not valid(result.get('url'),
-                     r'https://checkout\.stripe\.com/c/pay/'+session+r'#[A-Za-z0-9._~%+-]{1,4096}'):
-            raise Denied()
-        projection['handoff_url']=result['url']
-        return projection
+        return self._with_handoff(result,projection,session)
