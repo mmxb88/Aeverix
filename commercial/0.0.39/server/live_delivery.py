@@ -9,7 +9,7 @@ import sqlite3
 
 from cryptography.exceptions import InvalidSignature
 
-from license_guard import LicenseError, ref
+from license_guard import LicenseError, decode_segment, ref, unique
 from .beta import Denied
 from .live_license import LiveIssuer, verify_live
 from .live_webhooks import LiveInbox, valid
@@ -165,22 +165,40 @@ class LiveDelivery:
                 if not valid(confirmed, r'[0-9a-f]{64}') or not hmac.compare_digest(confirmed,principal):
                     raise Denied()
             trust = issuer.trust(customer, subscription)
-            token = (issuer._sign(customer, subscription, evidence.paid_through, now)
-                     if row is None else row[3])
-            record = RECORD_DOMAIN + json.dumps(
-                [invoice, customer, subscription, *self._policy(issuer), principal, token],
-                separators=(',', ':')).encode('ascii')
+            def record_for(value):
+                return RECORD_DOMAIN + json.dumps(
+                    [invoice, customer, subscription, *self._policy(issuer), principal, value],
+                    separators=(',', ':')).encode('ascii')
+
+            token = issuer._sign(customer, subscription, evidence.paid_through, now) if row is None else row[3]
+            refreshed = False
             try:
                 if row is not None:
                     if type(row[4]) is not bytes or len(row[4]) != 64:
                         raise Denied()
-                    issuer._key.public_key().verify(row[4], record)
+                    issuer._key.public_key().verify(row[4], record_for(token))
+                    if current_cycle and required_token is None:
+                        # Validate the signed old record at its own issuance time;
+                        # only an expired, intact record in the same paid cycle may
+                        # rotate. Never relax the client or download verifier.
+                        historical = json.loads(decode_segment(token.split('.', 1)[0]),
+                                                object_pairs_hook=unique)
+                        issued = historical['issued_at']
+                        prior = verify_live(token, trust, now=issued)
+                        if not evidence.paid_from <= prior['issued_at'] <= now:
+                            raise Denied()
+                        if prior['expires_at'] <= now:
+                            token = issuer._sign(customer, subscription, evidence.paid_through, now)
+                            refreshed = True
                 claims = verify_live(token, trust, now=now)
                 if not evidence.paid_from <= claims['issued_at'] < claims['expires_at'] <= evidence.paid_through:
                     raise Denied()
-            except (LicenseError, InvalidSignature):
+            except (LicenseError, InvalidSignature, ValueError, KeyError, TypeError, UnicodeError):
                 raise Denied() from None
             if row is None:
                 db.execute('INSERT INTO delivery VALUES (?,?,?,?,?,?)',
-                           (invoice,customer,subscription,principal,token,issuer._key.sign(record)))
+                           (invoice,customer,subscription,principal,token,issuer._key.sign(record_for(token))))
+            elif refreshed:
+                db.execute('UPDATE delivery SET token=?,signature=? WHERE invoice=?',
+                           (token,issuer._key.sign(record_for(token)),invoice))
         return {'license': token, 'trust': trust}
