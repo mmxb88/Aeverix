@@ -54,9 +54,10 @@ class LiveDelivery:
                 with db:
                     db.execute('BEGIN IMMEDIATE')
                     db.execute(f'PRAGMA application_id={APP_ID}')
-                    db.execute('PRAGMA user_version=1')
+                    db.execute('PRAGMA user_version=2')
                     db.execute('CREATE TABLE policy (price TEXT NOT NULL, product TEXT NOT NULL, signer TEXT NOT NULL)')
                     db.execute('INSERT INTO policy VALUES (?,?,?)', policy)
+                    db.execute('CREATE TABLE revoked (subscription TEXT PRIMARY KEY NOT NULL)')
                     db.execute('CREATE TABLE delivery (invoice TEXT PRIMARY KEY NOT NULL, customer TEXT NOT NULL, subscription TEXT NOT NULL, principal TEXT NOT NULL, token TEXT NOT NULL, signature BLOB NOT NULL)')
             return cls(path, issuer=issuer, authorize_buyer=authorize_buyer)
         except BaseException:
@@ -78,12 +79,29 @@ class LiveDelivery:
 
     def _schema(self, db):
         if (db.execute('PRAGMA application_id').fetchone()[0] != APP_ID
-                or db.execute('PRAGMA user_version').fetchone()[0] != 1
+                or db.execute('PRAGMA user_version').fetchone()[0] != 2
                 or db.execute('SELECT price, product, signer FROM policy').fetchall()
                 != [self._policy(self._issuer)]):
             raise ValueError('wrong delivery store or policy')
 
     def issue_from_paid_receipt(self, inbox, *, invoice, customer, subscription):
+        return self._process(inbox, invoice, customer, subscription, required_token=None)
+
+    def verify_committed(self, inbox, *, invoice, customer, subscription, token):
+        if not valid(token, r'[A-Za-z0-9_-]{1,1900}\.[A-Za-z0-9_-]{1,100}'):
+            raise Denied()
+        return self._process(inbox, invoice, customer, subscription, required_token=token)
+
+    def revoke_subscription(self, subscription):
+        """Trusted private operator only. Persists denial even before first issue."""
+        if not ref(subscription, 'sub_'):
+            raise Denied()
+        with closing(self._connect()) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            self._schema(db)
+            db.execute('INSERT OR IGNORE INTO revoked VALUES (?)', (subscription,))
+
+    def _process(self, inbox, invoice, customer, subscription, required_token):
         """Call from trusted operator execution only, after authenticating the buyer.
 
         authorize_buyer is operator-owned and must return a stable opaque 256-bit
@@ -106,12 +124,16 @@ class LiveDelivery:
         with closing(self._connect()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             self._schema(db)
+            if db.execute('SELECT 1 FROM revoked WHERE subscription=?', (subscription,)).fetchone():
+                raise Denied()
             row = db.execute('SELECT customer,subscription,principal,token,signature FROM delivery WHERE invoice=?',
                              (invoice,)).fetchone()
             if row is None:
                 if db.execute('SELECT count(*) FROM delivery').fetchone()[0] >= MAX_RECORDS:
                     raise Denied()
             elif row[:2] != (customer, subscription) or not hmac.compare_digest(row[2], principal):
+                raise Denied()
+            if required_token is not None and (row is None or not hmac.compare_digest(row[3], required_token)):
                 raise Denied()
             evidence, now = issuer.check_invoice(customer, subscription, invoice)
             trust = issuer.trust(customer, subscription)
