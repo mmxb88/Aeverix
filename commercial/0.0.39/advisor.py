@@ -125,6 +125,13 @@ def analyze(records, workload, agents, min_trials=3, min_completion=0.99,
 
 
 def main():
+    def sandbox_verify(license_path, trust_path):
+        from license_guard import verify_files
+        return verify_files(license_path, trust_path)
+    return _main(sandbox_verify)
+
+
+def _main(verify_files):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('input', type=Path); p.add_argument('--workload',required=True)
     p.add_argument('--agents',type=int,required=True);p.add_argument('--min-trials',type=int,default=3)
@@ -134,7 +141,6 @@ def main():
     p.add_argument('--trust-config', type=Path, required=True)
     a=p.parse_args()
     try:
-        from license_guard import verify_files
         verify_files(a.license_file, a.trust_config)
     except (ValueError, ImportError):
         print('License verification unavailable or denied',file=sys.stderr);return 3
