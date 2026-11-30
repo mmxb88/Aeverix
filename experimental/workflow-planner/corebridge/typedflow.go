@@ -71,24 +71,24 @@ func (b *typedBackend) RunWave(ctx context.Context, ps []workflow.Program, polic
 	if len(ps) == 0 || len(ps) > policy.Workers || len(ps) > workflow.MaxWorkers {
 		return nil, workflow.ErrInvalid
 	}
-	inputs := make([]map[string]core.Value, len(ps))
+	slots := make([]waveSlot[core.Value], len(ps))
 	for i, p := range ps {
-		inputs[i] = map[string]core.Value{}
-		for _, binding := range b.programs[p.ID].Bindings {
+		bindings := b.programs[p.ID].Bindings
+		slots[i].inputs = waveInputs(len(bindings))
+		for _, binding := range bindings {
 			v, ok := b.values[binding.From]
 			if !ok {
 				return nil, workflow.ErrExecution
 			}
-			inputs[i][binding.Name] = v
+			slots[i].inputs[binding.Name] = v
 		}
 	}
 	out := make([]workflow.Outcome, len(ps))
-	values := make([]core.Value, len(ps))
 	runWaveTasks(len(ps), func(i int) {
 		p := ps[i]
 		limits := core.DefaultLimits(p.Fuel)
 		limits.OutputBytes = policy.OutputBytes
-		r, err := b.prepared[p.ID].RunContext(ctx, inputs[i], limits)
+		r, err := b.prepared[p.ID].RunContext(ctx, slots[i].inputs, limits)
 		if err != nil || r.Values == nil || len(*r.Values) != 1 {
 			out[i].Err = workflow.ErrExecution
 			return
@@ -99,7 +99,7 @@ func (b *typedBackend) RunWave(ctx context.Context, ps []workflow.Program, polic
 			out[i].Err = workflow.ErrExecution
 			return
 		}
-		values[i] = v
+		slots[i].result = v
 		out[i] = workflow.Outcome{Output: text, Steps: r.Steps}
 	})
 	if err := ctx.Err(); err != nil {
@@ -111,7 +111,7 @@ func (b *typedBackend) RunWave(ctx context.Context, ps []workflow.Program, polic
 		}
 	}
 	for i, p := range ps {
-		b.values[p.ID] = values[i]
+		b.values[p.ID] = slots[i].result
 	}
 	return out, nil
 }

@@ -60,24 +60,24 @@ func (b *recordBackend) RunWave(ctx context.Context, ps []workflow.Program, poli
 	if len(ps) == 0 || len(ps) > policy.Workers || len(ps) > workflow.MaxWorkers {
 		return nil, workflow.ErrInvalid
 	}
-	inputs := make([]map[string]core.Value, len(ps))
+	slots := make([]waveSlot[map[string]core.Value], len(ps))
 	for i, p := range ps {
-		inputs[i] = map[string]core.Value{}
-		for _, binding := range b.programs[p.ID].Bindings {
+		bindings := b.programs[p.ID].Bindings
+		slots[i].inputs = waveInputs(len(bindings))
+		for _, binding := range bindings {
 			v, ok := b.records[binding.From][binding.Field]
 			if !ok {
 				return nil, workflow.ErrExecution
 			}
-			inputs[i][binding.Name] = v
+			slots[i].inputs[binding.Name] = v
 		}
 	}
 	out := make([]workflow.Outcome, len(ps))
-	records := make([]map[string]core.Value, len(ps))
 	runWaveTasks(len(ps), func(i int) {
 		p := ps[i]
 		limits := core.DefaultLimits(p.Fuel)
 		limits.OutputBytes = policy.OutputBytes
-		r, err := b.prepared[p.ID].RunContext(ctx, inputs[i], limits)
+		r, err := b.prepared[p.ID].RunContext(ctx, slots[i].inputs, limits)
 		fields := b.programs[p.ID].Fields
 		if err != nil || r.Values == nil || len(*r.Values) != len(fields) {
 			out[i].Err = workflow.ErrExecution
@@ -92,7 +92,7 @@ func (b *recordBackend) RunWave(ctx context.Context, ps []workflow.Program, poli
 		for k, f := range fields {
 			record[f.Name] = (*r.Values)[k]
 		}
-		records[i] = record
+		slots[i].result = record
 		out[i] = workflow.Outcome{Output: text, Steps: r.Steps}
 	})
 	if err := ctx.Err(); err != nil {
@@ -104,7 +104,7 @@ func (b *recordBackend) RunWave(ctx context.Context, ps []workflow.Program, poli
 		}
 	}
 	for i, p := range ps {
-		b.records[p.ID] = records[i]
+		b.records[p.ID] = slots[i].result
 	}
 	return out, nil
 }
