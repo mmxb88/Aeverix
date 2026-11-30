@@ -10,6 +10,17 @@ def cents(value, ceiling):
     return value
 
 
+def _allows_reported_exclusive(price, currency):
+    """An unspecified USD price may inherit; transaction math must still prove it.
+
+    Do not calculate a tax, assume a registration, or accept an inclusive price.
+    The caller independently pins the trusted provider's exact price/currency;
+    positive tax is accepted only with completed calculation and exact amounts.
+    """
+    mode = price.get('tax_behavior')
+    return mode == 'exclusive' or (mode == 'unspecified' and currency == 'usd')
+
+
 def checkout_total(session, item, base, *, live):
     details = session['total_details']
     tax = cents(details['amount_tax'], base*MAX_EXCLUSIVE_ADDON_MULTIPLE)
@@ -19,7 +30,7 @@ def checkout_total(session, item, base, *, live):
     if tax:
         auto = session['automatic_tax']
         if (live is not True or auto['enabled'] is not True or auto['status'] != 'complete'
-                or item['price']['tax_behavior'] != 'exclusive'
+                or not _allows_reported_exclusive(item['price'],session['currency'])
                 or cents(item['amount_tax'],base*MAX_EXCLUSIVE_ADDON_MULTIPLE) != tax
                 or cents(item['amount_discount'],0) != 0):
             raise Denied()
@@ -36,7 +47,7 @@ def invoice_total(invoice, line, price, base, *, live):
         if invoice.get('total_taxes',[]) != []:
             raise Denied()
         return base
-    if live is not True or price.get('tax_behavior') != 'exclusive':
+    if live is not True or not _allows_reported_exclusive(price,invoice['currency']):
         raise Denied()
     auto=invoice['automatic_tax']
     if auto['enabled'] is not True or auto['status'] != 'complete':
