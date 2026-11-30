@@ -6,6 +6,7 @@ import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 
+from .live_billing_return import respond as billing_return
 from .live_google_identity import IdentityEdge, identity_grant, mount
 from .live_ingress_rehearsal import _STATUSES
 from .live_webhook_http import PATH
@@ -96,6 +97,8 @@ def build(env):
         server_version = 'AEVRIX'
 
         def do_GET(self):
+            if env[_PREFIX+'MODE']=='checkout-operator-pilot' and billing_return(self,host):
+                return
             if self.valid_metadata() is not None:
                 return self.reply(400)
             if self.path == '/healthz':
@@ -105,6 +108,8 @@ def build(env):
         do_HEAD = do_GET
 
         def do_POST(self):
+            if env[_PREFIX+'MODE']=='checkout-operator-pilot' and billing_return(self,host):
+                return
             if self.path in _CLOSED:
                 return self.reply(503 if self.valid_metadata() is None else 400)
             return super().do_POST()
