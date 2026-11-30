@@ -134,6 +134,8 @@ class ProductionIdentityTests(unittest.TestCase):
         good='https://checkout.stripe.com/c/pay/cs_live_Example#Synthetic'
         responder=Mock()
         def route(env,start):
+            if env['PATH_INFO']==STATUS:
+                return Gateway.reply(start,200)
             responder(env)
             loc=good if env.get('HTTP_COOKIE')=='fixture=allowed' else 'https://example.invalid/cs_live_Leak'
             return Gateway.reply(start,303,extra=(('Location',loc),))
@@ -143,6 +145,11 @@ class ProductionIdentityTests(unittest.TestCase):
         edge._socket=lambda:http.client.HTTPSConnection('127.0.0.1',private.server_port,
                                                      context=edge.ctx,timeout=3)
         self.edge=self.start_tls(mount(edge,checkout=True))
+        status,h=self.req(STATUS)
+        self.assertEqual(status,200)
+        self.assertEqual(h['Referrer-Policy'],'same-origin')
+        self.assertIn("form-action 'self'",h['Content-Security-Policy'])
+        self.assertEqual(self.req(CHECKOUT,'POST',Origin='null')[0],400)
         self.assertEqual(self.req(CHECKOUT,'POST',Origin='https://other.invalid')[0],400)
         self.assertEqual(self.req(CHECKOUT+'?a=2','POST',Origin=EDGE)[0],400)
         self.assertEqual(self.req(CHECKOUT,'POST',body='x',Origin=EDGE)[0],400)
