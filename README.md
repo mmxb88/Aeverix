@@ -18,6 +18,10 @@ The private 0.0.29 archive independently installed offline with scripts disabled
 
 The original probe ran on private Render and [passed authenticated Sandbox renewal](recovery/commercial-039-release-validation.md#render-sandbox-renewal--authenticated-acceptance-passed-2026-11-30-utc): paid current cycle, signed licence, archive integrity and local revocation, with a receipt verified on disk. This is a loopback-hosted Sandbox check, not public webhook delivery or Live activation.
 
+## Professional 0.0.39 — genuine public Sandbox webhook rehearsal
+
+Stripe resent the same existing Sandbox renewal event twice to a separate free Render receiver: **HTTP 204 twice**, with a verified signature and `queued` then `duplicate` in the same instance. [Execution evidence](https://github.com/mmxb88/Aeverix/blob/ea9609302da1f56e09d59add4fae6b0494a98d0d/ops/render-sandbox-ingress/README.md#real-signed-stripe-sandbox-delivery-passed). This was an isolated receipt-only rehearsal, not a durable checkout or Live deployment. No new payment or actual customer delivery.
+
 ## Professional 0.0.39 — full local regression
 
 An independent run of the unchanged verifier matched **85/85** frozen files and passed **321/321** tests on PR #24 commit `169838fd8a26a411f601f6b8031fe25bec6b8bb1`. See [release validation evidence](recovery/commercial-039-release-validation.md#independent-full-regression--2026-11-30-utc). Linux, loopback only, no provider credentials. This does not verify automatic Live delivery or authorize opening Checkout.
