@@ -1,13 +1,14 @@
 """Actual private TLS loopback, synthetic Stripe input, no provider credentials."""
 from hashlib import sha256
 import io
+import socket
 import ssl
 import threading
 from unittest import TestCase
 from unittest.mock import patch
 
 from server import live_webhook_relay as relay
-from server.live_private_start import PrivateLiveListener, make_server
+from server.live_private_start import DISCOVERY, PrivateLiveListener, make_server, private_address
 from server.live_render_runtime import SERVICE
 from server.live_webhook_http import PATH, LiveWebhookEndpoint
 import test_live_render_runtime as runtime
@@ -82,13 +83,48 @@ class LivePrivateStartTests(TestCase):
 
     def test_startup_never_binds_with_partial_state_or_wrong_service(self):
         f=runtime.RenderLiveRuntimeTests(); f.setUp(); self.addCleanup(f.doCleanups)
-        full=dict(f.env,AEVRIX_PRIVATE_BIND_IPV4='10.23.4.5',
+        full=dict(f.env,RENDER_DISCOVERY_SERVICE=DISCOVERY,
                     AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT=GRANT,AEVRIX_PRIVATE_TLS_DER_SHA256=self.identity[2])
         self.assertEqual(full['RENDER_SERVICE_ID'],SERVICE)
-        with patch('server.live_private_start.PrivateLiveListener',side_effect=AssertionError('must not bind')):
+        with patch('server.live_private_start.PrivateLiveListener',side_effect=AssertionError('must not bind')), \
+                patch('server.live_private_start.socket.getaddrinfo',side_effect=AssertionError('must not resolve')):
             for env in (full, dict(full,RENDER_SERVICE_ID='other-service'),
                         dict(full,AEVRIX_PRIVATE_BIND_IPV4='0.0.0.0'),
                         dict(full,AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT='')):
                 with self.subTest(items=len(env)), self.assertRaises(ValueError):
                     make_server(env,source=f.source,state=f.path)
         self.assertEqual(list(f.path.iterdir()),[])
+
+    @staticmethod
+    def dns(*addresses):
+        return [(socket.AF_INET,socket.SOCK_STREAM,socket.IPPROTO_TCP,'',(a,0)) for a in addresses]
+
+    def test_resolves_fresh_address_for_each_start(self):
+        f=runtime.RenderLiveRuntimeTests(); f.setUp(); self.addCleanup(f.doCleanups)
+        f.stores()
+        env=dict(f.env, RENDER_DISCOVERY_SERVICE=DISCOVERY,
+                 AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT=GRANT,
+                 AEVRIX_PRIVATE_TLS_DER_SHA256=self.identity[2])
+        with patch('server.live_private_start.socket.getaddrinfo',
+                   side_effect=[self.dns('10.23.4.5'),self.dns('10.23.5.5')]) as dns, \
+                patch('server.live_private_start.PrivateLiveListener') as listener:
+            for address in ('10.23.4.5','10.23.5.5'):
+                make_server(env,source=f.source,state=f.path)
+                self.assertEqual(listener.call_args.args,((address,relay.PRIVATE_PORT),))
+                self.assertIsInstance(listener.call_args.kwargs['receiver'],LiveWebhookEndpoint)
+            self.assertEqual(dns.call_count,2)
+            dns.assert_called_with(DISCOVERY,None,socket.AF_INET,socket.SOCK_STREAM)
+
+    def test_ambiguous_nonprivate_and_unknown_discovery_are_refused(self):
+        env={'RENDER_DISCOVERY_SERVICE':DISCOVERY}
+        with patch('server.live_private_start.socket.getaddrinfo') as dns:
+            with self.assertRaises(ValueError):
+                private_address({'RENDER_DISCOVERY_SERVICE':'untrusted.invalid'})
+            dns.assert_not_called()
+            for addresses in ((),('127.0.0.1',),('0.0.0.0',),('100.64.0.1',),
+                              ('8.8.8.8',),('10.23.4.5','10.23.5.5')):
+                dns.return_value=self.dns(*addresses)
+                with self.subTest(addresses=addresses), self.assertRaises(ValueError):
+                    private_address(env)
+            dns.return_value=self.dns('10.23.4.5','10.23.4.5')
+            self.assertEqual(private_address(env),'10.23.4.5')

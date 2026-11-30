@@ -4,16 +4,18 @@ from hashlib import sha256
 import ipaddress
 import os
 from pathlib import Path
+import socket
 import socketserver
 import threading
 
 from .live_render_runtime import STATE, SERVICE, compose
 from .live_webhook_http import PATH, LiveWebhookEndpoint
-from .live_webhook_relay import PRIVATE_PORT, _grant, wrap_private
+from .live_webhook_relay import PRIVATE_HOST, PRIVATE_PORT, _grant, wrap_private
 from .sandbox_listener import PRIVATE, _Handler, pinned_server_context
 
 CERTIFICATE = Path('/etc/secrets/aevrix-live-relay.pem')
 CERT_KEY = Path('/etc/secrets/aevrix-live-relay.key')
+DISCOVERY = PRIVATE_HOST + '-discovery'
 
 
 class PrivateLiveListener(socketserver.TCPServer):
@@ -46,18 +48,33 @@ class PrivateLiveListener(socketserver.TCPServer):
         pass
 
 
+def private_address(env):
+    if env.get('RENDER_DISCOVERY_SERVICE') != DISCOVERY:
+        raise ValueError('exact Render discovery name required')
+    rows = socket.getaddrinfo(DISCOVERY, None, socket.AF_INET, socket.SOCK_STREAM)
+    if not rows or len(rows) > 16 or any(row[0] != socket.AF_INET for row in rows):
+        raise ValueError('unambiguous IPv4 discovery required')
+    addresses = {ipaddress.IPv4Address(row[4][0]) for row in rows}
+    if len(addresses) != 1:
+        raise ValueError('exactly one private instance address required')
+    ip = next(iter(addresses))
+    if not any(ip in net for net in PRIVATE):
+        raise ValueError('private instance address required')
+    return str(ip)
+
+
 def make_server(env, *, source, state=STATE):
     if (env.get('RENDER')!='true' or env.get('RENDER_SERVICE_TYPE')!='pserv'
-            or env.get('RENDER_SERVICE_ID')!=SERVICE):
-        raise ValueError('exact production private service required')
-    ip=ipaddress.IPv4Address(env.get('AEVRIX_PRIVATE_BIND_IPV4',''))
-    if not any(ip in net for net in PRIVATE):
-        raise ValueError('explicit private network bind required')
+            or env.get('RENDER_SERVICE_ID')!=SERVICE
+            or env.get('RENDER_DISCOVERY_SERVICE')!=DISCOVERY
+            or 'AEVRIX_PRIVATE_BIND_IPV4' in env):
+        raise ValueError('exact production private service and dynamic discovery required')
     grant=_grant(env.get('AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT'))
-    # compose requires initialized state and strictly separated Live configuration.
+    # Incomplete configuration must refuse before DNS resolution or bind.
     app=compose(env,source=source,state=state)
-    # Only the webhook is mounted, not checkout, login, or downloads.
-    return PrivateLiveListener((str(ip),PRIVATE_PORT),receiver=app.webhook,grant=grant,
+    ip=private_address(env)
+    # The kernel must allow binding this local address. No wildcard fallback.
+    return PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
         tls_identity=(CERTIFICATE,CERT_KEY,env.get('AEVRIX_PRIVATE_TLS_DER_SHA256')))
 
 
