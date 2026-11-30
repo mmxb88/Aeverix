@@ -280,7 +280,9 @@ def mount(app, *, base=None, private=False, checkout=False):
                 for k,v in selected:
                     self.send_header(k,v)
                 self.send_header('Cache-Control','no-store')
-                self.send_header('Referrer-Policy','no-referrer')
+                # Native POST forms send Origin: null under no-referrer.
+                # Preserve exact-origin validation and do not leak cross-site referrers.
+                self.send_header('Referrer-Policy','same-origin' if preview and checkout else 'no-referrer')
                 self.send_header('X-Content-Type-Options','nosniff')
                 self.send_header('Content-Length',str(len(page)))
                 self.send_header('Connection','close')
