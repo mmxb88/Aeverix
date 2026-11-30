@@ -298,3 +298,8 @@ New opt-in `server.key_rotation` prepares an exclusive private 32-byte Ed25519 s
 ## Commercial 0.0.39 — locally tested private sandbox candidate
 
 Adds domain-separated HMAC-SHA-256 audit records, atomic invitation mutations, audited WSGI authorization, independent checkpoint tools, recovery inventory and revocation capacity reserve. [Source and operator guide](commercial/0.0.39/README-audit.md). The recorded full local regression reports 160/160 passing tests (127 historical + 33 audit), with original pinned archive and local TLS, and synthetic/replayed Stripe evidence; [validation and manifest](recovery/commercial-0.0.39-full-regression.md). No functional file has changed during main integration. Previous development milestones remain in Git history and the recovery reports. **Private sandbox candidate only; not production-ready or a live-billing release.** [Operational release gates](recovery/commercial-0.0.39-release-gates.md). No changes to the public MCP, website or Stripe.
+
+
+## Experimental multi-agent workflow planning
+
+A separate [bounded workflow planner](experimental/workflow-planner/README.md) is under development: deterministic dependency waves and aggregate declared logical fuel validation, with six Go tests and 200 generated DAG cases passed locally with race instrumentation and go vet. This does not execute code or modify the released 0.0.29 core, Professional, Stripe or Render. Integration and measured performance remain future work.
