@@ -101,3 +101,27 @@ After owner approval, configured a fictional Montréal head office and two test-
 | `upcoming_in_1UhNnyCVQhFIRU99EJuA0udG` | Québec business scenario; two example tax IDs from Stripe documentation; no exemption requested | USD 19.00 | USD 0.95 + 1.90 | USD 21.85 |
 
 Both requests used the same existing Sandbox price. Stripe returned `automatic_tax.status=complete`, two `standard_rated` exclusive taxes on the USD 19.00 line and a USD 21.85 draft total. The business preview echoed both tax ID types. These were invoice previews, not finalized invoices, subscriptions created by this test, payments, or hosted Checkout tests. The result does not establish registration, exemption, or classification obligations for the actual business and does not authorize any production tax changes. Hosted Checkout remains to be tested with the agreed launch tax configuration.
+
+### Worldwide sales scope and market gates (2026-11-30)
+
+Owner selected worldwide distribution, for businesses and consumers. This sets the target scope, not a production eligibility list. Maintain a positive eligibility matrix by billing jurisdiction and buyer type; distinguish confirmed taxable treatment, validated no-collection treatment, pending review, and prohibited. Do not treat a successful zero-tax Stripe calculation, a selected country, a payment card origin, or a self-declared business name as a tax/compliance decision. Where jurisdiction or buyer type cannot be established before payment using the supported flow, keep Checkout closed for that combination. Reconcile the provider-confirmed billing jurisdiction, tax state and amounts before delivery. Do not rely on blocking only after a payment has been captured. This is a rollout plan, not an implemented production control.
+
+Additional test-mode recurring previews, with existing Canadian federal and Québec test registrations only (no setting changes):
+
+| Test location | Total USD | Stripe taxability reason | Preview |
+| --- | ---: | --- | --- |
+| ON | 21.47 | `standard_rated` | `upcoming_in_1UhNrMCVQhFIRU99iKyMCFyF` |
+| FR | 19.00 | `not_collecting` | `upcoming_in_1UhNrKCVQhFIRU99InJmndKX` |
+| GB | 19.00 | `not_collecting` | `upcoming_in_1UhNrLCVQhFIRU99vIgRrPZS` |
+| NY | 19.00 | `not_collecting` | `upcoming_in_1UhNrLCVQhFIRU99QLHEATcB` |
+
+All four returned `livemode=false`, draft status, a USD 19.00 subtotal, and `automatic_tax.status=complete`. In France, the UK and New York, `not_collecting` was observed, not a finding of exemption or local eligibility. No payments, filings, registrations or live writes were made in this pass.
+
+| Market group | Launch review required |
+| --- | --- |
+| Canada | Verify actual merchant registrations and software/subscription classification, including provincially administered taxes where relevant. Canada export treatment may depend on licensing terms and customer circumstances: [CRA](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/4-5-3/exports-services-intangible-personal-property.html). |
+| United States | Review state-level nexus, local product treatment and Stripe Tax coverage; the New York preview is not a nationwide result. |
+| European Union | Review customer type and possible non-Union OSS treatment for consumer sales: [European Commission](https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/place-taxation_en). |
+| United Kingdom | Review separate UK treatment, customer status and location evidence: [HMRC](https://www.gov.uk/guidance/the-vat-rules-if-you-supply-digital-services-to-private-consumers). |
+| Other markets | Verify each jurisdiction and tax type; for example, [Australian Taxation Office](https://www.ato.gov.au/businesses-and-organisations/international-tax-for-business/gst-for-non-resident-businesses/gst-on-imported-services-and-digital-products) and [Singapore IRAS](https://www.iras.gov.sg/taxes/goods-services-tax-%28gst%29/gst-and-digital-economy/overseas-businesses). Unreviewed markets remain closed to payment, not assumed tax-free. |
+| Restricted markets and counterparties | Exclude cases prohibited by [Stripe](https://stripe.com/legal/restricted-businesses) or the [applicable Canadian rules](https://www.international.gc.ca/world-monde/international_relations-relations_internationales/sanctions/index.aspx?lang=eng). Stripe Tax [coverage](https://docs.stripe.com/tax/supported-countries) is not a payment eligibility list. |
