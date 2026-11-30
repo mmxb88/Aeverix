@@ -12,7 +12,7 @@ func builtinArity(name string) int {
 	switch name {
 	case "ints":
 		return -1
-	case "min", "max", "at":
+	case "min", "max", "at", "list_index", "list_frequency":
 		return 2
 	case "abs", "len", "count", "list_sum", "list_min", "list_max":
 		return 1
@@ -22,7 +22,7 @@ func builtinArity(name string) int {
 	return 0
 }
 func builtinType(name string, index int) string {
-	if name == "count" || listReduction(name) || (name == "at" && index == 0) {
+	if name == "count" || listReduction(name) || ((name == "at" || name == "list_index" || name == "list_frequency") && index == 0) {
 		return "ints"
 	}
 	if name == "len" {
@@ -58,6 +58,9 @@ func applyBuiltin(name string, args []any, used *int, limit int, charge func() e
 	}
 	if listReduction(name) {
 		return reduceList(name, args[0].(intList), charge)
+	}
+	if name == "list_index" || name == "list_frequency" {
+		return searchList(name, args[0].(intList), args[1].(int64), charge)
 	}
 	if name == "count" {
 		return int64(len(args[0].(intList))), nil
@@ -117,5 +120,20 @@ func reduceList(name string, xs intList, charge func() error) (any, error) {
    if i == 0 || x > result { result = x }
   }
  }
+ return result, nil
+}
+
+// Search counts each visited element, including the first matching element.
+// A missing index is -1; frequency always scans the full list.
+func searchList(name string, xs intList, target int64, charge func() error) (any, error) {
+ var result int64
+ for i, x := range xs {
+  if err := charge(); err != nil { return nil, err }
+  if x == target {
+   if name == "list_index" { return int64(i), nil }
+   result++
+  }
+ }
+ if name == "list_index" { return int64(-1), nil }
  return result, nil
 }

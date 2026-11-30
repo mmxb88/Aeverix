@@ -3,7 +3,7 @@ typedef struct { const char *name; Value v; } Binding;
 typedef struct { int left, calls; size_t outlen, list_used; int64_t lists[4096]; unsigned char output[MAX_BYTES+1]; const char *err, *detail; } VM;
 static int fail(VM *m,const char *s,const char *detail){m->err=s;m->detail=detail;return -1;}
 static const Fn *findfn(const char *s){size_t j;for(j=0;j<function_count;j++)if(strcmp(s,functions[j].name)==0)return &functions[j];return NULL;}
-static int reserved_name(const char *s){static const char *const names[]={"true","false","let","emit","assert","repeat","if","else","fn","return","int","bool","string","choose","min","max","abs","clamp","len","ints","at","count","list_sum","list_min","list_max"};size_t j;for(j=0;j<sizeof(names)/sizeof(names[0]);j++)if(strcmp(s,names[j])==0)return 1;return findfn(s)!=NULL;}
+static int reserved_name(const char *s){static const char *const names[]={"true","false","let","emit","assert","repeat","if","else","fn","return","int","bool","string","choose","min","max","abs","clamp","len","ints","at","count","list_sum","list_min","list_max","list_index","list_frequency"};size_t j;for(j=0;j<sizeof(names)/sizeof(names[0]);j++)if(strcmp(s,names[j])==0)return 1;return findfn(s)!=NULL;}
 static Value boolean(int b){Value v={2,b,0,0};return v;}
 static int equal(Value a,Value b){if(a.type!=b.type)return 0;if(a.type==3)return a.len==b.len&&memcmp(a.s,b.s,a.len)==0;return a.n==b.n;}
 static int binary(VM *m,int op,Value *a,Value b){int64_t x=a->n,y=b.n,z=0;
@@ -56,12 +56,13 @@ static int execute(VM *m,const Ins *code,size_t count,const Fn *fn,const Value *
  case OP_CALL_BEGIN:f=findfn(i->name);if(!f){fail(m,"unknown local function ",i->name);goto done;}if(f->argc!=(size_t)i->n)BAD("argument count mismatch");if(m->calls>=MAX_CALLS)BAD("call depth limit");m->calls++;break;
  case OP_ARG:NEED(1);f=findfn(i->name);if(!f||(size_t)i->n>=f->argc)BAD("invalid bytecode state");if(stack[sp-1].type!=f->params[i->n].type)BAD("argument type mismatch");break;
  case OP_INVOKE:f=findfn(i->name);NEED(i->n);if(!f||f->argc!=(size_t)i->n)BAD("invalid bytecode state");sp-=f->argc;r=execute(m,f->code,f->count,f,stack+sp,&v);m->calls--;if(r<0)goto done;if(!r)BAD("missing return");if(v.type!=f->result)BAD("return type mismatch");stack[sp++]=v;break;
- case OP_BUILTIN_ARG:NEED(1);if(stack[sp-1].type!=(strcmp(i->name,"len")==0?3:((strcmp(i->name,"count")==0||strcmp(i->name,"list_sum")==0||strcmp(i->name,"list_min")==0||strcmp(i->name,"list_max")==0||(strcmp(i->name,"at")==0&&i->n==0))?4:1)))BAD("argument type mismatch");break;
+ case OP_BUILTIN_ARG:NEED(1);if(stack[sp-1].type!=(strcmp(i->name,"len")==0?3:((strcmp(i->name,"count")==0||strcmp(i->name,"list_sum")==0||strcmp(i->name,"list_min")==0||strcmp(i->name,"list_max")==0||((strcmp(i->name,"at")==0||strcmp(i->name,"list_index")==0||strcmp(i->name,"list_frequency")==0)&&i->n==0))?4:1)))BAD("argument type mismatch");break;
  case OP_BUILTIN:{int64_t x,lo,hi;NEED(i->n);if(i->n<0||i->n>256)BAD("invalid bytecode state");sp-=(size_t)i->n;
  if(strcmp(i->name,"ints")==0){size_t len=(size_t)i->n;if(len>((size_t)LIST_LIMIT)-m->list_used)BAD("list element budget exhausted");v=(Value){4,0,(const char *)(m->lists+m->list_used),len};for(j=0;j<len;j++)m->lists[m->list_used+j]=stack[sp+j].n;m->list_used+=len;stack[sp++]=v;break;}
  if(i->n<1||i->n>3){BAD("invalid bytecode state");}v=stack[sp];x=v.n;
  if(strcmp(i->name,"count")==0){v=(Value){1,(int64_t)v.len,NULL,0};}
  else if(strcmp(i->name,"list_sum")==0||strcmp(i->name,"list_min")==0||strcmp(i->name,"list_max")==0){const int64_t *xs=(const int64_t *)v.s;size_t len=v.len;int sum=strcmp(i->name,"list_sum")==0,ismin=strcmp(i->name,"list_min")==0;if(!len&&!sum)BAD("empty list reduction");v=(Value){1,0,NULL,0};for(j=0;j<len;j++){int64_t a=xs[j];if(!m->left)BAD("instruction budget exhausted");m->left--;if(sum){Value item={1,a,NULL,0};if(binary(m,TK_ADD,&v,item)<0)goto done;}else if(!j||(ismin?a<v.n:a>v.n))v.n=a;}}
+ else if(strcmp(i->name,"list_index")==0||strcmp(i->name,"list_frequency")==0){const int64_t *xs=(const int64_t *)v.s;size_t len=v.len;int index=strcmp(i->name,"list_index")==0;int64_t target=stack[sp+1].n;v=(Value){1,index?-1:0,NULL,0};for(j=0;j<len;j++){if(!m->left)BAD("instruction budget exhausted");m->left--;if(xs[j]==target){if(index){v.n=(int64_t)j;break;}v.n++;}}}
  else if(strcmp(i->name,"at")==0){int64_t idx=stack[sp+1].n;if(idx<0||(uint64_t)idx>=v.len)BAD("list index out of bounds");v=(Value){1,((const int64_t *)v.s)[idx],NULL,0};}
  else if(strcmp(i->name,"len")==0){v.type=1;v.n=(int64_t)v.len;v.s=NULL;v.len=0;}
  else if(strcmp(i->name,"abs")==0){if(x==INT64_MIN)BAD("integer overflow");v.n=x<0?-x:x;}
