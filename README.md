@@ -18,6 +18,8 @@ The private 0.0.29 archive independently installed offline with scripts disabled
 
 The private [Checkout binding review](commercial/0.0.39/README-live-checkout-review.md) passed **336 local tests** with simulated provider responses. It is a development candidate, not an online gateway or an activation of sales. The PR #24 release proof below remains independent. See also the [Render ingress review](commercial/0.0.39/README-render-ingress-review.md) for verified staging constraints and launch gates.
 
+The next isolated candidate ran **341/341 tests** on Linux with loopback-only networking. Five new TLS integration tests exercised the exact protected licence and archive-download routes, restart/idempotence, and denial after revocation, refund, wrong buyer or wrong mode. SHA-256 of the private execution log: `bcc8a41124962ddbf9208a62cba378721b1f78860fd114564c21082dafd3bddf`. Stripe and buyer identity were simulated; TLS, SQLite and Ed25519 were real. The private schema is v2 with no upgrade path from the experimental store. No hosted service, public endpoint, live payment or activation. Production still needs real identity and provider adapters, ingress validation, separate checkpoint and lifecycle renewal tests.
+
 ## Professional 0.0.39 — full local regression
 
 An independent run of the unchanged verifier matched **85/85** frozen files and passed **321/321** tests on PR #24 commit `169838fd8a26a411f601f6b8031fe25bec6b8bb1`. See [release validation evidence](recovery/commercial-039-release-validation.md#independent-full-regression--2026-11-30-utc). Linux, loopback only, no provider credentials. This does not verify automatic Live delivery or authorize opening Checkout.
