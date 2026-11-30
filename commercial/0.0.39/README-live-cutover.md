@@ -54,3 +54,11 @@ Now tested in the private review candidate: an explicitly exclusive Stripe price
 Taskora Live was inspected read-only: the current recurring USD 19 price still returns `tax_behavior=unspecified`, so this does not prove that a taxed purchase on that price could be fulfilled. No tax or payment settings changed. Do not open Checkout until the accepted configuration and sales scope are verified. Official references: [Stripe Checkout line item amounts](https://docs.stripe.com/api/checkout/sessions/line_items), [Stripe invoice amounts](https://docs.stripe.com/api/invoices/object), [Stripe line taxes](https://docs.stripe.com/api/invoice-line-item/object?query=taxes).
 
 The complete local candidate suite ran **421/421** in 46.132 s. Log SHA-256 `98afbb3cd15e97ad25ca47ebcc75151d863346c5a7fd2ad7f3a77614623eaf47`. Four changed/test files were read back from GitHub. First-sale validation and routing of a later paid renewal to the original buyer and same subscription still require separate acceptance. No deployment or payment initiated.
+
+### Renewal invoice bound to the established buyer — no live release yet
+
+The previous browser integration refused a legitimate second paid invoice after binding to the initial Checkout. A loopback HTTPS test now proves that the same verified customer and subscription can obtain a renewed signed licence after the current paid invoice and matching signed receipt, with one committed record per invoice, a pinned download, and denial after revocation. No receipt, wrong customer and old token were refused. No extra charge was initiated; IdP and Stripe evidence were synthetic and SQLite, TLS and licence signatures were real.
+
+Full isolated suite: **422/422 passed**, 45.863 s; log SHA-256 `272ce0d2ab66c232dc915d151e7307b4a4fa0c2e318c26569ce57a063564d88a`. Runtime and test blobs read back on private review branch at `e642e015312159dce68fdeec38e3bc66bbd6a3a9`.
+
+Keep sales closed. In-cycle reissue of an expired 24-hour licence during the same paid month is not implemented by this change. Hosted Google sign-in and the real production billing configuration remain unverified.
