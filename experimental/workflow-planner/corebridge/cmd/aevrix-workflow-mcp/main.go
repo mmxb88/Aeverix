@@ -132,7 +132,7 @@ func (s *session) handle(line []byte) *response {
 	}
 	switch q.Method {
 	case "tools/list":
-		return ok(map[string]any{"tools": []any{schema(), dataSchema(), typedSchema()}})
+		return ok(map[string]any{"tools": []any{schema(), dataSchema(), typedSchema(), recordSchema()}})
 	case "tools/call":
 		var target struct {
 			Name string `json:"name"`
@@ -143,6 +143,8 @@ func (s *session) handle(line []byte) *response {
 				return s.callData(q)
 			case typedTool:
 				return s.callTyped(q)
+			case recordTool:
+				return s.callRecords(q)
 			}
 		}
 		ps, valid := decodePrograms(q.Params)
