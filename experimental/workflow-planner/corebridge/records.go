@@ -26,6 +26,7 @@ type RecordExecution struct {
 }
 
 type recordBackend struct {
+	prepared map[string]*core.BoundProgram
 	programs map[string]RecordProgram
 	schemas  map[string]map[string]string
 	records  map[string]map[string]core.Value
@@ -48,8 +49,12 @@ func (b *recordBackend) Check(p workflow.Program, policy workflow.Policy) error 
 	for _, binding := range b.programs[p.ID].Bindings {
 		types[binding.Name] = b.schemas[binding.From][binding.Field]
 	}
-	_, err := core.CheckBound(p.Code, types, core.Permissions{AllowEmit: policy.AllowEmit})
-	return err
+	prepared, err := core.PrepareBound(p.Code, types, core.Permissions{AllowEmit: policy.AllowEmit})
+	if err != nil {
+		return err
+	}
+	b.prepared[p.ID] = prepared
+	return nil
 }
 
 func (b *recordBackend) RunWave(ctx context.Context, ps []workflow.Program, policy workflow.Policy) ([]workflow.Outcome, error) {
@@ -76,7 +81,7 @@ func (b *recordBackend) RunWave(ctx context.Context, ps []workflow.Program, poli
 			defer wg.Done()
 			limits := core.DefaultLimits(p.Fuel)
 			limits.OutputBytes = policy.OutputBytes
-			r, err := core.RunBoundContext(ctx, p.Code, inputs[i], limits, core.Permissions{AllowEmit: policy.AllowEmit})
+			r, err := b.prepared[p.ID].RunContext(ctx, inputs[i], limits)
 			fields := b.programs[p.ID].Fields
 			if err != nil || r.Values == nil || len(*r.Values) != len(fields) {
 				out[i].Err = workflow.ErrExecution
@@ -122,7 +127,7 @@ func ExecuteRecords(ctx context.Context, tasks []RecordProgram, policy workflow.
 	if len(tasks) == 0 || len(tasks) > workflow.MaxTasks || !policy.AllowEmit {
 		return RecordExecution{}, workflow.ErrInvalid
 	}
-	b := &recordBackend{programs: map[string]RecordProgram{}, schemas: map[string]map[string]string{}, records: map[string]map[string]core.Value{}}
+	b := &recordBackend{prepared: map[string]*core.BoundProgram{}, programs: map[string]RecordProgram{}, schemas: map[string]map[string]string{}, records: map[string]map[string]core.Value{}}
 	ps := make([]workflow.Program, len(tasks))
 	for i, t := range tasks {
 		if len(t.Fields) == 0 || len(t.Fields) > MaxRecordFields || len(t.Bindings) > core.MaxBoundInputs || len(t.DependsOn) > workflow.MaxDependencies {

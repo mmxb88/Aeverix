@@ -35,6 +35,10 @@ func checkMode(src string, diagnostic bool) (Analysis, error) {
 }
 
 func checkModeInputs(src string, diagnostic bool, inputs map[string]string) (Analysis, error) {
+	return checkModeProgram(src, diagnostic, inputs, nil)
+}
+
+func checkModeProgram(src string, diagnostic bool, inputs map[string]string, compiled **Program) (Analysis, error) {
 	var positions map[ast.Expr]sourcePosition
 	if diagnostic { positions = make(map[ast.Expr]sourcePosition) }
 	p, err := parseMode(src, positions, diagnostic)
@@ -88,6 +92,7 @@ func checkModeInputs(src string, diagnostic bool, inputs map[string]string) (Ana
 	if c.emit {
 		c.info.RequiredPermissions = append(c.info.RequiredPermissions, "emit")
 	}
+	if compiled != nil { *compiled = prog }
 	return c.info, nil
 }
 

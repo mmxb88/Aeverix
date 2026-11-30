@@ -27,6 +27,10 @@ func boundName(name string) bool {
 // CheckBound statically checks a main-program input schema. Functions retain
 // local scope; input values must be passed as ordinary typed arguments.
 func CheckBound(src string, types map[string]string, policy Permissions) (Analysis, error) {
+	return checkBoundProgram(src, types, policy, nil)
+}
+
+func checkBoundProgram(src string, types map[string]string, policy Permissions, compiled **Program) (Analysis, error) {
 	if len(types) > MaxBoundInputs {
 		return Analysis{}, fmt.Errorf("input count limit")
 	}
@@ -35,7 +39,7 @@ func CheckBound(src string, types map[string]string, policy Permissions) (Analys
 			return Analysis{}, fmt.Errorf("invalid input schema")
 		}
 	}
-	a, err := checkModeInputs(src, false, types)
+	a, err := checkModeProgram(src, false, types, compiled)
 	if err != nil {
 		return Analysis{}, err
 	}
@@ -102,50 +106,107 @@ func boundValue(v Value) (any, int, int, error) {
 // Callers must not mutate input maps or pointer payloads during this call.
 // On failure no output, values or partial steps are returned.
 func RunBoundContext(ctx context.Context, src string, inputs map[string]Value, limits Limits, policy Permissions) (StructuredReport, error) {
-	failure := StructuredReport{Schema: "aevrix.result.v1", Status: "error", Error: "bound_execution_failed"}
-	if err := executionErr(ctx); err != nil {
+	failure := boundFailure()
+	types, env, elements, err := decodeBoundInputs(ctx, inputs, limits)
+	if err != nil {
 		return failure, err
+	}
+	p, err := PrepareBound(src, types, policy)
+	if err != nil {
+		return failure, err
+	}
+	return p.execute(ctx, env, elements, limits)
+}
+
+func boundFailure() StructuredReport {
+	return StructuredReport{Schema: "aevrix.result.v1", Status: "error", Error: "bound_execution_failed"}
+}
+
+// BoundProgram is an immutable host-authorized program with an exact input schema.
+// It may be used concurrently with independent input values and limits.
+// Its zero value is invalid. It exposes no arbitrary bytecode loader.
+type BoundProgram struct {
+	program *Program
+	types   map[string]string
+}
+
+func PrepareBound(src string, types map[string]string, policy Permissions) (*BoundProgram, error) {
+	if len(types) > MaxBoundInputs {
+		return nil, fmt.Errorf("input count limit")
+	}
+	schema := cloneTypes(types)
+	var compiled *Program
+	if _, err := checkBoundProgram(src, schema, policy, &compiled); err != nil {
+		return nil, err
+	}
+	return &BoundProgram{program: compiled, types: schema}, nil
+}
+
+// RunContext revalidates all values, schema, context and per-run limits.
+// The authorization established by the trusted host at preparation is immutable.
+// Callers must not mutate input maps/payloads during the call.
+func (p *BoundProgram) RunContext(ctx context.Context, inputs map[string]Value, limits Limits) (StructuredReport, error) {
+	failure := boundFailure()
+	if p == nil || p.program == nil {
+		return failure, fmt.Errorf("invalid prepared program")
+	}
+	types, env, elements, err := decodeBoundInputs(ctx, inputs, limits)
+	if err != nil {
+		return failure, err
+	}
+	if len(types) != len(p.types) {
+		return failure, fmt.Errorf("input schema mismatch")
+	}
+	for name, typ := range types {
+		if p.types[name] != typ {
+			return failure, fmt.Errorf("input schema mismatch")
+		}
+	}
+	return p.execute(ctx, env, elements, limits)
+}
+
+func decodeBoundInputs(ctx context.Context, inputs map[string]Value, limits Limits) (map[string]string, map[string]any, int, error) {
+	if err := executionErr(ctx); err != nil {
+		return nil, nil, 0, err
 	}
 	if err := limits.Validate(); err != nil {
-		return failure, err
+		return nil, nil, 0, err
 	}
 	if len(inputs) > MaxBoundInputs || len(inputs) > limits.Fuel {
-		return failure, fmt.Errorf("input fuel or count limit")
+		return nil, nil, 0, fmt.Errorf("input fuel or count limit")
 	}
 	types := make(map[string]string, len(inputs))
 	env := make(map[string]any, len(inputs))
 	bytes, elements := 0, 0
 	for name, input := range inputs {
 		if !boundName(name) {
-			return failure, fmt.Errorf("invalid input name")
+			return nil, nil, 0, fmt.Errorf("invalid input name")
 		}
 		v, n, count, err := boundValue(input)
 		if err != nil {
-			return failure, err
+			return nil, nil, 0, err
 		}
 		bytes += len(name) + n
 		elements += count
 		if bytes > MaxBoundInputBytes || elements > limits.ListElements {
-			return failure, fmt.Errorf("input byte or list budget")
+			return nil, nil, 0, fmt.Errorf("input byte or list budget")
 		}
 		types[name], env[name] = input.Type, v
 	}
-	if _, err := CheckBound(src, types, policy); err != nil {
-		return failure, err
-	}
-	p, err := Compile(src)
-	if err != nil {
-		return failure, err
-	}
-	if err = executionErr(ctx); err != nil {
+	return types, env, elements, nil
+}
+
+func (p *BoundProgram) execute(ctx context.Context, env map[string]any, elements int, limits Limits) (StructuredReport, error) {
+	failure := boundFailure()
+	if err := executionErr(ctx); err != nil {
 		return failure, err
 	}
 	c := &valueCollector{values: make([]Value, 0)}
-	v := &vm{ctx: ctx, p: p, left: limits.Fuel - len(inputs), used: len(inputs), listElements: elements, limits: limits, values: c}
-	if _, _, err = v.exec(p.main, env); err != nil {
+	v := &vm{ctx: ctx, p: p.program, left: limits.Fuel - len(env), used: len(env), listElements: elements, limits: limits, values: c}
+	if _, _, err := v.exec(p.program.main, env); err != nil {
 		return failure, err
 	}
-	if err = executionErr(ctx); err != nil {
+	if err := executionErr(ctx); err != nil {
 		return failure, err
 	}
 	return StructuredReport{Schema: "aevrix.result.v1", Status: "ok", Steps: v.used, Values: &c.values}, nil
