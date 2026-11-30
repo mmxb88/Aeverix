@@ -49,6 +49,13 @@ func (s *session) policyForBoundCall() workflow.Policy {
 	} else {
 		sample = s.cacheSample()
 	}
+	// Never count a reused observation toward the recovery streak.
+	if s.resourceWindow != nil {
+		if s.cacheSeen == s.resourceWindow.sequence {
+			return p
+		}
+		s.cacheSeen = s.resourceWindow.sequence
+	}
 	before := s.cachePressure.current
 	if n := s.cachePressure.observe(sample); n != before {
 		// The controller only emits capacities in the validated host range.

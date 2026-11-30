@@ -392,3 +392,5 @@ Experimental inline task execution: [benchmark and RSS measurement](experimental
 Experimental cache retention controls: [capacity and physical memory measurements](experimental/workflow-planner/BENCHMARK-CACHE-CAPACITY.md). No public or Professional release.
 
 Experimental host-only cache pressure policy: [validation and timing](experimental/workflow-planner/BENCHMARK-CACHE-PRESSURE.md). Not a public or Professional release.
+
+Experimental shared resource observations: [local combined adaptive benchmark](experimental/workflow-planner/BENCHMARK-RESOURCE-WINDOW.md). Opt-in only, not a public or Professional release.

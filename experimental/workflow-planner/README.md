@@ -123,3 +123,8 @@ BoundCache.SetMaxEntries changes retention from 0–16 at runtime; MCP `--bound-
 ## Optional cache pressure control
 
 Host flag `--adaptive-cache` requires `--bound-cache`; starts at zero, lowers retention immediately at observed headroom thresholds and requires three consecutive matching favorable observations to restore capacity. Shares admission sampling with adaptive workers where applicable. Thresholds are heuristics, not hard memory limits. Three new tests and 5000 real MCP calls passed on a partial reconstruction; median 500-call elapsed 86.123 ms fixed / 139.579 ms adaptive. No RSS savings established, default off. [Evidence and reproduction](BENCHMARK-CACHE-PRESSURE.md).
+
+
+## Optional shared resource observation window
+
+Host flag `--resource-sample-interval=10ms` enables bounded reuse across adaptive worker, dispatch and cache decisions (0–100 ms, default 0). Cache recovery counts distinct observations only. Four new tests, 20 targeted test passes and 5000 MCP calls with identical paired output on partial reconstruction; median 500-call elapsed 148.965 -> 99.409 ms. New pressure may be detected later; no RSS saving established. [Evidence and reproduction](BENCHMARK-RESOURCE-WINDOW.md). Full branch regression pending.

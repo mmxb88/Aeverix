@@ -43,6 +43,8 @@ type session struct {
 	boundCache         *core.BoundCache
 	cachePressure      *cachePressure
 	cacheSample        func() core.ResourceSample
+	resourceWindow     *resourceWindow
+	cacheSeen          uint64
 	initialized, ready bool
 }
 
@@ -207,6 +209,13 @@ func serveWithCacheCapacity(in io.Reader, out io.Writer, policy workflow.Policy,
 }
 
 func serveWithCachePressure(in io.Reader, out io.Writer, policy workflow.Policy, sample func() core.ResourceSample, adaptiveDispatch, boundCache bool, entries int, cacheSample func() core.ResourceSample) error {
+	return serveWithResourceWindow(in, out, policy, sample, adaptiveDispatch, boundCache, entries, cacheSample, 0)
+}
+
+func serveWithResourceWindow(in io.Reader, out io.Writer, policy workflow.Policy, sample func() core.ResourceSample, adaptiveDispatch, boundCache bool, entries int, cacheSample func() core.ResourceSample, interval time.Duration) error {
+	if interval < 0 || interval > maxResourceWindow || (interval > 0 && sample == nil && cacheSample == nil) {
+		return fmt.Errorf("invalid resource sample interval")
+	}
 	if cacheSample != nil && !boundCache {
 		return fmt.Errorf("adaptive cache requires bound-cache")
 	}
@@ -217,6 +226,19 @@ func serveWithCachePressure(in io.Reader, out io.Writer, policy workflow.Policy,
 		return fmt.Errorf("invalid host policy")
 	}
 	s := &session{policy: policy, resourceSample: sample, adaptiveDispatch: adaptiveDispatch}
+	if interval > 0 {
+		sampler := sample
+		if sampler == nil {
+			sampler = cacheSample
+		}
+		s.resourceWindow = &resourceWindow{sample: sampler, now: time.Now, interval: interval}
+		if sample != nil {
+			s.resourceSample = s.resourceWindow.read
+		}
+		if cacheSample != nil {
+			cacheSample = s.resourceWindow.read
+		}
+	}
 	if boundCache {
 		s.boundCache = &core.BoundCache{}
 		if cacheSample != nil && entries > 0 {
@@ -259,6 +281,7 @@ func main() {
 	cache := flag.Bool("bound-cache", false, "reuse compiled typed/record programs within this trusted local session")
 	entries := flag.Int("bound-cache-entries", core.MaxCacheEntries, "host retention ceiling (0-16, requires bound-cache)")
 	pressure := flag.Bool("adaptive-cache", false, "adjust bound cache retention before typed/record calls; requires bound-cache")
+	interval := flag.Duration("resource-sample-interval", 0, "optional shared resource observation reuse (0-100ms)")
 	fuel := flag.Int("fuel", workflow.CoreMaxFuel, "trusted host aggregate logical fuel ceiling")
 	output := flag.Int("output-bytes", workflow.MaxProgramBytes, "trusted host aggregate output ceiling")
 	emit := flag.Bool("allow-emit", false, "trusted host authorization for output")
@@ -271,7 +294,7 @@ func main() {
 	if *pressure {
 		cacheSample = core.SystemResources
 	}
-	if flag.NArg() != 0 || serveWithCachePressure(os.Stdin, os.Stdout, workflow.Policy{Workers: *workers, Fuel: *fuel, OutputBytes: *output, AllowEmit: *emit}, sample, *dispatch, *cache, *entries, cacheSample) != nil {
+	if flag.NArg() != 0 || serveWithResourceWindow(os.Stdin, os.Stdout, workflow.Policy{Workers: *workers, Fuel: *fuel, OutputBytes: *output, AllowEmit: *emit}, sample, *dispatch, *cache, *entries, cacheSample, *interval) != nil {
 		fmt.Fprintln(os.Stderr, "Workflow MCP transport failed")
 		os.Exit(1)
 	}
