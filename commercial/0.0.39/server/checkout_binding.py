@@ -45,8 +45,17 @@ class CreateIntent:
 
 
 class CheckoutBinding:
+    mode, live, app_id = 'live', True, APP_ID
+
+    @classmethod
+    def _extra_schema(cls, db):
+        pass
+
+    def _valid_session(self, session):
+        return valid(session,rf'cs_{self.mode}_[A-Za-z0-9]{{1,120}}')
+
     def __init__(self, path, *, authenticate, price, product, clock=time.time):
-        if not callable(authenticate) or not callable(clock) or not valid(price, r'price_[A-Za-z0-9]{1,120}') or not valid(product, r'prod_[A-Za-z0-9]{1,120}'):
+        if not callable(authenticate) or not callable(clock) or not valid(price, r'price_[A-Za-z0-9]{1,120}') or not valid(product, r'prod_[A-Za-z0-9_]{1,123}'):
             raise ValueError('trusted identity provider and fixed policy required')
         self.path = Path(path).absolute()
         self._authenticate = authenticate
@@ -66,11 +75,12 @@ class CheckoutBinding:
                 db.execute('PRAGMA synchronous=EXTRA')
                 with db:
                     db.execute('BEGIN IMMEDIATE')
-                    db.execute(f'PRAGMA application_id={APP_ID}')
+                    db.execute(f'PRAGMA application_id={cls.app_id}')
                     db.execute('PRAGMA user_version=1')
                     db.execute('CREATE TABLE checkout_policy (price TEXT NOT NULL, product TEXT NOT NULL)')
                     db.execute('INSERT INTO checkout_policy VALUES (?,?)',(price,product))
                     db.execute('CREATE TABLE bindings (principal TEXT PRIMARY KEY NOT NULL, customer TEXT UNIQUE NOT NULL, nonce TEXT UNIQUE NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, session TEXT UNIQUE, subscription TEXT UNIQUE, invoice TEXT UNIQUE)')
+                    cls._extra_schema(db)
             return cls(path,authenticate=authenticate,price=price,product=product,clock=clock)
         except BaseException:
             path.unlink(missing_ok=True)
@@ -86,7 +96,7 @@ class CheckoutBinding:
             db.execute('PRAGMA synchronous=EXTRA')
             with db:
                 db.execute('BEGIN IMMEDIATE')
-                if (db.execute('PRAGMA application_id').fetchone()[0]!=APP_ID
+                if (db.execute('PRAGMA application_id').fetchone()[0]!=self.app_id
                         or db.execute('PRAGMA user_version').fetchone()[0]!=1
                         or db.execute('SELECT price,product FROM checkout_policy').fetchall()!=[self.policy]):
                     raise ValueError('wrong Live checkout store or policy')
@@ -143,9 +153,9 @@ class CheckoutBinding:
                 result=create_checkout(request)
                 try:
                     session=result['id']
-                    if not valid(session,r'cs_live_[A-Za-z0-9]{1,120}'):
+                    if not self._valid_session(session):
                         raise Denied()
-                    check(result,object='checkout.session',id=session,livemode=True,mode='subscription',
+                    check(result,object='checkout.session',id=session,livemode=self.live,mode='subscription',
                           client_reference_id=nonce,customer=customer,status='open',expires_at=expires)
                     if not self._now()<expires or self._buyer()!=buyer:
                         raise Denied()
@@ -167,14 +177,14 @@ class CheckoutBinding:
                 sub,invoice=result['subscription'],result['invoice']
                 if not valid(sub,r'sub_[A-Za-z0-9]{1,120}') or not valid(invoice,r'in_[A-Za-z0-9]{1,120}'):
                     raise Denied()
-                check(result,object='checkout.session',id=session,livemode=True,mode='subscription',
+                check(result,object='checkout.session',id=session,livemode=self.live,mode='subscription',
                       client_reference_id=nonce,customer=customer,status='complete',payment_status='paid',
                       expires_at=expires,currency='usd',amount_subtotal=1900,amount_total=1900)
                 check(result['total_details'],amount_discount=0,amount_shipping=0,amount_tax=0)
                 item=one(read_items(session))
                 check(item,object='item',quantity=1,currency='usd',amount_subtotal=1900,amount_total=1900)
                 price,product=self.policy
-                check(item['price'],id=price,product=product,livemode=True,currency='usd',unit_amount=1900,type='recurring')
+                check(item['price'],id=price,product=product,livemode=self.live,currency='usd',unit_amount=1900,type='recurring')
                 check(item['price']['recurring'],interval='month',interval_count=1,usage_type='licensed')
                 if old_sub is not None and (old_sub,old_invoice)!=(sub,invoice):
                     raise Denied()
