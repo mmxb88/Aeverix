@@ -1,5 +1,8 @@
 # Commercial 0.0.39 — fixed release validation and activation gates
 
+
+Latest freeze: source 29d602428c3484e8f00e2a4bf862461f8d590fcc, 76 runtime files, 295 expected tests. All 74 preceding runtime blobs unchanged. 35/35 targeted Live tests passed (0.205s; seven new WSGI tests), eleven local blobs verified against Git. Full regression and deployed HTTPS ingress acceptance remain pending; no Stripe or Render changes, no payment or additional cost.
+
 **Latest freeze (supersedes all previous counts):** runtime source 76010c6e12dbf60e7d51d3bf6458a741702868c2, 74 exact files, 288 expected tests. All 72 prior runtime blobs unchanged; two new blobs match the ten new Live webhook tests. Targeted suite 28/28 passed in 0.185s with no ResourceWarning. Require matched 74, tests and expected_tests both 288, exit_code 0 and status passed. Full regression pending. Live inbox is receipt-only; no public HTTP ingress, fulfillment or customer activation. No Stripe/Render mutation or payment.
 
 **Latest freeze (supersedes all previous counts):** runtime source e43a18d0480580447294ed29deca032068bc31fd, 72 exact files, 278 expected tests. All 70 prior runtime blobs unchanged; two new blobs match the nine new licence tests. Targeted suite 18/18 passed in 0.095s with mocked HTTP, actual strict evaluator and disposable Ed25519 keys. Require matched 72, tests and expected_tests both 278, exit_code 0 and status passed. Full regression pending. Live primitives are operator-only, not yet integrated into customer delivery or the original archive. No deployment or payment.
