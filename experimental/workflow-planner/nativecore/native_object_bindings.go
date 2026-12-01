@@ -15,21 +15,26 @@ type nativeObjectBinding struct {
 }
 
 func runNativeObjectBindings(ctx context.Context, src string, bindings map[string]nativeObjectBinding, limits Limits, policy Permissions, nodes, bytes int, engine string) (Result, error) {
+	r, err := runNativeObjectBindingsInternal(ctx, src, bindings, limits, policy, nodes, bytes, engine, nil)
+	return r.scalar, err
+}
+
+func runNativeObjectBindingsInternal(ctx context.Context, src string, bindings map[string]nativeObjectBinding, limits Limits, policy Permissions, nodes, bytes int, engine string, output *nativeObjectOutput) (nativeObjectOutputResult, error) {
 	if err := executionErr(ctx); err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
 	if err := limits.Validate(); err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
 	if engine != "reference" && engine != "bytecode" {
-		return Result{}, fmt.Errorf("unsupported private object engine")
+		return nativeObjectOutputResult{}, fmt.Errorf("unsupported private object engine")
 	}
 	if len(bindings) > MaxBoundInputs || len(bindings) > limits.Fuel {
-		return Result{}, fmt.Errorf("input fuel or count limit")
+		return nativeObjectOutputResult{}, fmt.Errorf("input fuel or count limit")
 	}
 	budget, err := newNativeObjectBudget(nodes, bytes)
 	if err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
 	c := staticChecker{
 		functions: make(map[string]*function),
@@ -46,11 +51,11 @@ func runNativeObjectBindings(ctx context.Context, src string, bindings map[strin
 		b := bindings[name]
 		s := b.schema
 		if !boundName(name) || s == nil || s.canonical == "" || s.depth < 1 || s.depth > maxObjectDepth || s.nodes < 1 || s.nodes > maxObjectNodes {
-			return Result{}, fmt.Errorf("invalid private object input schema")
+			return nativeObjectOutputResult{}, fmt.Errorf("invalid private object input schema")
 		}
 		// Bound aggregate wire bytes, including binding names, before decoding.
 		if len(b.wire) > MaxHostOutputBytes-wireBytes-len(name) {
-			return Result{}, fmt.Errorf("object input wire byte limit")
+			return nativeObjectOutputResult{}, fmt.Errorf("object input wire byte limit")
 		}
 		wireBytes += len(name) + len(b.wire)
 		types[name] = s.canonical
@@ -58,19 +63,29 @@ func runNativeObjectBindings(ctx context.Context, src string, bindings map[strin
 	}
 	p, err := parseNativeObjectProgram(src, nil)
 	if err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
 	if err := executionErr(ctx); err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
-	if _, err := c.checkTypes(p, types); err != nil {
-		return Result{}, err
+	finalTypes, err := c.checkTypes(p, types)
+	if err != nil {
+		return nativeObjectOutputResult{}, err
 	}
 	if err := authorizeStatements(p, policy); err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
+	}
+	if output != nil {
+		if !policy.AllowEmit {
+			return nativeObjectOutputResult{}, ErrPermission
+		}
+		s := c.objectSchemas[finalTypes[output.name]]
+		if output.schema == nil || s == nil || s.canonical != output.schema.canonical {
+			return nativeObjectOutputResult{}, fmt.Errorf("private object output schema mismatch")
+		}
 	}
 	if err := executionErr(ctx); err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
 	// Both engines use this exact fresh environment and the same remaining
 	// object budget. The sorted import order gives deterministic rejection.
@@ -79,39 +94,39 @@ func runNativeObjectBindings(ctx context.Context, src string, bindings map[strin
 		b := bindings[name]
 		o, err := decodeNativeObjectJSON(ctx, b.wire, b.schema, budget)
 		if err != nil {
-			return Result{}, err
+			return nativeObjectOutputResult{}, err
 		}
 		env[name] = o
 	}
 	if err := executionErr(ctx); err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
 	fuel := limits.Fuel-len(names)
 	if engine == "reference" {
 		m := &machine{ctx: ctx, left: fuel, used: len(names), limits: limits, functions: c.functions, objectBudget: budget}
 		if _, _, err := m.run(p, env); err != nil {
-			return Result{}, err
+			return nativeObjectOutputResult{}, err
 		}
 		if err := executionErr(ctx); err != nil {
-			return Result{}, err
+			return nativeObjectOutputResult{}, err
 		}
-		return Result{m.out.String(), m.used}, nil
+		return finishNativeObjectOutput(ctx, env, Result{m.out.String(), m.used}, limits, output)
 	}
 	b, err := compileStatements(p, nil, true)
 	if err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
 	if err := executionErr(ctx); err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
 	v := &vm{ctx: ctx, p: b, left: fuel, used: len(names), limits: limits, objectBudget: budget}
 	if _, _, err := v.exec(b.main, env); err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
 	if err := executionErr(ctx); err != nil {
-		return Result{}, err
+		return nativeObjectOutputResult{}, err
 	}
-	return Result{v.out.String(), v.used}, nil
+	return finishNativeObjectOutput(ctx, env, Result{v.out.String(), v.used}, limits, output)
 }
 
 // Selector chains need each child schema interned, not just the root.
