@@ -184,15 +184,7 @@ func SystemResources() ResourceSample {
 			return legacySystemResources(runtime.GOMAXPROCS(0))
 		}
 	}
-	cg, e := smallRead("/proc/self/cgroup")
-	if e != nil {
-		return fallback
-	}
-	rel := unifiedMembership(cg)
-	if rel == "" {
-		return fallback
-	}
-	return readCPUSetResources(root, rel, runtime.GOMAXPROCS(0), smallRead)
+	return readStableCloudResources(root, runtime.GOMAXPROCS(0), smallRead)
 }
 func readResources(root, rel string, cpus int, read func(string) (string, error)) ResourceSample {
 	fallback := ResourceSample{CPUs: 1}
