@@ -5,7 +5,7 @@ const cloudMembershipPath = "/proc/self/cgroup"
 // Check membership on both sides of the visible v2 metrics read. If the
 // process migrated, old-group headroom must not authorize optional resources.
 // Compare complete bounded membership text, including hybrid entries.
-// This is not an atomic snapshot: ABA migration, remounts and metric changes
+// This is not an atomic snapshot: ABA migration, remounts and unobserved metric changes
 // inside the same group remain possible. Never retry in a sampling loop.
 func readStableCloudResources(root string, cpus int, read func(string) (string, error)) ResourceSample {
 	fallback := ResourceSample{CPUs: 1}
@@ -17,7 +17,7 @@ func readStableCloudResources(root string, cpus int, read func(string) (string, 
 	if rel == "" {
 		return fallback
 	}
-	s := readCPUSetResources(root, rel, cpus, read)
+	s := readConfirmedCloudQuotaResources(root, rel, cpus, read)
 	// An unknown memory observation cannot admit optional resources.
 	// Still check membership, since callers also consume the CPU sample.
 	after, err := read(cloudMembershipPath)

@@ -55,7 +55,7 @@ func TestCloudMembershipConsistency(t *testing.T) {
 			got:=readStableCloudResources(root,4,read)
 			if got!=tc.want||reads!=tc.reads{t.Fatal(got,reads,tc.want,tc.reads)}
 			if tc.reads==1&&metrics!=0{t.Fatal("invalid initial membership read metrics")}
-			if tc.reads==2&&metrics!=9{t.Fatal("unexpected metrics count",metrics)}
+			if tc.reads==2&&metrics!=18{t.Fatal("unexpected metrics count",metrics)}
 			if tc.want==(ResourceSample{CPUs:1})&&AdaptiveWorkers(got)!=1{t.Fatal("unsafe dispatch")}
 		})
 	}
