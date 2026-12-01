@@ -23,26 +23,38 @@ type nativeObjectList struct {
 // Each inspected row consumes one logical instruction through charge. Fuel is
 // never refunded; object budget commits only on success. No host access.
 func newNativeObjectList(ctx context.Context, s *nativeObjectSchema, items []*nativeObject, b *nativeObjectBudget, charge func() error) (*nativeObjectList, error) {
-	if err := executionErr(ctx); err != nil { return nil, err }
-	if s == nil || s.canonical == "" || b == nil || charge == nil || len(items) > maxObjectListItems {
+	if b == nil {
+		if err := executionErr(ctx); err != nil { return nil, err }
 		return nil, fmt.Errorf("invalid object list input")
 	}
 	trial := *b
-	if err := trial.charge(1, 0); err != nil { return nil, err }
-	nodes, bytes := 1, 0
-	for _, o := range items {
-		if err := executionErr(ctx); err != nil { return nil, err }
-		if err := charge(); err != nil { return nil, err }
-		if !s.matches(o) { return nil, fmt.Errorf("object list schema mismatch") }
-		nodes += o.nodes
-		bytes += o.bytes
-		if nodes > maxObjectListNodes || bytes > maxObjectListBytes { return nil, fmt.Errorf("object list limit") }
-		if err := trial.importObject(o); err != nil { return nil, err }
-	}
+	nodes, bytes, err := reserveNativeObjectList(ctx, s, items, &trial, charge)
+	if err != nil { return nil, err }
 	out := &nativeObjectList{schema:s, items:append([]*nativeObject(nil), items...), nodes:nodes, bytes:bytes}
 	if err := executionErr(ctx); err != nil { return nil, err }
 	*b = trial
 	return out, nil
+}
+
+// Reserve a list's full logical cost without materializing it. The budget
+// must be a private transaction copy; the caller commits only on success.
+func reserveNativeObjectList(ctx context.Context, s *nativeObjectSchema, items []*nativeObject, trial *nativeObjectBudget, charge func() error) (int, int, error) {
+	if err := executionErr(ctx); err != nil { return 0, 0, err }
+	if s == nil || s.canonical == "" || trial == nil || charge == nil || len(items) > maxObjectListItems {
+		return 0, 0, fmt.Errorf("invalid object list input")
+	}
+	if err := trial.charge(1, 0); err != nil { return 0, 0, err }
+	nodes, bytes := 1, 0
+	for _, o := range items {
+		if err := executionErr(ctx); err != nil { return 0, 0, err }
+		if err := charge(); err != nil { return 0, 0, err }
+		if !s.matches(o) { return 0, 0, fmt.Errorf("object list schema mismatch") }
+		nodes += o.nodes
+		bytes += o.bytes
+		if nodes > maxObjectListNodes || bytes > maxObjectListBytes { return 0, 0, fmt.Errorf("object list limit") }
+		if err := trial.importObject(o); err != nil { return 0, 0, err }
+	}
+	return nodes, bytes, nil
 }
 
 func (l *nativeObjectList) at(i int) (*nativeObject, bool) {
