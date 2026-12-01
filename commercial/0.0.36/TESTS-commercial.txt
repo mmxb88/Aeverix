@@ -1,6 +1,0 @@
-AEVRIX Commercial 0.0.30 — private local sandbox validation
-2026-11-29. Baseline archive SHA256 6fa33ba0016f403e79772b07077058e461a5adbd096bb4c04e5755fe909f32b2.
-Original client archive SHA256 2c05a7bdd3a4a7e1605688a086105a2ade394c0cd22064033027611592ae8195 (unchanged).
-Baseline: 57 test methods passed in 12.594s. Final: 71 test methods passed in 16.933s, including 10 new registry/HTTP tests and 4 runner tests.
-Checks: durable hash-only registry, restart, expiry, rotation, revocation, exact identity, concurrent issue/auth, 1000 cap, private file modes and symlink rejection; legacy activation and download, refund denial and revoked download, revoke during lookup, missing DB fail-closed; restricted-test-only config, pinned archive, private key, invalid port; no network during config check.
-Stripe connector GET prices independently returned one active licensed USD monthly sandbox price, 1900 cents, livemode false, no pagination. No direct authenticated runtime transport, Checkout, public TLS, deployment, new payment, live Stripe or public publication test. The baseline client is sandbox-only; server is loopback-only, not production ready.

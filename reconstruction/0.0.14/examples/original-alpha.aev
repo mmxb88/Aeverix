@@ -1,7 +1,0 @@
-let budget = 100;
-let cost = 12 * 3;
-
-assert cost < budget;
-
-emit budget - cost;
-emit "approved";
