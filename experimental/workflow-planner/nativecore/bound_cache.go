@@ -18,6 +18,8 @@ type BoundCache struct {
 	entries                map[boundCacheKey]*boundCacheEntry
 	keyBytes, instructions int
 	capacity               int // zero means default; explicit limit is encoded as n+1
+	sharedRetention bool // guarded by mu; only the owning pair may resize
+	sharedBytes, sharedInstructions int
 }
 
 type boundCacheKey struct {
@@ -92,12 +94,12 @@ func (c *BoundCache) Get(src string, types map[string]string, policy Permissions
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	limit := c.maxEntriesLocked()
-	if limit == 0 {
+	limit, byteLimit, instructionLimit := c.retentionLimitsLocked()
+	if limit == 0 || bytes > byteLimit || instructions > instructionLimit {
 		return p, nil
 	}
 	var entry *boundCacheEntry
-	for len(c.entries) >= limit || c.keyBytes+bytes > MaxCacheSourceBytes || c.instructions+instructions > MaxCacheInstructions {
+	for len(c.entries) >= limit || c.keyBytes+bytes > byteLimit || c.instructions+instructions > instructionLimit {
 		entry = c.evictLocked()
 	}
 	if c.entries == nil {

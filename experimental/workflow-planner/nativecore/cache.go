@@ -26,6 +26,8 @@ type Cache struct {
 	entries                   map[string]*cacheEntry
 	sourceBytes, instructions int
 	capacity int // zero means historical default; explicit ceiling encoded as n+1
+	sharedRetention bool // guarded by mu; only the owning pair may resize
+	sharedBytes, sharedInstructions int
 }
 type CacheStats struct{ Entries, SourceBytes, Instructions int }
 
@@ -110,12 +112,12 @@ func (c *Cache) get(src string, compile func(string) (*Program, error)) (*Progra
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	limit := c.maxEntriesLocked()
-	if limit == 0 {
+	limit, byteLimit, instructionLimit := c.retentionLimitsLocked()
+	if limit == 0 || len(src) > byteLimit || n > instructionLimit {
 		return p, nil
 	}
 	var entry *cacheEntry
-	for len(c.entries) >= limit || c.sourceBytes+len(src) > MaxCacheSourceBytes || c.instructions+n > MaxCacheInstructions {
+	for len(c.entries) >= limit || c.sourceBytes+len(src) > byteLimit || c.instructions+n > instructionLimit {
 		entry = c.evictPlainLocked()
 	}
 	if c.entries == nil {

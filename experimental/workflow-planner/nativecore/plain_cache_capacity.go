@@ -13,6 +13,9 @@ func (c *Cache) setMaxEntries(n int) error {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.sharedRetention {
+		return fmt.Errorf("cache capacity owned by shared retention budget")
+	}
 	c.capacity = n + 1
 	for len(c.entries) > n {
 		c.evictPlainLocked()
