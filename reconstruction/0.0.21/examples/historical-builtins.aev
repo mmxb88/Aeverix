@@ -1,6 +1,0 @@
-fn factorial(n: int): int =
-    choose(n < 2, 1, factorial(n-1)*n);
-let requested_cpu = 150;
-let allocated_cpu = clamp(requested_cpu, 0, 100);
-emit allocated_cpu;
-emit factorial(5);

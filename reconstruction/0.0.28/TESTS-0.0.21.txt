@@ -1,9 +1,0 @@
-AEVRIX reconstruction 0.0.21 — private validation, 2026-11-29
-Linux amd64; Go 1.23.2; Node 22.16.0; GCC 14.2.0; Clang 17.0.0.
-Recovered 0.0.20 ZIP SHA-256 a27f36726ac6efe51ca1feee1702bb461864f5fa5d8e5221a63bb06f35473cc1.
-Initial 98-file tree matched GitHub 3d80cacd6bd10b8c12d07e1279af586374084273 exactly.
-After corrections source tree before documentation matched d29b5346226713ac0876d3b173d108230a6f54a3 exactly.
-Go test -count=1 -race ./... and go vet ./... passed after corrections.
-Core trace tests: exact coordinates, 60 source/fuel parity pairs, 32 concurrent executions, permission/cancellation refusal, raw binary preservation and atomic failure. CLI trace smoke passed; 8 exact native/WASI comparisons including 10000 events and non-UTF8 output passed.
-821 C99 comparisons, 204 strict sanitized builds, 107 source cases; 96 existing native/WASI parity checks; 123 budget, 51 cancellation, 43 permission, 25 isolation, 23 CLI/analysis and 105 offline npm/MCP assertions passed. 71 Node SDK assertions and 5 Python methods passed. No Rust runtime test.
-First isolation smoke failed on a stale expected version; corrected test. Two direct probes exposed invalid UTF-8 JSON replacement and WASI replay cap, corrected using optional output_base64 and trace-only 4 MiB replay cap. Reruns passed. No performance benchmark; cancellation timings not deterministic, last trace event is not an exact fault location. Traces not supported by isolated CLI, C99, MCP or SDK. Strict CLI pre-check/invalid flags can fail before a trace report is emitted. Windows/macOS binaries cross-built for npm but not executed; no official SDK rerun or production/security certification. No workflow, public release, deployment or Stripe change.

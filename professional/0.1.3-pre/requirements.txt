@@ -1,2 +1,0 @@
-# Locally tested dependency version; install using a trusted package source.
-cryptography==46.0.4
