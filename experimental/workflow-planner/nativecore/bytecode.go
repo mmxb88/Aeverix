@@ -36,6 +36,9 @@ const (
 	opBuiltin
 	opRepeatBegin
 	opRepeatNext
+	// Private object opcodes are appended to preserve legacy backend numbers.
+	opNativeObject
+	opNativeSelector
 )
 
 type instruction struct {
@@ -65,6 +68,7 @@ type compiler struct {
 	total *int
 	err   error
 	positions map[ast.Expr]sourcePosition
+	objectExpressions bool
 }
 
 func (c *compiler) add(i instruction) int {
@@ -103,6 +107,19 @@ func (c *compiler) expr(x ast.Expr, d int) {
 	}
 	if c.positions != nil { c.tick(expressionKind(x), c.positions[x]) } else { c.tick("", sourcePosition{}) }
 	switch v := x.(type) {
+	case *ast.CompositeLit:
+		if !c.objectExpressions {
+			c.trap("unsupported expression or type")
+			return
+		}
+		c.nativeObject(v, d)
+	case *ast.SelectorExpr:
+		if !c.objectExpressions {
+			c.trap("unsupported expression or type")
+			return
+		}
+		c.expr(v.X, d+1)
+		c.add(instruction{op: opNativeSelector, name: v.Sel.Name})
 	case *ast.ParenExpr:
 		c.expr(v.X, d+1)
 	case *ast.Ident:
@@ -230,6 +247,10 @@ func compileWithPositions(src string, positions map[ast.Expr]sourcePosition) (*P
 	if e != nil {
 		return nil, e
 	}
+	return compileStatements(p, positions, false)
+}
+
+func compileStatements(p []stmt, positions map[ast.Expr]sourcePosition, objects bool) (*Program, error) {
 	b := &Program{funcs: map[string]byteFunction{}}
 	total := 0
 	for _, s := range p {
@@ -240,14 +261,14 @@ func compileWithPositions(src string, positions map[ast.Expr]sourcePosition) (*P
 		if _, ok := b.funcs[f.name]; ok {
 			return nil, fmt.Errorf("duplicate function")
 		}
-		c := compiler{total: &total, positions: positions}
+		c := compiler{total: &total, positions: positions, objectExpressions: objects}
 		c.block(f.body)
 		if c.err != nil {
 			return nil, c.err
 		}
 		b.funcs[f.name] = byteFunction{f.params, f.result, c.code}
 	}
-	c := compiler{total: &total, positions: positions}
+	c := compiler{total: &total, positions: positions, objectExpressions: objects}
 	c.block(p)
 	if c.err != nil {
 		return nil, c.err
@@ -265,6 +286,7 @@ type vm struct {
 	out               strings.Builder
 	trace             *traceRecorder
 	values            *valueCollector
+	objectBudget      *nativeObjectBudget // private object runs only
 }
 
 func (v *vm) exec(code []instruction, env map[string]any) (any, bool, error) {
@@ -532,6 +554,35 @@ func (v *vm) exec(code []instruction, env map[string]any) (any, bool, error) {
 			}
 			clear(stack[n:])
 			stack = append(stack[:n], a)
+		case opNativeObject:
+			if v.objectBudget == nil {
+				return bad()
+			}
+			names, ok := i.value.([]string)
+			if !ok || i.n != len(names) || i.n > maxObjectFields || len(stack) < i.n {
+				return bad()
+			}
+			n := len(stack) - i.n
+			a, err := v.buildNativeObject(names, stack[n:])
+			if err != nil {
+				return nil, false, err
+			}
+			clear(stack[n:])
+			stack = append(stack[:n], a)
+		case opNativeSelector:
+			if v.objectBudget == nil || len(stack) < 1 {
+				return bad()
+			}
+			n := len(stack) - 1
+			o, ok := stack[n].(*nativeObject)
+			if !ok || o == nil {
+				return fail("object selector requires object receiver")
+			}
+			a, ok := o.lookup(i.name)
+			if !ok {
+				return fail("unknown object field " + i.name)
+			}
+			stack[n] = a
 		case opTrap:
 			return fail(i.name)
 		default:
