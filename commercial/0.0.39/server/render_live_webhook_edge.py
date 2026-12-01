@@ -70,7 +70,7 @@ def build(env):
         raise ValueError('wrong Render HTTP port')
     port = int(n)
     names = {k for k in env if k.startswith(('AEVRIX_', 'STRIPE_', 'GOOGLE_'))}
-    if names != _FIELDS or env[_PREFIX+'MODE'] not in ('webhook-only','webhook-and-identity','checkout-operator-pilot'):
+    if names != _FIELDS or env[_PREFIX+'MODE'] not in ('webhook-only','webhook-and-identity','checkout-operator-pilot','delivery-operator-pilot'):
         return port, Closed, False
     try:
         host = production_host(env[_PREFIX+'PUBLIC_ORIGIN'])
@@ -97,7 +97,7 @@ def build(env):
         server_version = 'AEVRIX'
 
         def do_GET(self):
-            if env[_PREFIX+'MODE']=='checkout-operator-pilot' and billing_return(self,host):
+            if env[_PREFIX+'MODE'] in ('checkout-operator-pilot','delivery-operator-pilot') and billing_return(self,host):
                 return
             if self.valid_metadata() is not None:
                 return self.reply(400)
@@ -108,16 +108,17 @@ def build(env):
         do_HEAD = do_GET
 
         def do_POST(self):
-            if env[_PREFIX+'MODE']=='checkout-operator-pilot' and billing_return(self,host):
+            if env[_PREFIX+'MODE'] in ('checkout-operator-pilot','delivery-operator-pilot') and billing_return(self,host):
                 return
             if self.path in _CLOSED:
                 return self.reply(503 if self.valid_metadata() is None else 400)
             return super().do_POST()
-    if env[_PREFIX+'MODE'] in ('webhook-and-identity','checkout-operator-pilot'):
+    if env[_PREFIX+'MODE'] in ('webhook-and-identity','checkout-operator-pilot','delivery-operator-pilot'):
         pilot=env[_PREFIX+'MODE']=='checkout-operator-pilot'
+        delivery=env[_PREFIX+'MODE']=='delivery-operator-pilot'
         identity=IdentityEdge(grant=identity_grant(env[_PREFIX+'GRANT']),
-            certificate=b64decode(env[_PREFIX+'CERT_B64'],validate=True).decode('ascii'),form_post=True,checkout=pilot)
-        return port,mount(identity,base=LiveWebhookOnly,checkout=pilot),True
+            certificate=b64decode(env[_PREFIX+'CERT_B64'],validate=True).decode('ascii'),form_post=True,checkout=pilot,delivery=delivery)
+        return port,mount(identity,base=LiveWebhookOnly,checkout=pilot,delivery=delivery),True
     return port, LiveWebhookOnly, True
 
 

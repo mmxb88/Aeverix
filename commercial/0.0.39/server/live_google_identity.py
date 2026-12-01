@@ -354,7 +354,7 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                 self.send_header('Cache-Control','no-store')
                 # Native POST forms send Origin: null under no-referrer.
                 # Preserve exact-origin validation and do not leak cross-site referrers.
-                self.send_header('Referrer-Policy','same-origin' if preview and checkout else 'no-referrer')
+                self.send_header('Referrer-Policy','same-origin' if preview and (checkout or delivery) else 'no-referrer')
                 self.send_header('X-Content-Type-Options','nosniff')
                 self.send_header('Content-Length',str(len(page)))
                 self.send_header('Connection','close')
@@ -502,8 +502,14 @@ def _identity_only_pilot(env):
 
 
 def private_identity_listener(env, address, tls, *, pilot_app=None):
-    checkout=pilot_app is not None and pilot_app.checkout is not None
-    app=pilot_app if checkout else preview_app(env,pilot_identity=_identity_only_pilot(env))
+    pilot=pilot_app is not None and pilot_app.checkout is not None
+    delivery=env.get('AEVRIX_PRIVATE_PILOT_DELIVERY')
+    if delivery not in (None,'1') or (delivery=='1' and not pilot):
+        raise ValueError('delivery requires the existing approved pilot buyer')
+    delivery=delivery=='1'
+    checkout=pilot and not delivery
+    app=pilot_app if pilot else preview_app(env,pilot_identity=_identity_only_pilot(env))
     protected=protect_private(app,identity_grant(env.get('AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT')),
-                              form_post=True,checkout=checkout)
-    return PrivateTLS((address,PRIVATE_PORT),mount(protected,private=True,checkout=checkout),tls)
+                              form_post=True,checkout=checkout,delivery=delivery)
+    return PrivateTLS((address,PRIVATE_PORT),
+                      mount(protected,private=True,checkout=checkout,delivery=delivery),tls)
