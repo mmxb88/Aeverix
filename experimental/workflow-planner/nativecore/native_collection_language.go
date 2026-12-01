@@ -15,7 +15,7 @@ func nativeCollectionType(t string) bool { return strings.HasPrefix(t,"list:{") 
 func nativeCollectionCall(name string) bool {
 	switch name {
 	case "object_list","object_list_at","object_list_count","object_list_nodes",
-		"object_list_filter","object_list_sort","object_list_group","object_list_group_sum","object_list_join":
+		"object_list_filter","object_list_sort","object_list_group","object_list_group_sum","object_list_join","object_list_join_indexed":
 		return true
 	}
 	return false
@@ -33,7 +33,7 @@ func validCollectionArity(name string, n int) bool {
 		return n==3
 	case "object_list_group":
 		return n==2
-	case "object_list_join":
+	case "object_list_join","object_list_join_indexed":
 		return n==4
 	}
 	return false
@@ -61,7 +61,7 @@ func (c *staticChecker) collectionType(name string,args []ast.Expr,env map[strin
 		if t!="int"{return "",fmt.Errorf("collection index requires integer")}
 		return rowType,nil
 	}
-	if name=="object_list_join" {
+	if name=="object_list_join" || name=="object_list_join_indexed" {
 		return c.collectionJoinType(args,env,depth,c.objectSchemas[rowType])
 	}
 	if nativeCollectionTransform(name) {
@@ -146,8 +146,8 @@ func applyNativeCollection(ctx context.Context,name string,args []any,b *nativeO
 		if !ok{return nil,fmt.Errorf("collection index out of range")}
 		return o,nil
 	}
-	if name=="object_list_join" {
-		return applyCollectionJoin(ctx,l,args,b,charge)
+	if name=="object_list_join" || name=="object_list_join_indexed" {
+		return applyCollectionJoin(ctx,l,args,b,charge,name=="object_list_join_indexed")
 	}
 	if nativeCollectionTransform(name) {
 		return applyCollectionTransform(ctx,name,l,args,b,charge)

@@ -9,7 +9,8 @@ import (
 
 // Private inner equijoin: two statically typed collections and two literal
 // scalar key paths. Output fields retain separate left/right namespaces.
-// Use the deterministic reference kernel, not a resource-dependent index.
+// Reference and indexed variants share the same type contract. The explicit
+// operation name chooses metering; never choose according to host resources.
 func (c *staticChecker) collectionJoinType(args []ast.Expr,env map[string]string,depth int,left *nativeObjectSchema)(string,error){
 	if len(args)!=4||left==nil{return "",fmt.Errorf("invalid collection join")}
 	rt,e:=c.expr(args[1],env,depth+1)
@@ -32,7 +33,7 @@ func (c *staticChecker) collectionJoinType(args []ast.Expr,env map[string]string
 	return "list:"+out.canonical,nil
 }
 
-func applyCollectionJoin(ctx context.Context,left *nativeObjectList,args []any,b *nativeObjectBudget,charge func()error)(any,error){
+func applyCollectionJoin(ctx context.Context,left *nativeObjectList,args []any,b *nativeObjectBudget,charge func()error,indexed bool)(any,error){
 	if len(args)!=4{return nil,fmt.Errorf("invalid collection join")}
 	right,ok:=args[1].(*nativeObjectList)
 	if !ok||right==nil||right.schema==nil{return nil,fmt.Errorf("join requires two collections")}
@@ -43,5 +44,8 @@ func applyCollectionJoin(ctx context.Context,left *nativeObjectList,args []any,b
 	if e!=nil{return nil,e}
 	rp,e:=collectionPath(rraw)
 	if e!=nil{return nil,e}
+	if indexed {
+		return joinNativeObjectListsIndexed(ctx,left,right,lp,rp,b,charge)
+	}
 	return joinNativeObjectLists(ctx,left,right,lp,rp,b,charge)
 }
