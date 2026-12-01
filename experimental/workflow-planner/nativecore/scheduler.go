@@ -66,6 +66,7 @@ type Scheduler struct {
 	limit, maxWorkers                int
 	stopMonitor                      chan struct{}
 	monitor                          sync.WaitGroup
+	coordinated                     bool // dedicated controller attached; guarded by mu
 }
 type SchedulerStats struct {
 	Outstanding, Queued, Active, SourceBytes int

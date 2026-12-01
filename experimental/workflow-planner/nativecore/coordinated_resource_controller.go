@@ -13,8 +13,9 @@ import (
 // polling, physical reservation, or public runtime integration is added.
 //
 // Current and pending targets are advisory. Reductions precede increases.
-// A failed scheduler update (including Close) disables optional work and
-// cache retention; the controller cannot make a closed scheduler runnable.
+// A closed scheduler or unexpected cache update failure disables optional
+// work and cache retention; the controller cannot make a closed scheduler
+// runnable. External ceiling mutations remain outside the ownership contract.
 type coordinatedResourceController struct {
 	mu sync.Mutex
 	scheduler *Scheduler
@@ -33,17 +34,19 @@ func newCoordinatedResourceController(s *Scheduler, cache *BoundCache, workers, 
 		return nil, fmt.Errorf("invalid coordinated controller configuration")
 	}
 	s.mu.Lock()
-	if s.closed || s.stopMonitor != nil || s.outstanding != 0 || workers > s.maxWorkers {
-		s.mu.Unlock()
-		return nil, fmt.Errorf("controller requires idle fixed scheduler")
+	defer s.mu.Unlock()
+	if s.closed || s.stopMonitor != nil || s.coordinated || s.outstanding != 0 || workers > s.maxWorkers {
+		return nil, fmt.Errorf("controller requires idle fixed scheduler without a controller")
 	}
-	s.mu.Unlock()
-	if err := s.SetWorkerLimit(1); err != nil {
-		return nil, err
-	}
+	// Serialize the idle check, initial retention reduction and dispatch
+	// gate with admission and Close. The dedicated bound cache does not
+	// acquire scheduler.mu. No inverse lock acquisition is permitted.
 	if err := cache.SetMaxEntries(0); err != nil {
 		return nil, err
 	}
+	s.coordinated = true
+	s.limit = 1
+	s.cond.Broadcast()
 	return &coordinatedResourceController{scheduler:s,cache:cache,workerCeiling:workers,cacheCeiling:entries,current:coordinatedResourceTargets{workers:1}},nil
 }
 
@@ -60,7 +63,16 @@ func (c *coordinatedResourceController) observe(id uint64, s ResourceSample) (co
 	}
 	fresh := id > c.last
 	c.last = id
-	active := c.scheduler.Stats().Active
+	// Lock order: controller -> scheduler -> dedicated BoundCache.
+	// Hold the scheduler lock through observation and ceiling application.
+	// Dequeue, admission, worker completion and Close cannot interleave
+	// between the active-count snapshot and the new dispatch gate.
+	c.scheduler.mu.Lock()
+	defer c.scheduler.mu.Unlock()
+	if c.scheduler.closed {
+		return c.stopLocked(ErrSchedulerClosed)
+	}
+	active := c.scheduler.active
 	target, err := planCoordinatedResources(s,c.workerCeiling,c.cacheCeiling,active)
 	if err != nil { return c.current,err }
 	lower := coordinatedResourceTargets{
@@ -93,9 +105,7 @@ func (c *coordinatedResourceController) observe(id uint64, s ResourceSample) (co
 	// live immutable program handles. No inference of physically freed RAM.
 	if !next.allowScratch { c.current.allowScratch = false }
 	if next.workers < c.current.workers {
-		if err := c.scheduler.SetWorkerLimit(next.workers); err != nil {
-			return c.stopLocked(err)
-		}
+		c.scheduler.limit = next.workers
 		c.current.workers = next.workers
 	}
 	if next.cacheEntries < c.current.cacheEntries {
@@ -104,11 +114,9 @@ func (c *coordinatedResourceController) observe(id uint64, s ResourceSample) (co
 		}
 		c.current.cacheEntries = next.cacheEntries
 	}
-	// Always check the scheduler even when the ceiling is unchanged; Close
-	// must not leave a successful observation claiming usable resources.
-	if err := c.scheduler.SetWorkerLimit(next.workers); err != nil {
-		return c.stopLocked(err)
-	}
+	// The scheduler remains locked until all targets are applied. A Close
+	// that starts after this critical section is a subsequent transition.
+	c.scheduler.limit = next.workers
 	c.current.workers = next.workers
 	if next.cacheEntries > c.current.cacheEntries {
 		if err := c.cache.SetMaxEntries(next.cacheEntries); err != nil {
@@ -117,6 +125,7 @@ func (c *coordinatedResourceController) observe(id uint64, s ResourceSample) (co
 		c.current.cacheEntries = next.cacheEntries
 	}
 	c.current.allowScratch = next.allowScratch
+	c.scheduler.cond.Broadcast()
 	return c.current,nil
 }
 
@@ -126,5 +135,7 @@ func (c *coordinatedResourceController) stopLocked(err error) (coordinatedResour
 	c.current.cacheEntries,c.current.allowScratch = 0,false
 	c.stopped = true
 	c.pending,c.streak = coordinatedResourceTargets{},0
+	// Called with scheduler.mu held; wake waiters if a gate was reduced.
+	c.scheduler.cond.Broadcast()
 	return c.current,err
 }
