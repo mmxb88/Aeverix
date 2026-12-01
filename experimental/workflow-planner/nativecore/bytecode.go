@@ -39,6 +39,7 @@ const (
 	// Private object opcodes are appended to preserve legacy backend numbers.
 	opNativeObject
 	opNativeSelector
+	opNativeObjectQuery
 )
 
 type instruction struct {
@@ -69,6 +70,7 @@ type compiler struct {
 	err   error
 	positions map[ast.Expr]sourcePosition
 	objectExpressions bool
+	objectQueryFunctions map[string]byteFunction // local functions take precedence
 }
 
 func (c *compiler) add(i instruction) int {
@@ -160,6 +162,12 @@ func (c *compiler) expr(x ast.Expr, d int) {
 		if !ok || v.Ellipsis.IsValid() {
 			c.trap("only named local functions supported")
 			return
+		}
+		if c.objectExpressions && nativeObjectQueryArity(id.Name) != 0 {
+			if _, local := c.objectQueryFunctions[id.Name]; !local {
+				c.nativeObjectQuery(id.Name, v.Args, d)
+				return
+			}
 		}
 		if builtinArity(id.Name) != 0 {
 			if !validBuiltinArity(id.Name, len(v.Args)) {
@@ -253,6 +261,15 @@ func compileWithPositions(src string, positions map[ast.Expr]sourcePosition) (*P
 func compileStatements(p []stmt, positions map[ast.Expr]sourcePosition, objects bool) (*Program, error) {
 	b := &Program{funcs: map[string]byteFunction{}}
 	total := 0
+	var queryFunctions map[string]byteFunction
+	if objects {
+		queryFunctions = make(map[string]byteFunction)
+		for _, s := range p {
+			if s.fn != nil {
+				queryFunctions[s.fn.name] = byteFunction{}
+			}
+		}
+	}
 	for _, s := range p {
 		if s.fn == nil {
 			continue
@@ -261,14 +278,14 @@ func compileStatements(p []stmt, positions map[ast.Expr]sourcePosition, objects 
 		if _, ok := b.funcs[f.name]; ok {
 			return nil, fmt.Errorf("duplicate function")
 		}
-		c := compiler{total: &total, positions: positions, objectExpressions: objects}
+		c := compiler{total: &total, positions: positions, objectExpressions: objects, objectQueryFunctions: queryFunctions}
 		c.block(f.body)
 		if c.err != nil {
 			return nil, c.err
 		}
 		b.funcs[f.name] = byteFunction{f.params, f.result, c.code}
 	}
-	c := compiler{total: &total, positions: positions, objectExpressions: objects}
+	c := compiler{total: &total, positions: positions, objectExpressions: objects, objectQueryFunctions: queryFunctions}
 	c.block(p)
 	if c.err != nil {
 		return nil, c.err
@@ -583,6 +600,17 @@ func (v *vm) exec(code []instruction, env map[string]any) (any, bool, error) {
 				return fail("unknown object field " + i.name)
 			}
 			stack[n] = a
+		case opNativeObjectQuery:
+			if v.objectBudget == nil || nativeObjectQueryArity(i.name) == 0 || i.n != nativeObjectQueryArity(i.name) || len(stack) < i.n {
+				return bad()
+			}
+			n := len(stack) - i.n
+			a, err := applyNativeObjectQuery(i.name, stack[n:])
+			if err != nil {
+				return nil, false, err
+			}
+			clear(stack[n:])
+			stack = append(stack[:n], a)
 		case opTrap:
 			return fail(i.name)
 		default:
