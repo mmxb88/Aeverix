@@ -20,6 +20,7 @@ type sharedResourceController struct {
 	last uint64
 	streak int
 	stopped bool
+	scratchBusy bool // one admitted adaptive collection index; guarded by mu
 }
 
 func newSharedResourceController(s *Scheduler, bound *BoundCache, workers, entries, plainWeight int)(*sharedResourceController,error){

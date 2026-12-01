@@ -15,7 +15,8 @@ import (
 func nativeCollectionTransform(name string) bool {
 	switch name {
 	case "object_list_filter","object_list_sort","object_list_group","object_list_group_sum",
-		"object_list_sort_binary","object_list_group_indexed","object_list_group_sum_indexed":
+		"object_list_sort_binary","object_list_group_indexed","object_list_group_sum_indexed",
+		"object_list_group_adaptive","object_list_group_sum_adaptive":
 		return true
 	}
 	return false
@@ -49,8 +50,8 @@ func (c *staticChecker) collectionTransformType(name string,args []ast.Expr,env 
 	// Static types are identical; only explicit operation names select fuel.
 	switch name {
 	case "object_list_sort_binary": name="object_list_sort"
-	case "object_list_group_indexed": name="object_list_group"
-	case "object_list_group_sum_indexed": name="object_list_group_sum"
+	case "object_list_group_indexed","object_list_group_adaptive": name="object_list_group"
+	case "object_list_group_sum_indexed","object_list_group_sum_adaptive": name="object_list_group_sum"
 	}
 	path,e:=literalCollectionPath(args[1])
 	if e!=nil{return "",e}

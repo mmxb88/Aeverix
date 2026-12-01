@@ -16,7 +16,8 @@ func nativeCollectionCall(name string) bool {
 	switch name {
 	case "object_list","object_list_at","object_list_count","object_list_nodes",
 		"object_list_filter","object_list_sort","object_list_group","object_list_group_sum","object_list_join","object_list_join_indexed",
-		"object_list_sort_binary","object_list_group_indexed","object_list_group_sum_indexed":
+		"object_list_sort_binary","object_list_group_indexed","object_list_group_sum_indexed",
+		"object_list_group_adaptive","object_list_group_sum_adaptive":
 		return true
 	}
 	return false
@@ -30,9 +31,9 @@ func validCollectionArity(name string, n int) bool {
 		return n==2
 	case "object_list_count","object_list_nodes":
 		return n==1
-	case "object_list_filter","object_list_sort","object_list_group_sum","object_list_sort_binary","object_list_group_sum_indexed":
+	case "object_list_filter","object_list_sort","object_list_group_sum","object_list_sort_binary","object_list_group_sum_indexed","object_list_group_sum_adaptive":
 		return n==3
-	case "object_list_group","object_list_group_indexed":
+	case "object_list_group","object_list_group_indexed","object_list_group_adaptive":
 		return n==2
 	case "object_list_join","object_list_join_indexed":
 		return n==4
@@ -85,7 +86,7 @@ func (m *machine) evalCollection(name string,exprs []ast.Expr,env map[string]any
 		if e!=nil{return nil,e}
 		args[i]=a
 	}
-	return applyNativeCollection(m.ctx,name,args[:len(exprs)],m.objectBudget,func()error{return m.tick("collection_row",sourcePosition{})})
+	return applyNativeCollectionWithBulkFuel(m.ctx,name,args[:len(exprs)],m.objectBudget,func()error{return m.tick("collection_row",sourcePosition{})},m.collectionFuelMany)
 }
 
 func (v *vm) collectionTick()error{

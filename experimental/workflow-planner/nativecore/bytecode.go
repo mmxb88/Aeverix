@@ -629,7 +629,7 @@ func (v *vm) exec(code []instruction, env map[string]any) (any, bool, error) {
 				return bad()
 			}
 			n := len(stack)-i.n
-			a, err := applyNativeCollection(v.ctx, i.name, stack[n:], v.objectBudget, v.collectionTick)
+			a, err := applyNativeCollectionWithBulkFuel(v.ctx, i.name, stack[n:], v.objectBudget, v.collectionTick, v.collectionFuelMany)
 			if err != nil { return nil, false, err }
 			clear(stack[n:])
 			stack = append(stack[:n], a)
