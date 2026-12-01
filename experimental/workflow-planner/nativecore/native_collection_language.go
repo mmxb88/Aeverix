@@ -15,7 +15,8 @@ func nativeCollectionType(t string) bool { return strings.HasPrefix(t,"list:{") 
 func nativeCollectionCall(name string) bool {
 	switch name {
 	case "object_list","object_list_at","object_list_count","object_list_nodes",
-		"object_list_filter","object_list_sort","object_list_group","object_list_group_sum","object_list_join","object_list_join_indexed":
+		"object_list_filter","object_list_sort","object_list_group","object_list_group_sum","object_list_join","object_list_join_indexed",
+		"object_list_sort_binary","object_list_group_indexed","object_list_group_sum_indexed":
 		return true
 	}
 	return false
@@ -29,9 +30,9 @@ func validCollectionArity(name string, n int) bool {
 		return n==2
 	case "object_list_count","object_list_nodes":
 		return n==1
-	case "object_list_filter","object_list_sort","object_list_group_sum":
+	case "object_list_filter","object_list_sort","object_list_group_sum","object_list_sort_binary","object_list_group_sum_indexed":
 		return n==3
-	case "object_list_group":
+	case "object_list_group","object_list_group_indexed":
 		return n==2
 	case "object_list_join","object_list_join_indexed":
 		return n==4

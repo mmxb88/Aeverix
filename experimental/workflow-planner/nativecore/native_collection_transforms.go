@@ -14,7 +14,8 @@ import (
 // then recheck the bounded path and runtime row schema in both engines.
 func nativeCollectionTransform(name string) bool {
 	switch name {
-	case "object_list_filter","object_list_sort","object_list_group","object_list_group_sum":
+	case "object_list_filter","object_list_sort","object_list_group","object_list_group_sum",
+		"object_list_sort_binary","object_list_group_indexed","object_list_group_sum_indexed":
 		return true
 	}
 	return false
@@ -45,6 +46,12 @@ func collectionScalarField(s *nativeObjectSchema,path []string)(nativeObjectSche
 }
 
 func (c *staticChecker) collectionTransformType(name string,args []ast.Expr,env map[string]string,depth int,listType string,s *nativeObjectSchema)(string,error){
+	// Static types are identical; only explicit operation names select fuel.
+	switch name {
+	case "object_list_sort_binary": name="object_list_sort"
+	case "object_list_group_indexed": name="object_list_group"
+	case "object_list_group_sum_indexed": name="object_list_group_sum"
+	}
 	path,e:=literalCollectionPath(args[1])
 	if e!=nil{return "",e}
 	f,e:=collectionScalarField(s,path)
@@ -86,17 +93,21 @@ func applyCollectionTransform(ctx context.Context,name string,l *nativeObjectLis
 	switch name{
 	case "object_list_filter":
 		return filterNativeObjectList(ctx,l,path,args[2],b,charge)
-	case "object_list_sort":
+	case "object_list_sort","object_list_sort_binary":
 		desc,ok:=args[2].(bool)
 		if !ok{return nil,fmt.Errorf("collection sort direction requires boolean")}
+		if name=="object_list_sort_binary" {return sortNativeObjectListBinary(ctx,l,path,desc,b,charge)}
 		return sortNativeObjectList(ctx,l,path,desc,b,charge)
 	case "object_list_group":
 		return groupNativeObjectList(ctx,l,path,nil,b,charge)
-	case "object_list_group_sum":
+	case "object_list_group_indexed":
+		return groupNativeObjectListIndexed(ctx,l,path,nil,b,charge)
+	case "object_list_group_sum","object_list_group_sum_indexed":
 		raw,ok:=args[2].(string)
 		if !ok{return nil,fmt.Errorf("invalid collection field path")}
 		sum,e:=collectionPath(raw)
 		if e!=nil{return nil,e}
+		if name=="object_list_group_sum_indexed" {return groupNativeObjectListIndexed(ctx,l,path,sum,b,charge)}
 		return groupNativeObjectList(ctx,l,path,sum,b,charge)
 	}
 	return nil,fmt.Errorf("invalid collection transform")
