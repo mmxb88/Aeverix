@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -14,7 +15,11 @@ func nativeBindingFixture(t testing.TB) map[string]nativeObjectBinding {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return map[string]nativeObjectBinding{"input_order": {schema:s, wire: `{"type":"object","fields":{"invoice":{"type":"object","fields":{"amount":{"type":"int","int":"42"}}},"ok":{"type":"bool","bool":true}}}}`}}
+	wire := `{"type":"object","fields":{"invoice":{"type":"object","fields":{"amount":{"type":"int","int":"42"}}},"ok":{"type":"bool","bool":true}}}`
+	if !json.Valid([]byte(wire)) {
+		t.Fatal("invalid positive JSON fixture")
+	}
+	return map[string]nativeObjectBinding{"input_order": {schema:s, wire: wire}}
 }
 
 func TestNativeObjectBindingsParity(t *testing.T) {
