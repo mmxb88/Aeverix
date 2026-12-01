@@ -25,6 +25,7 @@ type Cache struct {
 	head, tail                *cacheEntry
 	entries                   map[string]*cacheEntry
 	sourceBytes, instructions int
+	capacity int // zero means historical default; explicit ceiling encoded as n+1
 }
 type CacheStats struct{ Entries, SourceBytes, Instructions int }
 
@@ -109,14 +110,13 @@ func (c *Cache) get(src string, compile func(string) (*Program, error)) (*Progra
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	limit := c.maxEntriesLocked()
+	if limit == 0 {
+		return p, nil
+	}
 	var entry *cacheEntry
-	for len(c.entries) >= MaxCacheEntries || c.sourceBytes+len(src) > MaxCacheSourceBytes || c.instructions+n > MaxCacheInstructions {
-		old := c.tail
-		delete(c.entries, old.src)
-		c.unlink(old)
-		c.sourceBytes -= len(old.src)
-		c.instructions -= old.instructions
-		entry = old // reuse the last evicted metadata node, never its program
+	for len(c.entries) >= limit || c.sourceBytes+len(src) > MaxCacheSourceBytes || c.instructions+n > MaxCacheInstructions {
+		entry = c.evictPlainLocked()
 	}
 	if c.entries == nil {
 		c.entries = make(map[string]*cacheEntry)
