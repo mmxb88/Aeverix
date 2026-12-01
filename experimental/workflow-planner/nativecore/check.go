@@ -69,6 +69,11 @@ func checkModeProgram(src string, diagnostic bool, inputs map[string]string, com
 }
 
 func (c *staticChecker) checkTypes(p []stmt, inputs map[string]string) (map[string]string, error) {
+	if c.objectSchemas == nil {
+		if err := rejectPublicNativeCalls(p); err != nil {
+			return nil, err
+		}
+	}
 	for _, s := range p {
 		if f := s.fn; f != nil {
 			if c.functions[f.name] != nil {

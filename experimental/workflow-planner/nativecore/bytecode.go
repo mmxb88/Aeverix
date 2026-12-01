@@ -254,7 +254,8 @@ func (c *compiler) block(p []stmt) {
 }
 
 // Compile lowers the supported syntax to bounded internal bytecode. Errors in
-// unreachable expressions are deferred, preserving reference runtime semantics.
+// unreachable ordinary expressions are deferred, preserving reference runtime
+// semantics. Unbound private native operations are rejected before lowering.
 func Compile(src string) (*Program, error) { return compileWithPositions(src, nil) }
 
 func compileWithPositions(src string, positions map[ast.Expr]sourcePosition) (*Program, error) {
@@ -266,6 +267,11 @@ func compileWithPositions(src string, positions map[ast.Expr]sourcePosition) (*P
 }
 
 func compileStatements(p []stmt, positions map[ast.Expr]sourcePosition, objects bool) (*Program, error) {
+	if !objects {
+		if err := rejectPublicNativeCalls(p); err != nil {
+			return nil, err
+		}
+	}
 	b := &Program{funcs: map[string]byteFunction{}}
 	total := 0
 	var queryFunctions map[string]byteFunction
