@@ -184,6 +184,9 @@ func (c *staticChecker) expr(x ast.Expr, env map[string]string, depth int) (typ 
 		if !ok || v.Ellipsis.IsValid() {
 			return "", fmt.Errorf("only named local functions supported")
 		}
+		if c.objectSchemas != nil && c.functions[id.Name] == nil && nativeObjectQueryArity(id.Name) != 0 {
+			return c.nativeObjectQueryType(id.Name, v.Args, env, depth)
+		}
 		if builtinArity(id.Name) != 0 {
 			if !validBuiltinArity(id.Name, len(v.Args)) {
 				return "", fmt.Errorf("argument count mismatch")
