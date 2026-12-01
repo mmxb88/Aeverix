@@ -66,6 +66,7 @@ type Scheduler struct {
 	limit, maxWorkers                int
 	stopMonitor                      chan struct{}
 	monitor                          sync.WaitGroup
+	sharedBudget                     *sharedCacheBudget // opt-in owner; guarded by mu
 }
 type SchedulerStats struct {
 	Outstanding, Queued, Active, SourceBytes int
@@ -93,6 +94,12 @@ func (s *Scheduler) Close() {
 	s.mu.Lock()
 	if !s.closed {
 		s.closed = true
+		if s.sharedBudget != nil {
+			// Lock order scheduler -> plain cache -> bound cache. Drain
+			// admitted work; no new retention, including in-flight misses.
+			s.limit = 1
+			_ = s.sharedBudget.setCapacity(0, 0)
+		}
 		if s.stopMonitor != nil {
 			close(s.stopMonitor)
 		}

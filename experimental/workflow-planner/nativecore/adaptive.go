@@ -41,6 +41,9 @@ func (s *Scheduler) SetWorkerLimit(n int) error {
 	if s.closed {
 		return ErrSchedulerClosed
 	}
+	if s.sharedBudget != nil {
+		return errors.New("worker ceiling owned by shared resource controller")
+	}
 	if n < 1 || n > s.maxWorkers {
 		return errors.New("invalid worker limit")
 	}
