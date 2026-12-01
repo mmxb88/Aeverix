@@ -192,7 +192,7 @@ func SystemResources() ResourceSample {
 	if rel == "" {
 		return fallback
 	}
-	return readResources(root, rel, runtime.GOMAXPROCS(0), smallRead)
+	return readCPUSetResources(root, rel, runtime.GOMAXPROCS(0), smallRead)
 }
 func readResources(root, rel string, cpus int, read func(string) (string, error)) ResourceSample {
 	fallback := ResourceSample{CPUs: 1}
