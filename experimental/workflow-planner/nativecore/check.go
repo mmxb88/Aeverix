@@ -163,7 +163,7 @@ func (c *staticChecker) expr(x ast.Expr, env map[string]string, depth int) (typ 
 		}
 		switch v.Op {
 		case token.EQL, token.NEQ:
-			if a != "ints" && c.objectSchemas[a] == nil {
+			if a != "ints" && c.objectSchemas[a] == nil && !nativeCollectionType(a) {
 				return "bool", nil
 			}
 		case token.LAND, token.LOR:
@@ -183,6 +183,9 @@ func (c *staticChecker) expr(x ast.Expr, env map[string]string, depth int) (typ 
 		id, ok := v.Fun.(*ast.Ident)
 		if !ok || v.Ellipsis.IsValid() {
 			return "", fmt.Errorf("only named local functions supported")
+		}
+		if c.objectSchemas != nil && c.functions[id.Name] == nil && nativeCollectionCall(id.Name) {
+			return c.collectionType(id.Name, v.Args, env, depth)
 		}
 		if c.objectSchemas != nil && c.functions[id.Name] == nil && nativeObjectQueryArity(id.Name) != 0 {
 			return c.nativeObjectQueryType(id.Name, v.Args, env, depth)
@@ -270,7 +273,7 @@ func (c *staticChecker) block(p []stmt, env map[string]string, result string) (r
 			env[s.name] = typ
 			c.info.Variables++
 		case "emit":
-			if c.objectSchemas[typ] != nil {
+			if c.objectSchemas[typ] != nil || nativeCollectionType(typ) {
 				return false, fmt.Errorf("object output not supported")
 			}
 			c.emit = true

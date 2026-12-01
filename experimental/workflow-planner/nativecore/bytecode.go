@@ -40,6 +40,7 @@ const (
 	opNativeObject
 	opNativeSelector
 	opNativeObjectQuery
+	opNativeCollection
 )
 
 type instruction struct {
@@ -162,6 +163,12 @@ func (c *compiler) expr(x ast.Expr, d int) {
 		if !ok || v.Ellipsis.IsValid() {
 			c.trap("only named local functions supported")
 			return
+		}
+		if c.objectExpressions && nativeCollectionCall(id.Name) {
+			if _, local := c.objectQueryFunctions[id.Name]; !local {
+				c.compileCollection(id.Name, v.Args, d)
+				return
+			}
 		}
 		if c.objectExpressions && nativeObjectQueryArity(id.Name) != 0 {
 			if _, local := c.objectQueryFunctions[id.Name]; !local {
@@ -609,6 +616,15 @@ func (v *vm) exec(code []instruction, env map[string]any) (any, bool, error) {
 			if err != nil {
 				return nil, false, err
 			}
+			clear(stack[n:])
+			stack = append(stack[:n], a)
+		case opNativeCollection:
+			if v.objectBudget == nil || !validCollectionArity(i.name, i.n) || len(stack) < i.n {
+				return bad()
+			}
+			n := len(stack)-i.n
+			a, err := applyNativeCollection(v.ctx, i.name, stack[n:], v.objectBudget, v.collectionTick)
+			if err != nil { return nil, false, err }
 			clear(stack[n:])
 			stack = append(stack[:n], a)
 		case opTrap:

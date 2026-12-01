@@ -141,6 +141,9 @@ func (m *machine) call(x *ast.CallExpr, env map[string]any, depth int) (any, err
 	if !ok || x.Ellipsis.IsValid() {
 		return nil, fmt.Errorf("only named local functions supported")
 	}
+	if m.objectBudget != nil && m.functions[id.Name] == nil && nativeCollectionCall(id.Name) {
+		return m.evalCollection(id.Name, x.Args, env, depth)
+	}
 	if m.objectBudget != nil && m.functions[id.Name] == nil && nativeObjectQueryArity(id.Name) != 0 {
 		return m.evalNativeObjectQuery(id.Name, x.Args, env, depth)
 	}
