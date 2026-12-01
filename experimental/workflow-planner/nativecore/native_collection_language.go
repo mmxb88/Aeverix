@@ -14,7 +14,8 @@ func nativeCollectionType(t string) bool { return strings.HasPrefix(t,"list:{") 
 
 func nativeCollectionCall(name string) bool {
 	switch name {
-	case "object_list","object_list_at","object_list_count","object_list_nodes":
+	case "object_list","object_list_at","object_list_count","object_list_nodes",
+		"object_list_filter","object_list_sort","object_list_group","object_list_group_sum":
 		return true
 	}
 	return false
@@ -28,6 +29,10 @@ func validCollectionArity(name string, n int) bool {
 		return n==2
 	case "object_list_count","object_list_nodes":
 		return n==1
+	case "object_list_filter","object_list_sort","object_list_group_sum":
+		return n==3
+	case "object_list_group":
+		return n==2
 	}
 	return false
 }
@@ -53,6 +58,9 @@ func (c *staticChecker) collectionType(name string,args []ast.Expr,env map[strin
 		if e!=nil{return "",e}
 		if t!="int"{return "",fmt.Errorf("collection index requires integer")}
 		return rowType,nil
+	}
+	if nativeCollectionTransform(name) {
+		return c.collectionTransformType(name,args,env,depth,first,c.objectSchemas[rowType])
 	}
 	return "int",nil
 }
@@ -132,6 +140,9 @@ func applyNativeCollection(ctx context.Context,name string,args []any,b *nativeO
 		o,ok:=l.at(int(i))
 		if !ok{return nil,fmt.Errorf("collection index out of range")}
 		return o,nil
+	}
+	if nativeCollectionTransform(name) {
+		return applyCollectionTransform(ctx,name,l,args,b,charge)
 	}
 	return nil,fmt.Errorf("invalid collection call")
 }

@@ -50,3 +50,30 @@ func (l *nativeObjectList) at(i int) (*nativeObject, bool) {
 	return l.items[i], true
 }
 
+// Exact scalar equality at a schema-checked path, preserving source order.
+// No user callback or coercion. One fuel unit per inspected source row and
+// per selected row validated by the result constructor. Output collection
+// charges the same full logical costs as any new collection, including aliases.
+func filterNativeObjectList(ctx context.Context, l *nativeObjectList, path []string, target any, b *nativeObjectBudget, charge func() error) (*nativeObjectList, error) {
+	if err := executionErr(ctx); err != nil { return nil, err }
+	if l == nil || l.schema == nil || b == nil || charge == nil {
+		return nil, fmt.Errorf("invalid object list filter")
+	}
+	f, ok := l.schema.resolve(path...)
+	if !ok || f.typ == "object" || !nativeReplacementMatches(f, target) {
+		return nil, fmt.Errorf("object list filter path or type mismatch")
+	}
+	var selected [maxObjectListItems]*nativeObject
+	n := 0
+	for _, o := range l.items {
+		if err := executionErr(ctx); err != nil { return nil, err }
+		if err := charge(); err != nil { return nil, err }
+		v, ok := o.lookup(path...)
+		if !ok { return nil, fmt.Errorf("object list filter path missing") }
+		if v == target {
+			selected[n] = o
+			n++
+		}
+	}
+	return newNativeObjectList(ctx, l.schema, selected[:n], b, charge)
+}
