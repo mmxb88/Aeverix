@@ -1,7 +1,0 @@
-[package]
-name = "aeverix-sdk"
-version = "0.0.25"
-edition = "2021"
-publish = false
-[lib]
-path = "src/lib.rs"
