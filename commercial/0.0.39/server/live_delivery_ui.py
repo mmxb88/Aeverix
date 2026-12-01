@@ -1,7 +1,7 @@
 """Client download control; enabled only with the explicit protected relay."""
 from base64 import b64encode
 from hashlib import sha256
-from .live_handoff import CANDIDATE_SHA256
+from .live_artifact_pin import CANDIDATE_SHA256
 
 SCRIPT = (b'''(() => {
   const button = document.getElementById("license-download");

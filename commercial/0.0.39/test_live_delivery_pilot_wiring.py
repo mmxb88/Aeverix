@@ -1,4 +1,7 @@
 from base64 import b64encode
+from pathlib import Path
+import subprocess
+import sys
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
@@ -8,6 +11,14 @@ from server import render_live_webhook_edge as edge
 
 
 class DeliveryPilotWiring(TestCase):
+    def test_render_edge_imports_without_site_packages(self):
+        check = subprocess.run(
+            [sys.executable, '-S', '-B', '-c',
+             "from server import render_live_webhook_edge; "
+             "import sys; assert 'cryptography' not in sys.modules"],
+            cwd=Path(__file__).resolve().parent, capture_output=True, timeout=5)
+        self.assertEqual(check.returncode, 0, check.stderr.decode('utf-8','replace'))
+
     def test_public_modes_never_enable_checkout_and_delivery_together(self):
         with patch.object(edge, 'LiveWebhookRelay'), patch.object(edge, 'IdentityEdge') as Identity, patch.object(edge,'mount') as mount:
             env={'RENDER':'true','RENDER_SERVICE_TYPE':'web',

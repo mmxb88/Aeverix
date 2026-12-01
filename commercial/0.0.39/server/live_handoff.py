@@ -15,7 +15,7 @@ from .live_fulfillment import issue_from_receipt
 from .live_license import LiveIssuer
 from .live_webhooks import LiveInbox
 
-CANDIDATE_SHA256 = '9cbc59d20c6fc1d12de343aac6c689738b75c67e836f1a8bd1ac274ce3568b88'
+from .live_artifact_pin import CANDIDATE_SHA256
 
 
 def private_dir(path):

@@ -2,7 +2,7 @@
 from hashlib import sha256
 from http import HTTPStatus
 import json
-from .live_handoff import CANDIDATE_SHA256
+from .live_artifact_pin import CANDIDATE_SHA256
 from .live_webhooks import unique, valid
 
 LICENSE = "/v1/live/license"
