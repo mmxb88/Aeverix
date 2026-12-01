@@ -71,6 +71,9 @@ func debitAdaptiveFuel(ctx context.Context,left,used *int,n int)error{
 }
 
 func applyNativeCollectionWithBulkFuel(ctx context.Context,name string,args []any,b *nativeObjectBudget,charge func()error,bulk func(int)error)(any,error){
+	if name=="object_list_join_adaptive"{
+		return applyAdaptiveCollectionJoin(ctx,args,b,charge,bulk)
+	}
 	if name!="object_list_group_adaptive"&&name!="object_list_group_sum_adaptive"{
 		return applyNativeCollection(ctx,name,args,b,charge)
 	}

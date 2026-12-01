@@ -17,7 +17,7 @@ func nativeCollectionCall(name string) bool {
 	case "object_list","object_list_at","object_list_count","object_list_nodes",
 		"object_list_filter","object_list_sort","object_list_group","object_list_group_sum","object_list_join","object_list_join_indexed",
 		"object_list_sort_binary","object_list_group_indexed","object_list_group_sum_indexed",
-		"object_list_group_adaptive","object_list_group_sum_adaptive":
+		"object_list_group_adaptive","object_list_group_sum_adaptive","object_list_join_adaptive":
 		return true
 	}
 	return false
@@ -35,7 +35,7 @@ func validCollectionArity(name string, n int) bool {
 		return n==3
 	case "object_list_group","object_list_group_indexed","object_list_group_adaptive":
 		return n==2
-	case "object_list_join","object_list_join_indexed":
+	case "object_list_join","object_list_join_indexed","object_list_join_adaptive":
 		return n==4
 	}
 	return false
@@ -63,7 +63,7 @@ func (c *staticChecker) collectionType(name string,args []ast.Expr,env map[strin
 		if t!="int"{return "",fmt.Errorf("collection index requires integer")}
 		return rowType,nil
 	}
-	if name=="object_list_join" || name=="object_list_join_indexed" {
+	if name=="object_list_join" || name=="object_list_join_indexed" || name=="object_list_join_adaptive" {
 		return c.collectionJoinType(args,env,depth,c.objectSchemas[rowType])
 	}
 	if nativeCollectionTransform(name) {
