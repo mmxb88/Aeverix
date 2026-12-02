@@ -157,7 +157,8 @@ def _public_page(request, host, mode):
         content = '<p>'+_ABOUT+'</p><p>'+description+'</p><p><a href="/v1/signin">'+label+'</a></p>'
     else:
         title, content = _LEGAL_PAGES[path]
-    body = ('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
+    verification = ('<meta name="google-site-verification" content="cNc23q0Aun1dbi6cfU5NXRTuiA7WVDurKqvCtJdlLVI">' if path == '/' else '')
+    body = ('<!doctype html><html lang="fr"><head><meta charset="utf-8">'+verification+
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<title>'+title+' | AEVRIX Professional</title></head><body>'+_PUBLIC_NAV+
             '<main><h1>'+title+'</h1>'+content+'</main></body></html>').encode('utf-8')
