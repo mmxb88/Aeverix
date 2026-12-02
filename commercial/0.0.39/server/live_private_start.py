@@ -143,10 +143,12 @@ def make_server(env, *, source, state=STATE, report=lambda _stage: None):
             report('certificate-pin-ok')
             listener=PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
                 tls_identity=(certificate,key,fingerprint))
-            listener._pilot_app=app if app.checkout is not None else None
+            listener._pilot_app=app if app.checkout is not None or hasattr(app,'managed_identity') else None
             return listener
-    return PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
+    listener=PrivateLiveListener((ip,PRIVATE_PORT),receiver=app.webhook,grant=grant,
         tls_identity=(CERTIFICATE,CERT_KEY,fingerprint))
+    listener._pilot_app=app if app.checkout is not None or hasattr(app,'managed_identity') else None
+    return listener
 
 
 def main():

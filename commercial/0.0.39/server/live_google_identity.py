@@ -36,6 +36,19 @@ PRIVATE_PORT = 10045
 AUTH = 'X-Aevrix-Production-Identity'
 AUTH_ENV = 'HTTP_X_AEVRIX_PRODUCTION_IDENTITY'
 CHECKOUT = "/v1/live/checkout"
+MANAGED_CHECKOUT = "/v1/managed/checkout"
+MANAGED_LICENSE = "/v1/managed/license"
+MANAGED_DOWNLOAD = "/v1/managed/download"
+MANAGED_WIRE = {MANAGED_LICENSE: delivery_wire.LICENSE, MANAGED_DOWNLOAD: delivery_wire.DOWNLOAD}
+MANAGED_READY = "X-Aevrix-Managed-Ready"
+MANAGED_METHODS = {MANAGED_CHECKOUT: "POST", MANAGED_LICENSE: "POST", MANAGED_DOWNLOAD: "GET"}
+MANAGED_DELIVERY_SCRIPT = (delivery_ui.SCRIPT.replace(b'/v1/live/', b'/v1/managed/')
+    .replace(b'const {license} = await licenseReply.json();',b'const {license, trust} = await licenseReply.json();')
+    .replace(b'      status.textContent = "Archive verifiee.',b'      if (!trust || trust.live_mode !== true) throw Error();\n'
+        b'      save(new Blob([JSON.stringify(trust)+"\\n"],{type:"application/json"}),"aevrix-professional-trust.json");\n'
+        b'      status.textContent = "Archive verifiee.'))
+MANAGED_DELIVERY_HASH = base64.b64encode(hashlib.sha256(MANAGED_DELIVERY_SCRIPT).digest()).decode('ascii')
+MANAGED_DELIVERY_HTML = delivery_ui.HTML.replace(delivery_ui.SCRIPT, MANAGED_DELIVERY_SCRIPT)
 METHODS = {START:'GET', RETURN:'GET', STATUS:'GET', LOGOUT:'POST'}
 STATUSES = {200,303,400,401,403,404,405,429,503}
 
@@ -73,12 +86,16 @@ def identity_grant(secret):
     return base64.urlsafe_b64encode(material).decode("ascii").rstrip("=")
 
 
-def _methods(checkout, delivery=False):
+def _methods(checkout, delivery=False, managed=False):
+    if managed:
+        if checkout or delivery:
+            raise ValueError('Managed and legacy pilot modes are exclusive')
+        return METHODS | MANAGED_METHODS
     return METHODS | ({CHECKOUT:"POST"} if checkout else {}) | (delivery_wire.PATHS if delivery else {})
 
 
-def _request(env, *, form_post=False, checkout=False, delivery=False):
-    methods=_methods(checkout,delivery)
+def _request(env, *, form_post=False, checkout=False, delivery=False, managed=False):
+    methods=_methods(checkout,delivery,managed)
     p=env.get('PATH_INFO')
     posted=form_post and p==RETURN
     length=env.get('CONTENT_LENGTH','')
@@ -93,10 +110,12 @@ def _request(env, *, form_post=False, checkout=False, delivery=False):
                               env.get('HTTP_ORIGIN',''))
     if (not valid(query,r'[\x21-\x7e]{0,4096}') or ('#' in query) or (query and p!=RETURN)
             or not valid(cookies,r'[\x20-\x7e]{0,4096}')
-            or origin not in (('', 'null', ISSUER) if posted else ('', EDGE)) or (p in (LOGOUT,CHECKOUT,delivery_wire.LICENSE) and origin!=EDGE) or (posted and query)):
+            or origin not in (('', 'null', ISSUER) if posted else ('', EDGE)) or (p in (LOGOUT,CHECKOUT,delivery_wire.LICENSE,MANAGED_CHECKOUT,MANAGED_LICENSE) and origin!=EDGE) or (posted and query)):
+        return None
+    if p in MANAGED_METHODS and env.get('HTTP_SEC_FETCH_SITE') not in (None,'same-origin'):
         return None
     token=env.get('HTTP_X_AEVRIX_LICENSE')
-    if token is not None and (p!=delivery_wire.DOWNLOAD or not valid(token,r'[A-Za-z0-9_-]{1,1900}\.[A-Za-z0-9_-]{1,100}')):
+    if token is not None and (p not in (delivery_wire.DOWNLOAD,MANAGED_DOWNLOAD) or not valid(token,r'[A-Za-z0-9_-]{1,1900}\.[A-Za-z0-9_-]{1,100}')):
         return None
     if not posted:
         return p,query,cookies,origin,b''
@@ -108,14 +127,14 @@ def _request(env, *, form_post=False, checkout=False, delivery=False):
     return p,query,cookies,origin,data
 
 
-def protect_private(app, grant, *, form_post=False, checkout=False, delivery=False):
+def protect_private(app, grant, *, form_post=False, checkout=False, delivery=False, managed=False):
     grant = _grant(grant)
     def protected(env, start):
         presented=env.get(AUTH_ENV)
         if (not valid(presented,r'[A-Za-z0-9_-]{43}')
                 or not hmac.compare_digest(grant,presented)):
             return Gateway.reply(start,403)
-        parsed=_request(env,form_post=form_post,checkout=checkout,delivery=delivery)
+        parsed=_request(env,form_post=form_post,checkout=checkout,delivery=delivery,managed=managed)
         if parsed is None:
             return Gateway.reply(start,403)
         env=dict(env)
@@ -150,10 +169,12 @@ def _cookies_are_expected(values, form_post):
     return len(names)<=2
 
 
-def _filtered(path, r, form_post=False, checkout=False):
+def _filtered(path, r, form_post=False, checkout=False, managed=False):
     if (r.status not in STATUSES or r.headers.get_all('Transfer-Encoding') or r.headers.get_all('Cache-Control')!=['no-store']
             or r.headers.get_all('Content-Length')!=['0'] or r.read(1)):
         raise ValueError()
+    if managed and path==STATUS and r.status==200 and r.headers.get_all(MANAGED_READY)!=['1']:
+        raise ValueError('private Managed status unavailable')
     location=r.headers.get_all('Location',[])
     cookies=r.headers.get_all('Set-Cookie',[])
     if r.status==303:
@@ -164,7 +185,7 @@ def _filtered(path, r, form_post=False, checkout=False):
             expected={COOKIE}
         elif path==RETURN and link==STATUS:
             expected={COOKIE,SESSION}
-        elif checkout and path==CHECKOUT and valid(link,
+        elif ((checkout and path==CHECKOUT) or (managed and path==MANAGED_CHECKOUT)) and valid(link,
                 r'https://checkout\.stripe\.com/(?:c|g)/pay/cs_live_[A-Za-z0-9]{1,120}#[A-Za-z0-9._~%+\-]{1,4096}'):
             expected=set()
         else:
@@ -183,21 +204,23 @@ def _filtered(path, r, form_post=False, checkout=False):
 
 class IdentityEdge:
     """Edge-to-private HTTPS only. No caller-supplied destination or credentials."""
-    def __init__(self, *, grant, certificate, form_post=False, checkout=False, delivery=False):
+    def __init__(self, *, grant, certificate, form_post=False, checkout=False, delivery=False, managed=False):
         self.checkout=checkout
-        self.methods=_methods(checkout,delivery)
+        self.methods=_methods(checkout,delivery,managed)
+        self.managed=managed
+        self.pin=hashlib.sha256(ssl.PEM_cert_to_DER_cert(certificate)).digest() if managed else None
         self.delivery=delivery
         self.form_post=form_post
         self.grant=_grant(grant)
         self.ctx=pinned_context(certificate)
 
     def _socket(self):
-        return http.client.HTTPSConnection(PRIVATE_HOST,PRIVATE_PORT,timeout=4,context=self.ctx)
+        return http.client.HTTPSConnection(PRIVATE_HOST,PRIVATE_PORT,timeout=12 if self.managed else 4,context=self.ctx)
 
     def __call__(self, env, start):
         if env.get('PATH_INFO') not in self.methods:
             return Gateway.reply(start,404)
-        item=_request(env,form_post=self.form_post,checkout=self.checkout,delivery=self.delivery)
+        item=_request(env,form_post=self.form_post,checkout=self.checkout,delivery=self.delivery,managed=self.managed)
         if item is None or AUTH_ENV in env:
             return Gateway.reply(start,400)
         path,query,cookies,origin,body=item
@@ -206,31 +229,39 @@ class IdentityEdge:
             headers['Cookie']=cookies
         if origin:
             headers['Origin']=origin
-        if path==delivery_wire.DOWNLOAD and 'HTTP_X_AEVRIX_LICENSE' in env:
+        if path in (delivery_wire.DOWNLOAD,MANAGED_DOWNLOAD) and 'HTTP_X_AEVRIX_LICENSE' in env:
             headers[delivery_wire.LICENSE_HEADER]=env['HTTP_X_AEVRIX_LICENSE']
+        if path in MANAGED_METHODS and 'HTTP_SEC_FETCH_SITE' in env:
+            headers['Sec-Fetch-Site']=env['HTTP_SEC_FETCH_SITE']
         con=self._socket()
         try:
+            if self.managed:
+                con.connect()
+                peer=con.sock.getpeercert(binary_form=True)
+                if not peer or not hmac.compare_digest(hashlib.sha256(peer).digest(),self.pin):
+                    return Gateway.reply(start,503)
             if body:
                 headers['Content-Type']=FORM
             con.request('POST' if body else self.methods[path],path+('?' + query if query else ''),
                         headers=headers,body=body if body else None)
             r=con.getresponse()
-            if path in delivery_wire.PATHS:
-                fields,data=delivery_wire.validate(path,r.status,r.getheaders(),r.read)
+            wire=MANAGED_WIRE.get(path,path)
+            if wire in delivery_wire.PATHS:
+                fields,data=delivery_wire.validate(wire,r.status,r.getheaders(),r.read,managed=path in MANAGED_WIRE)
                 return delivery_wire.reply(start,r.status,fields,data)
-            return Gateway.reply(start,r.status,extra=_filtered(path,r,self.form_post,self.checkout))
+            return Gateway.reply(start,r.status,extra=_filtered(path,r,self.form_post,self.checkout,self.managed))
         except (ValueError,OSError,http.client.HTTPException):
             return Gateway.reply(start,503)
         finally:
             con.close()
 
 
-def mount(app, *, base=None, private=False, checkout=False, delivery=False):
+def mount(app, *, base=None, private=False, checkout=False, delivery=False, managed=False, managed_hold=False):
     """Extend one existing edge, or handle identity alone on the private port."""
     if base is None:
         base = handler(None,host=PUBLIC_HOST)
     form_post=True
-    methods=_methods(checkout,delivery)
+    methods=_methods(checkout,delivery,managed)
     class Pilot(base):
         def _parse_identity(self):
             raw=self.raw_requestline
@@ -260,11 +291,11 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                 return None
             env={'PATH_INFO':path,'REQUEST_METHOD':method,'wsgi.url_scheme':'https',
                  'HTTP_HOST':PUBLIC_HOST,'QUERY_STRING':query}
-            for field in ('Cookie','Origin') + ((AUTH,) if private else ()):
+            for field in ('Cookie','Origin','Sec-Fetch-Site') + ((AUTH,) if private else ()):
                 if field in self.headers:
                     env['HTTP_'+field.upper().replace('-','_')]=self.headers[field]
             if delivery_wire.LICENSE_HEADER in self.headers:
-                if path!=delivery_wire.DOWNLOAD:
+                if path not in (delivery_wire.DOWNLOAD,MANAGED_DOWNLOAD):
                     return None
                 env['HTTP_X_AEVRIX_LICENSE']=self.headers[delivery_wire.LICENSE_HEADER]
             if posted:
@@ -296,8 +327,9 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                             return self.reply(400)
                         buffer.extend(part)
                     env['wsgi.input']=io.BytesIO(buffer)
-                if env['PATH_INFO'] in delivery_wire.PATHS:
-                    cap=delivery_wire.LIMITS[env['PATH_INFO']]
+                wire=MANAGED_WIRE.get(env['PATH_INFO'],env['PATH_INFO'])
+                if wire in delivery_wire.PATHS:
+                    cap=delivery_wire.LIMITS[wire]
                     buffer=bytearray()
                     for chunk in app(env,capture):
                         if type(chunk) is not bytes or len(chunk)>cap-len(buffer):
@@ -308,9 +340,9 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                     body=b''.join(app(env,capture))
                 if len(result)!=1:
                     raise ValueError()
-                if env['PATH_INFO'] in delivery_wire.PATHS:
+                if wire in delivery_wire.PATHS:
                     status,headers=result[0]
-                    fields,data=delivery_wire.validate(env['PATH_INFO'],status,headers,io.BytesIO(body).read)
+                    fields,data=delivery_wire.validate(wire,status,headers,io.BytesIO(body).read,managed=env["PATH_INFO"] in MANAGED_WIRE)
                     self.send_response_only(status,HTTPStatus(status).phrase)
                     for k,v in fields:
                         self.send_header(k,v)
@@ -324,6 +356,8 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                     raise ValueError()
                 status,headers=result[0]
                 selected=[(k,v) for k,v in headers if k in ('Location','Set-Cookie')]
+                if private and managed and env['PATH_INFO']==STATUS and status==200:
+                    selected.append((MANAGED_READY,'1'))
                 preview=(not private and env['PATH_INFO']==STATUS and status==200)
                 page = (b'<!doctype html><html lang="fr"><meta charset="utf-8">'
                         b'<title>AEVRIX Professional</title><h1>Connexion Google confirm&eacute;e</h1>'
@@ -334,6 +368,13 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                     page=page.replace(b'<p>Aper&ccedil;u de l&#39;espace client. Les ventes sont ferm&eacute;es.</p>',
                         b'<p>Essai priv&eacute;, sans paiement.</p><form id="pilot-checkout" method="post" action="/v1/live/checkout"><button type="submit">Ouvrir le Checkout de v&eacute;rification</button></form>'
                         b'<p id="pilot-status" role="status" aria-live="polite"></p><script>'+_PILOT_SUBMIT_JS+b'</script>')
+                if preview and managed and not managed_hold:
+                    page=page.replace(b'<p>Aper&ccedil;u de l&#39;espace client. Les ventes sont ferm&eacute;es.</p>',
+                        b'<p>Abonnement AEVRIX Professional : 19 $ US par mois, taxes applicables en sus.</p>'
+                        b'<form id="pilot-checkout" method="post" action="/v1/managed/checkout"><button type="submit">S&#39;abonner via Stripe</button></form>'
+                        b'<p id="pilot-status" role="status" aria-live="polite"></p><script>'+_PILOT_SUBMIT_JS+b'</script>')
+                if preview and managed:
+                    page=page.replace(b"</html>",MANAGED_DELIVERY_HTML+b"</html>")
                 if preview and delivery:
                     page=page.replace(b"</html>",delivery_ui.HTML+b"</html>")
                 self.send_response_only(status,HTTPStatus(status).phrase)
@@ -341,12 +382,12 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                     self.send_header('Content-Type','text/html; charset=utf-8')
                     # Browsers can apply form-action to the 303 destination too.
                     # The relay only ever emits a validated Stripe Checkout URL.
-                    destination = " https://checkout.stripe.com" if checkout else ""
+                    destination = " https://checkout.stripe.com" if checkout or managed else ""
                     policy = "default-src 'none'; form-action 'self'" + destination + "; frame-ancestors 'none'; base-uri 'none'"
-                    scripts = ([_PILOT_SCRIPT_HASH] if checkout else []) + ([delivery_ui.HASH] if delivery else [])
+                    scripts = ([_PILOT_SCRIPT_HASH] if checkout or managed else []) + ([delivery_ui.HASH] if delivery else []) + ([MANAGED_DELIVERY_HASH] if managed else [])
                     if scripts:
                         policy += "; script-src " + " ".join("'sha256-" + item + "'" for item in scripts)
-                    if delivery:
+                    if delivery or managed:
                         policy += "; connect-src 'self'"
                     self.send_header('Content-Security-Policy',policy)
                 for k,v in selected:
@@ -354,7 +395,7 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                 self.send_header('Cache-Control','no-store')
                 # Native POST forms send Origin: null under no-referrer.
                 # Preserve exact-origin validation and do not leak cross-site referrers.
-                self.send_header('Referrer-Policy','same-origin' if preview and (checkout or delivery) else 'no-referrer')
+                self.send_header('Referrer-Policy','same-origin' if preview and (checkout or delivery or managed) else 'no-referrer')
                 self.send_header('X-Content-Type-Options','nosniff')
                 self.send_header('Content-Length',str(len(page)))
                 self.send_header('Connection','close')
@@ -363,7 +404,7 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
                     self.wfile.write(page)
                 self.close_connection=True
             except (ValueError,TypeError):
-                if env['PATH_INFO'] in delivery_wire.PATHS:
+                if MANAGED_WIRE.get(env['PATH_INFO'],env['PATH_INFO']) in delivery_wire.PATHS:
                     return self.reply(503)
                 self.close_connection=True
             except OSError:
@@ -382,6 +423,8 @@ def mount(app, *, base=None, private=False, checkout=False, delivery=False):
             return self.reply(404)
 
         def do_POST(self):
+            if managed_hold and self.path.partition('?')[0]==MANAGED_CHECKOUT:
+                return self.reply(503)
             if self.path.partition('?')[0] in methods:
                 return self._identity()
             if not private:
@@ -502,6 +545,13 @@ def _identity_only_pilot(env):
 
 
 def private_identity_listener(env, address, tls, *, pilot_app=None):
+    managed = getattr(pilot_app,'managed_identity',None)
+    if managed is not None:
+        if env.get('AEVRIX_LIVE_MANAGED')!='1' or env.get('AEVRIX_PRIVATE_PILOT_DELIVERY') is not None:
+            raise ValueError('explicit exclusive Managed identity mode required')
+        protected=protect_private(managed,identity_grant(env.get('AEVRIX_PRIVATE_WEBHOOK_RELAY_GRANT')),
+                                  form_post=True,managed=True)
+        return PrivateTLS((address,PRIVATE_PORT),mount(protected,private=True,managed=True),tls)
     pilot=pilot_app is not None and pilot_app.checkout is not None
     delivery=env.get('AEVRIX_PRIVATE_PILOT_DELIVERY')
     if delivery not in (None,'1') or (delivery=='1' and not pilot):

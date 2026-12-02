@@ -24,7 +24,7 @@ def _headers(path, status, length):
     return tuple(result)
 
 
-def validate(path, status, fields, read):
+def validate(path, status, fields, read, *, managed=False):
     if path not in PATHS or status not in ERRORS|{200}:
         raise ValueError("delivery status refused")
     rows=tuple(fields)
@@ -56,9 +56,20 @@ def validate(path, status, fields, read):
         raise ValueError("truncated delivery")
     if path==LICENSE:
         data=json.loads(body,object_pairs_hook=unique)
-        if (type(data) is not dict or set(data)!={"license"} or
+        expected_keys = {"license", "trust"} if managed else {"license"}
+        if (type(data) is not dict or set(data)!=expected_keys or
             not valid(data["license"],r"[A-Za-z0-9_-]{1,1900}\.[A-Za-z0-9_-]{1,100}")):
             raise ValueError("invalid license payload")
+        if managed:
+            trust=data["trust"]
+            if (type(trust) is not dict
+                    or set(trust)!={"public_key_hex","customer_id","subscription_id","price_id","live_mode"}
+                    or trust["live_mode"] is not True
+                    or not valid(trust["public_key_hex"],r"[0-9a-f]{64}")
+                    or not valid(trust["customer_id"],r"cus_[A-Za-z0-9]{1,120}")
+                    or not valid(trust["subscription_id"],r"sub_[A-Za-z0-9]{1,120}")
+                    or not valid(trust["price_id"],r"price_[A-Za-z0-9]{1,120}")):
+                raise ValueError("invalid Managed trust payload")
     elif sha256(body).hexdigest()!=CANDIDATE_SHA256:
         raise ValueError("invalid archive hash")
     return expected,body

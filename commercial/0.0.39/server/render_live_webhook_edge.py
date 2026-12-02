@@ -24,6 +24,53 @@ _CLOSED = frozenset(('/v1/live/checkout', '/v1/live/license', '/v1/live/download
 HOST = 'aevrix-billing.onrender.com'
 SERVICE = 'srv-dc6tl0d9fdbs7399i3gg'
 
+_PUBLIC_PAGES = {
+    'checkout-managed': (
+        'Abonnement à 19 $ US par mois, plus taxes applicables. Stripe affiche le prix final '
+        'et la devise avant confirmation. Offre numérique pour particuliers et entreprises des '
+        'pays admissibles. La licence et le logiciel sont accessibles dans votre espace après '
+        'confirmation du paiement. Vous pouvez gérer votre abonnement et les paiements via Link.',
+        'Se connecter pour s’abonner',
+    ),
+    'delivery-managed': (
+        'Les nouvelles souscriptions sont momentanément fermées. Si vous avez déjà un compte, '
+        'connectez-vous pour récupérer votre licence et votre logiciel.',
+        'Accéder à mon espace',
+    ),
+}
+
+
+def _public_page(request, host, mode):
+    if mode not in _PUBLIC_PAGES or request.path != '/':
+        return False
+    method = request.command.encode('ascii')
+    raw = request.raw_requestline
+    if (raw not in (method+b" / HTTP/1.0\r\n", method+b" / HTTP/1.1\r\n")
+            or request.headers.get_all('Host') != [host]
+            or any(request.headers.get_all(x) for x in ('Authorization','Transfer-Encoding','Content-Encoding','Range'))
+            or request.headers.get_all('Content-Length') not in (None,['0'])):
+        request.reply(400)
+        return True
+    description, label = _PUBLIC_PAGES[mode]
+    body = ('<!doctype html><html lang="fr"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<title>AEVRIX Professional</title><main><h1>AEVRIX Professional</h1>'
+            '<p>'+description+'</p><p><a href="/v1/signin">'+label+'</a></p></main></html>').encode('utf-8')
+    request.send_response_only(200)
+    for name, value in (
+        ('Content-Type','text/html; charset=utf-8'),('Content-Length',str(len(body))),
+        ('Cache-Control','no-store'),('Referrer-Policy','no-referrer'),
+        ('Content-Security-Policy',"default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"),
+        ('X-Content-Type-Options','nosniff'),('Connection','close'),
+    ):
+        request.send_header(name,value)
+    request.end_headers()
+    request.close_connection = True
+    if request.command == 'GET':
+        request.wfile.write(body)
+    return True
+
+
 
 class Closed(BaseHTTPRequestHandler):
     server_version = 'AEVRIX'
@@ -70,7 +117,7 @@ def build(env):
         raise ValueError('wrong Render HTTP port')
     port = int(n)
     names = {k for k in env if k.startswith(('AEVRIX_', 'STRIPE_', 'GOOGLE_'))}
-    if names != _FIELDS or env[_PREFIX+'MODE'] not in ('webhook-only','webhook-and-identity','checkout-operator-pilot','delivery-operator-pilot'):
+    if names != _FIELDS or env[_PREFIX+'MODE'] not in ('webhook-only','webhook-and-identity','checkout-operator-pilot','delivery-operator-pilot','checkout-managed','delivery-managed'):
         return port, Closed, False
     try:
         host = production_host(env[_PREFIX+'PUBLIC_ORIGIN'])
@@ -97,7 +144,9 @@ def build(env):
         server_version = 'AEVRIX'
 
         def do_GET(self):
-            if env[_PREFIX+'MODE'] in ('checkout-operator-pilot','delivery-operator-pilot') and billing_return(self,host):
+            if _public_page(self,host,env[_PREFIX+'MODE']):
+                return
+            if env[_PREFIX+'MODE'] in ('checkout-operator-pilot','delivery-operator-pilot','checkout-managed','delivery-managed') and billing_return(self,host):
                 return
             if self.valid_metadata() is not None:
                 return self.reply(400)
@@ -108,17 +157,19 @@ def build(env):
         do_HEAD = do_GET
 
         def do_POST(self):
-            if env[_PREFIX+'MODE'] in ('checkout-operator-pilot','delivery-operator-pilot') and billing_return(self,host):
+            if env[_PREFIX+'MODE'] in ('checkout-operator-pilot','delivery-operator-pilot','checkout-managed','delivery-managed') and billing_return(self,host):
                 return
             if self.path in _CLOSED:
                 return self.reply(503 if self.valid_metadata() is None else 400)
             return super().do_POST()
-    if env[_PREFIX+'MODE'] in ('webhook-and-identity','checkout-operator-pilot','delivery-operator-pilot'):
+    if env[_PREFIX+'MODE'] in ('webhook-and-identity','checkout-operator-pilot','delivery-operator-pilot','checkout-managed','delivery-managed'):
         pilot=env[_PREFIX+'MODE']=='checkout-operator-pilot'
         delivery=env[_PREFIX+'MODE']=='delivery-operator-pilot'
+        managed=env[_PREFIX+'MODE'] in ('checkout-managed','delivery-managed')
+        managed_hold=env[_PREFIX+'MODE']=='delivery-managed'
         identity=IdentityEdge(grant=identity_grant(env[_PREFIX+'GRANT']),
-            certificate=b64decode(env[_PREFIX+'CERT_B64'],validate=True).decode('ascii'),form_post=True,checkout=pilot,delivery=delivery)
-        return port,mount(identity,base=LiveWebhookOnly,checkout=pilot,delivery=delivery),True
+            certificate=b64decode(env[_PREFIX+'CERT_B64'],validate=True).decode('ascii'),form_post=True,checkout=pilot,delivery=delivery,managed=managed)
+        return port,mount(identity,base=LiveWebhookOnly,checkout=pilot,delivery=delivery,managed=managed,managed_hold=managed_hold),True
     return port, LiveWebhookOnly, True
 
 
