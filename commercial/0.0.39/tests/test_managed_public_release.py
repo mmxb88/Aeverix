@@ -55,7 +55,7 @@ class PublicRelease(unittest.TestCase):
                 with self.assertRaises(Denied):
                     ManagedBrowserCheckout._renew_expired_unpaid(browser,ledger,buyer)
 
-    def test_public_landing_and_held_landing(self):
+    def test_public_landing_legal_links_and_held_landing(self):
         class Request:
             path='/'
             command='GET'
@@ -75,6 +75,24 @@ class PublicRelease(unittest.TestCase):
         self.assertIn(b'19 $ US',new.wfile.getvalue())
         self.assertIn(b'/v1/signin',new.wfile.getvalue())
         self.assertEqual(new.response_headers['Cache-Control'],'no-store')
+        for path,title in (('/politique-de-confidentialite','Politique de confidentialité'),
+                           ('/conditions-utilisation','Conditions d’utilisation')):
+            self.assertIn(('href="'+path+'"').encode(),new.wfile.getvalue())
+            req=Request(HOST)
+            req.path=path
+            req.raw_requestline=f'GET {path} HTTP/1.1\r\n'.encode()
+            self.assertTrue(_public_page(req,HOST,'delivery-managed'))
+            self.assertEqual(req.status,200)
+            self.assertIn(title.encode(),req.wfile.getvalue())
+            self.assertIn('Content-Security-Policy',req.response_headers)
+            req=Request(HOST)
+            req.path=path
+            req.command='HEAD'
+            req.raw_requestline=f'HEAD {path} HTTP/1.1\r\n'.encode()
+            self.assertTrue(_public_page(req,HOST,'delivery-managed'))
+            self.assertEqual(req.status,200)
+            self.assertGreater(int(req.response_headers['Content-Length']),0)
+            self.assertEqual(req.wfile.getvalue(),b'')
         held=Request(HOST)
         self.assertTrue(_public_page(held,HOST,'delivery-managed'))
         self.assertNotIn(b'19 $ US',held.wfile.getvalue())

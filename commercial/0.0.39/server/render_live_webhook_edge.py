@@ -38,24 +38,129 @@ _PUBLIC_PAGES = {
         'Accéder à mon espace',
     ),
 }
+_PRIVACY = '/politique-de-confidentialite'
+_TERMS = '/conditions-utilisation'
+_PUBLIC_NAV = (
+    '<nav aria-label="Navigation principale"><a href="/">Accueil</a> · '
+    '<a href="/politique-de-confidentialite">Politique de confidentialité</a> · '
+    '<a href="/conditions-utilisation">Conditions d’utilisation</a></nav>'
+)
+_SUPPORT = '<a href="tel:+14389902183">+14389902183</a>'
+_ABOUT = (
+    'AEVRIX Professional fournit des fonctions d’analyse de capacité et des recommandations à partir '
+    'de mesures de performance. Ce service est exploité sous le nom Taskora.'
+)
+_LEGAL_PAGES = {
+    _PRIVACY: ('Politique de confidentialité', """
+<p>Dernière mise à jour : 1er décembre 2026 (heure du Québec).</p>
+<p>Cette politique décrit le traitement des renseignements personnels sur le site et dans l’espace
+AEVRIX Professional, exploités sous le nom Taskora. Elle ne remplace pas les avis de Google, Stripe ou Link
+lorsque vous utilisez leurs propres services.</p>
+<h2>Connexion avec Google</h2>
+<p>La connexion actuelle demande uniquement la portée <code>openid</code>. AEVRIX vérifie l’identité émise par
+Google et utilise le sujet du compte (<code>sub</code>) pour créer un identifiant pseudonymisé associé à votre
+compte AEVRIX. Nous ne demandons pas le mot de passe Google ni l’accès à Gmail, Drive, vos contacts, votre
+profil ou votre adresse courriel via ce parcours. Nous utilisons cet identifiant pour vous reconnecter et
+relier votre compte aux droits associés à votre abonnement. Notre utilisation des renseignements ainsi
+obtenus est assujettie aux
+<a href="https://developers.google.com/terms/api-services-user-data-policy">règles de Google sur les données utilisateur</a>,
+y compris les exigences d’utilisation limitée. Nous ne les utilisons pas pour la publicité.</p>
+<h2>Abonnement, paiement et livraison</h2>
+<p>Lorsque l’achat est disponible, AEVRIX associe votre compte à un identifiant client Stripe et reçoit des
+références de commande, d’abonnement, de facture et de paiement, ainsi que les montants, la devise et les
+statuts nécessaires à la facturation et à la délivrance de la licence. AEVRIX ne reçoit pas votre numéro
+complet de carte ni son code de sécurité. Stripe et Link recueillent directement les coordonnées de
+facturation et le moyen de paiement dont ils ont besoin. Leurs pratiques sont décrites dans la
+<a href="https://stripe.com/privacy">politique de confidentialité de Stripe</a> et la
+<a href="https://link.com/privacy">politique de confidentialité de Link</a>.</p>
+<p>Les confirmations de paiement servent à vérifier le droit d’accès, à émettre une licence signée et à
+autoriser le téléchargement du logiciel. La licence et le fichier de confiance utilisent des références
+Stripe : conservez-les dans un emplacement privé. Les renseignements que vous communiquez au soutien
+servent à répondre à votre demande.</p>
+<h2>Témoins, hébergement et accès</h2>
+<p>Le parcours de connexion utilise deux témoins essentiels : un témoin de connexion d’environ cinq
+minutes et un témoin de session d’environ dix minutes. Ces pages n’utilisent pas de témoins publicitaires,
+d’outils d’analytique ni de profilage. Les journaux techniques du service et de l’hébergeur peuvent comprendre
+l’adresse IP, la date, le chemin demandé et le statut HTTP. Render héberge le service aux États-Unis;
+Google et Stripe peuvent aussi traiter des renseignements hors du Québec et du Canada, où les lois
+applicables peuvent être différentes.</p>
+<p>L’accès est limité aux personnes autorisées qui exploitent le service ou traitent les demandes, et aux
+prestataires pour les fonctions décrites. Les associations de comptes et les références de transactions
+sont conservées le temps nécessaire pour fournir l’accès, documenter les opérations, résoudre les litiges
+et satisfaire aux obligations légales. Les durées dépendent du type de dossier.</p>
+<h2>Vos droits et vos questions</h2>
+<p>Vous pouvez demander l’accès ou la rectification de vos renseignements, obtenir des précisions sur leur
+traitement ou présenter une plainte. Vous pouvez également demander le retrait de votre consentement, la
+suppression ou la portabilité de renseignements, selon les conditions et exceptions prévues par la loi.
+Le retrait peut empêcher la connexion ou la délivrance de licences sans effacer les dossiers que la loi
+nous oblige à conserver.</p>
+<p><strong>Responsable de la protection des renseignements personnels d’AEVRIX Professional :</strong>
+vous pouvez le joindre au """ + _SUPPORT + """. Au Québec, vous pouvez aussi contacter la
+<a href="https://www.cai.gouv.qc.ca/">Commission d’accès à l’information</a>.</p>
+"""),
+    _TERMS: ('Conditions d’utilisation', """
+<p>Dernière mise à jour : 1er décembre 2026 (heure du Québec).</p>
+<h2>Le service</h2>
+<p>AEVRIX Professional est proposé par Taskora. Il fournit des fonctions d’analyse et des recommandations
+fondées sur les mesures que vous fournissez au logiciel. Ces recommandations ne garantissent pas un
+niveau de performance ni des économies. Les présentes conditions portent sur les fonctions Professional;
+elles ne modifient pas la licence du noyau libre AEVRIX.</p>
+<h2>Compte et admissibilité</h2>
+<p>Un compte Google est nécessaire pour accéder à l’espace client. Utilisez un compte que vous êtes
+autorisé à utiliser et protégez votre accès. L’abonnement est offert aux particuliers et aux entreprises
+dans les marchés admissibles; une entreprise doit être représentée par une personne autorisée à engager
+celle-ci. La disponibilité dépend du pays et du mode de paiement.</p>
+<h2>Prix, renouvellement et annulation</h2>
+<p>Le tarif de base est de 19 dollars américains par mois. Le prix total, les taxes et la devise
+effectivement facturée sont affichés avant votre confirmation. Lorsque Stripe Managed Payments est
+utilisé, le marchand officiel et les conditions de paiement sont indiqués dans Checkout et sur le reçu.
+Stripe/Link traite le paiement et fournit les documents de transaction. Taskora fournit le logiciel, la
+licence et le soutien technique.</p>
+<p>L’abonnement se renouvelle chaque mois jusqu’à son annulation. Utilisez les options de gestion
+d’abonnement dans <a href="https://app.link.com/">Link</a> ou le lien indiqué sur votre reçu pour arrêter le
+renouvellement. Pour une demande de remboursement ou un problème de facturation, utilisez d’abord les
+coordonnées sur votre reçu; pour une difficulté d’accès, communiquez avec nous au """ + _SUPPORT + """. Ces
+conditions ne limitent pas vos droits impératifs, notamment les garanties légales, les droits d’annulation
+et les recours prévus par les lois de protection du consommateur.</p>
+<h2>Licence et livraison numérique</h2>
+<p>Après confirmation du paiement, ouvrez votre espace AEVRIX avec le même compte Google. Vous pourrez
+y récupérer le logiciel (ZIP), la licence signée et le fichier de confiance. Un retour depuis Stripe ne
+prouve pas à lui seul que le paiement est finalisé. Un paiement encore en traitement peut retarder la remise.</p>
+<p>La licence donne accès aux fonctions Professional pour l’abonné durant la période payée. Le jeton
+signé est temporaire : vous pouvez demander un jeton à jour dans l’espace client tant que la période
+payée le permet. Ne revendez pas, ne partagez pas ou ne redistribuez pas la licence, le fichier de
+confiance ou les composants Professional sans autorisation. Les droits accordés par la loi et par les
+licences des composants libres restent applicables.</p>
+<h2>Contact</h2>
+<p>Soutien AEVRIX Professional (Taskora) : """ + _SUPPORT + """. Consultez également notre
+<a href="/politique-de-confidentialite">politique de confidentialité</a>.</p>
+"""),
+}
 
 
 def _public_page(request, host, mode):
-    if mode not in _PUBLIC_PAGES or request.path != '/':
+    path = request.path
+    if mode not in _PUBLIC_PAGES or path not in ('/', *_LEGAL_PAGES):
         return False
     method = request.command.encode('ascii')
+    target = path.encode('ascii')
     raw = request.raw_requestline
-    if (raw not in (method+b" / HTTP/1.0\r\n", method+b" / HTTP/1.1\r\n")
+    if (raw not in (method+b" "+target+b" HTTP/1.0\r\n", method+b" "+target+b" HTTP/1.1\r\n")
             or request.headers.get_all('Host') != [host]
             or any(request.headers.get_all(x) for x in ('Authorization','Transfer-Encoding','Content-Encoding','Range'))
             or request.headers.get_all('Content-Length') not in (None,['0'])):
         request.reply(400)
         return True
-    description, label = _PUBLIC_PAGES[mode]
-    body = ('<!doctype html><html lang="fr"><meta charset="utf-8">'
+    if path == '/':
+        title = 'AEVRIX Professional'
+        description, label = _PUBLIC_PAGES[mode]
+        content = '<p>'+_ABOUT+'</p><p>'+description+'</p><p><a href="/v1/signin">'+label+'</a></p>'
+    else:
+        title, content = _LEGAL_PAGES[path]
+    body = ('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<title>AEVRIX Professional</title><main><h1>AEVRIX Professional</h1>'
-            '<p>'+description+'</p><p><a href="/v1/signin">'+label+'</a></p></main></html>').encode('utf-8')
+            '<title>'+title+' | AEVRIX Professional</title></head><body>'+_PUBLIC_NAV+
+            '<main><h1>'+title+'</h1>'+content+'</main></body></html>').encode('utf-8')
     request.send_response_only(200)
     for name, value in (
         ('Content-Type','text/html; charset=utf-8'),('Content-Length',str(len(body))),
@@ -69,7 +174,6 @@ def _public_page(request, host, mode):
     if request.command == 'GET':
         request.wfile.write(body)
     return True
-
 
 
 class Closed(BaseHTTPRequestHandler):
